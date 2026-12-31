@@ -37,7 +37,12 @@ const TUNE = {
   currentUp: 240,      // 상승 해류가 미는 속도
   currentDown: 160,    // 하강 해류가 미는 속도
   comboTime: 1.8,      // 콤보 유지 시간(초)
-  boostTime: 4,
+  boostTime: 4,        // 전속력 시간(초)
+  boostSpeed: 2.6,     // 전속력일 때 몇 배로 빨라지는지
+  maxLives: 3,
+  gaugeFirst: 40,      // 게이지를 처음 채우는 데 필요한 먹이 수 (큰 먹이는 3개로 침)
+  gaugeMore: 10,       // 채울 때마다 더 필요해지는 수
+  gaugeMax: 100,
   pxPerMeter: 40
 };
 const INK = '#2B2A33';
@@ -104,6 +109,8 @@ const sfx = {
   crack: () => tone(300, 90, 0.25, 'square', 0.08),
   warn: () => { tone(880, 880, 0.08, 'square', 0.05); tone(880, 880, 0.08, 'square', 0.05, 0.16); },
   flow: dir => tone(dir < 0 ? 220 : 520, dir < 0 ? 520 : 220, 0.45, 'sine', 0.1),
+  rumble: () => { tone(70, 110, 0.7, 'triangle', 0.22); tone(95, 60, 0.6, 'square', 0.04, 0.1); },
+  boost: () => { tone(180, 1300, 0.45, 'sawtooth', 0.06); tone(500, 1600, 0.3, 'triangle', 0.1, 0.12); },
   bonk: () => { tone(200, 50, 0.35, 'triangle', 0.25); tone(330, 110, 0.9, 'sine', 0.12, 0.35); }
 };
 
@@ -214,7 +221,7 @@ function updateMusic() {
   }
   if (!want) return;
   if (music.next < now) music.next = now + 0.06;
-  const fast = clamp((G.speed - TUNE.baseSpeed) / TUNE.maxExtraSpeed, 0, 1.4);
+  const fast = clamp((G.speed - TUNE.baseSpeed) / TUNE.maxExtraSpeed, 0, 2);
   const len = 30 / (SONG.bpm + SONG.bpmExtra * fast);
   while (music.next < now + 0.15) {
     playStep(audio, music.gain, music.step, music.next, len);
@@ -238,7 +245,8 @@ function newGame() {
     px: 0, meters: 0, points: 0, combo: 0, comboLeft: 0, maxCombo: 0,
     nextChunk: 250, nextItem: 120, lastKind: '', safeY: H * 0.5, pathY: H * 0.5,
     rocks: [], foods: [], foes: [], items: [], currents: [], bits: [], texts: [],
-    shake: 0, cause: '', speed: TUNE.baseSpeed, quip: ''
+    lives: 1, gauge: 0, gaugeNeed: TUNE.gaugeFirst, lastBite: -1,
+    shake: 0, cause: '', speed: TUNE.baseSpeed, cruise: TUNE.baseSpeed, quip: ''
   };
   G.fish.x = fishX();
 }
@@ -300,13 +308,17 @@ function addRock(x, w, h, top = false, vent = false) {
     [-w * 0.5, 0], [-w * 0.42, h * 0.45], [-w * a * 0.5 + w * k, h * 0.93], [w * k, h],
     [w * a * 0.5 + w * k, h * 0.9], [w * 0.4, h * 0.5], [w * 0.5, 0]
   ].map(([px, py]) => [px, base + d * py]);
-  G.rocks.push({ x, w, pts, vent, tipX: w * k, tipY: base + d * h, smoke: 0 });
+  G.rocks.push({ x, w, pts, vent, tipX: w * k, tipY: base + d * h, smoke: 0, heat: 0 });
 }
 const chunks = {
   food() {
     const y = rand(H * 0.25, H * 0.7), amp = rand(20, 70);
-    for (let i = 0; i < 8; i++) addFood(W + 80 + i * 40, y + Math.sin(i * 0.8) * amp, i === 7);
-    return 320;
+    const twin = pick([-1, 1]) * rand(110, 150);
+    for (let i = 0; i < 10; i++) {
+      addFood(W + 80 + i * 40, y + Math.sin(i * 0.8) * amp, i === 9);
+      addFood(W + 80 + i * 40, y + twin + Math.sin(i * 0.8) * amp);
+    }
+    return 400;
   },
   rock() {
     const h = rand(0.28, 0.55) * floorY(), x = W + 130;
@@ -326,11 +338,23 @@ const chunks = {
     for (let i = -1; i <= 1; i++) addFood(x + i * 42, mid);
     return 200;
   },
+  // 분출하는 화산: 물기둥 위쪽은 항상 비어 있고, 도착하기 전에 이미 솟아 있다
   vent() {
-    const h = rand(0.4, 0.6) * floorY();
-    addRock(W + 110, 80, h, false, true);
-    G.pathY = floorY() - h - 60;
-    return 160;
+    const x = W + 110 + G.cruise * 0.9, top = floorY() * 0.42;
+    addRock(x, 90, rand(0.18, 0.26) * floorY(), false, true);
+    G.rocks[G.rocks.length - 1].top = top;
+    G.pathY = top - 60;
+    for (let i = -3; i <= 3; i++) addFood(x + i * 40, top - 62 + i * i * 3, i === 0);
+    return x - W + 60;
+  },
+  jelly() {
+    const n = pick([2, 3]), flip = pick([0, 1]);
+    for (let i = 0; i < n; i++) {
+      const up = (i + flip) % 2 === 0, x = W + 70 + i * 200;
+      G.foes.push({ kind: 'jelly', x, y: 0, base: floorY() * (up ? 0.3 : 0.7), amp: 42, ph: rand(0, 6), vx: 0, vy: 0, tint: pick(['#F4A6C6', '#C9A7EB', '#A8D8F0']) });
+      for (let k = -1; k <= 1; k++) addFood(x + k * 42, floorY() * (up ? 0.72 : 0.26));
+    }
+    return n * 200 - 60;
   },
   trilobite() {
     const n = Math.floor(rand(1, 4));
@@ -357,8 +381,9 @@ const chunks = {
 function spawnChunk() {
   const m = G.meters;
   const pool = ['food', 'food', 'rock', 'rock', 'gate'];
+  if (m > 25) pool.push('jelly', 'jelly');
   if (m > 40) pool.push('trilobite', 'trilobite');
-  if (m > 80) pool.push('vent', 'gate');
+  if (m > 80) pool.push('vent', 'vent', 'gate');
   if (m > 100) pool.push('cephalopod', 'cephalopod');
   if (m > 130) pool.push('current');
   if (m > 170) pool.push('scorpion', 'scorpion');
@@ -376,7 +401,9 @@ function spawnChunk() {
     len = chunks[kind]();
     G.safeY = G.pathY;
   }
-  G.nextChunk = len + 90 + G.speed * rand(0.75, 1.1);
+  const gap = 90 + G.cruise * rand(0.75, 1.1);
+  for (let x = 50, i = 0; x < gap; x += 46, i++) addFood(W + len + x, G.safeY + Math.sin(i * 0.9) * 30); // 사이사이 먹이 길
+  G.nextChunk = len + gap;
 }
 
 /* ---------- 충돌 ---------- */
@@ -401,14 +428,18 @@ function hitsPoly(c, pts, ox) {
 const FOE_SHAPE = {
   trilobite: [[0, 0, 13]],
   cephalopod: [[0, 0, 14], [32, 0, 14], [66, 0, 10], [96, 0, 5]],
-  scorpion: [[-10, 0, 15], [16, 0, 13]]
+  scorpion: [[-10, 0, 15], [16, 0, 13]],
+  jelly: [[0, -4, 17], [0, 17, 9]]
 };
 const QUIPS = {
   rock: ['바위는 4억 년 전에도 단단했다.', '앞을 보고 있었는데, 못 봤다.'],
   trilobite: ['삼엽충에게 졌다.', '바닥에도 길 주인이 있다.'],
   cephalopod: ['앵무조개는 급했다.', '느낌표는 피하라는 뜻이었다.'],
-  scorpion: ['바다전갈은 기다리고 있었다.', '바닥이 갑자기 튀어 올랐다.']
+  scorpion: ['바다전갈은 기다리고 있었다.', '바닥이 갑자기 튀어 올랐다.'],
+  jelly: ['해파리는 푹신해 보였다.', '찌릿했다. 표정은 그대로다.'],
+  vent: ['따뜻한 물인 줄 알았다.', '부글부글하면 위로 가야 한다.']
 };
+const ventHit = (c, r) => r.heat > 0.15 && Math.abs(c.x - r.x - r.tipX) < c.r + 18 && c.y > lerp(r.tipY, r.top, r.heat) - c.r + 6;
 function hurt(cause) {
   const f = G.fish;
   if (f.boost > 0 || f.inv > 0) return;
@@ -421,6 +452,15 @@ function hurt(cause) {
     say(f.x, f.y - 45, '갑옷 깨짐!');
     return;
   }
+  if (G.lives > 1) {
+    G.lives--;
+    f.inv = 2;
+    sfx.crack();
+    burst(f.x, f.y, '#FF5D5D', 14);
+    say(f.x, f.y - 45, '아야! 목숨 -1');
+    return;
+  }
+  G.lives = 0;
   G.cause = cause;
   G.quip = pick(QUIPS[cause]);
   if (score() > best) { best = score(); newBest = true; store.set('saka-best', String(best)); }
@@ -429,6 +469,26 @@ function hurt(cause) {
 }
 function burst(x, y, color, n) {
   for (let i = 0; i < n; i++) G.bits.push({ x, y, vx: rand(-140, 140), vy: rand(-140, 140), r: rand(2, 5), life: 0.6, max: 0.6, color });
+}
+function startBoost(text) {
+  const f = G.fish;
+  f.boost = TUNE.boostTime;
+  G.shake = 0.25;
+  sfx.boost();
+  burst(f.x - 30, f.y, '#D8F3F8', 18);
+  say(f.x + 30, f.y - 45, text);
+}
+function fillGauge(n) {
+  G.gauge += n;
+  if (G.gauge < G.gaugeNeed) return;
+  G.gauge = 0;
+  G.gaugeNeed = Math.min(TUNE.gaugeMax, G.gaugeNeed + TUNE.gaugeMore);
+  if (G.lives < TUNE.maxLives) {
+    G.lives++;
+    sfx.item();
+    burst(G.fish.x, G.fish.y, '#FF5D5D', 14);
+    say(G.fish.x + 20, G.fish.y - 45, '목숨 +1!');
+  } else startBoost('전속력!!');
 }
 function say(x, y, text) { G.texts.push({ x, y, text, life: 0.9 }); }
 
@@ -444,8 +504,8 @@ function update(dt) {
   const f = G.fish;
   f.x = fishX();
   const boosting = f.boost > 0;
-  const target = (TUNE.baseSpeed + Math.min(TUNE.maxExtraSpeed, G.meters * TUNE.speedPerMeter)) * (boosting ? 1.7 : 1);
-  G.speed = lerp(G.speed, target, Math.min(1, dt * 4));
+  G.cruise = TUNE.baseSpeed + Math.min(TUNE.maxExtraSpeed, G.meters * TUNE.speedPerMeter);
+  G.speed = lerp(G.speed, G.cruise * (boosting ? TUNE.boostSpeed : 1), Math.min(1, dt * (boosting ? 8 : 4)));
   const move = G.speed * dt;
   G.px += move;
   G.meters = G.px / TUNE.pxPerMeter;
@@ -454,7 +514,7 @@ function update(dt) {
   f.inv = Math.max(0, f.inv - dt);
   if (boosting) {
     f.boost = Math.max(0, f.boost - dt);
-    if (f.boost === 0) f.inv = 1.2;
+    if (f.boost === 0) f.inv = 1.8;
   }
 
   const ay = holding ? -TUNE.liftAccel : TUNE.sinkAccel;
@@ -475,11 +535,19 @@ function update(dt) {
 
   for (const list of [G.rocks, G.foods, G.items, G.currents]) for (const o of list) o.x -= move;
   const body = fishCircles();
+  // 바위나 물기둥 속에서 무적이 끝나 억울하게 부딪히지 않도록, 빠져나올 때까지 늘린다
+  if (f.inv > 0 && f.inv < 0.1 && G.rocks.some(r => body.some(c => hitsPoly(c, r.pts, r.x) || (r.vent && ventHit(c, r))))) f.inv = 0.1;
 
   for (const r of G.rocks) {
     if (r.vent && (r.smoke -= dt) <= 0) {
       r.smoke = 0.12;
       G.bits.push({ x: r.x + r.tipX, y: r.tipY, vx: rand(-15, 15), vy: rand(-90, -50), r: rand(6, 12), life: 1.3, max: 1.3, color: '#1B2B33' });
+    }
+    if (r.vent) {
+      r.eta = (r.x - f.x) / G.cruise;
+      if (r.eta < 2.6 && !r.warned) { r.warned = true; sfx.rumble(); }
+      r.heat = r.eta > -0.3 ? clamp((1.7 - r.eta) / 0.6, 0, 1) : Math.max(0, r.heat - dt * 3);
+      if (body.some(c => ventHit(c, r))) hurt('vent');
     }
     if (body.some(c => hitsPoly(c, r.pts, r.x))) hurt('rock');
     if (mode !== 'play') return;
@@ -497,6 +565,7 @@ function update(dt) {
       e.x -= move + (G.speed * 0.7 + 60) * dt;
     } else {
       e.x -= move - e.vx * dt;
+      if (e.kind === 'jelly') e.y = e.base + Math.sin(time * 1.7 + e.ph) * e.amp;
       if (e.kind === 'scorpion') {
         if (!e.jumped && e.x - f.x < G.speed * 0.75) { e.jumped = true; e.vy = -560; burst(e.x, floorY(), '#C9A873', 8); }
         if (e.jumped) {
@@ -525,7 +594,8 @@ function update(dt) {
     G.comboLeft = TUNE.comboTime;
     const gain = (o.big ? 30 : 10) * comboMul();
     G.points += gain;
-    sfx.eat(G.combo);
+    fillGauge(o.big ? 3 : 1);
+    if (time - G.lastBite > 0.06) { G.lastBite = time; sfx.eat(G.combo); }
     burst(o.x, o.y, o.big ? '#FFB057' : '#B8F26B', 4);
     if (o.big || G.combo % 5 === 0) say(o.x, o.y - 20, '+' + gain);
   }
@@ -534,9 +604,8 @@ function update(dt) {
   for (const o of G.items) {
     if (!body.some(c => near(c, o.x, o.y, 24))) continue;
     o.eaten = true;
-    sfx.item();
-    if (o.kind === 'armor') { f.armor = true; say(f.x, f.y - 45, '머리 갑옷!'); }
-    else { f.boost = TUNE.boostTime; say(f.x, f.y - 45, '해류 부스터!'); }
+    if (o.kind === 'armor') { f.armor = true; sfx.item(); say(f.x, f.y - 45, '머리 갑옷!'); }
+    else startBoost('전속력!!');
   }
 
   for (const b of G.bits) { b.x += b.vx * dt - move * 0.6; b.y += b.vy * dt; b.life -= dt; }
@@ -560,6 +629,7 @@ const P = {
   frontBelly: new Path2D('M-69 10 Q0 32 69 10 C62 42 34 58 0 58 C-34 58 -62 42 -69 10Z'),
   helmet: new Path2D('M-24 -30 C-20 -76 72 -80 86 -20 Q40 -40 -24 -30Z'),
   helmetRidge: new Path2D('M4 -58 Q14 -46 12 -35 M40 -65 Q48 -50 46 -36'),
+  heart: new Path2D('M0 10 C-16 -2 -11 -13 -4 -11 Q-1 -10 0 -6 Q1 -10 4 -11 C11 -13 16 -2 0 10Z'),
   shield: new Path2D('M0 -14 L12 -9 C12 3 8 10 0 15 C-8 10 -12 3 -12 -9Z'),
   drop: new Path2D('M0 -12 C6 -3 8 1 8 5 A8 8 0 0 1 -8 5 C-8 1 -6 -3 0 -12Z')
 };
@@ -681,6 +751,34 @@ function drawRock(r) {
   if (r.vent) dot(r.tipX, r.tipY + 4, 14, 6, '#FF7A4D', 3);
   ctx.restore();
 }
+function drawEruption(r) {
+  if (!r.vent || r.eta === undefined || r.eta > 2.8) return;
+  const x = r.x + r.tipX, on = Math.floor(time * 7) % 2 === 0;
+  if (r.heat > 0) {
+    const top = lerp(r.tipY, r.top, r.heat), wob = Math.sin(time * 18) * 3;
+    ctx.fillStyle = '#FF7A4D';
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - 14, r.tipY + 4);
+    ctx.lineTo(x - 18 + wob, top + 16);
+    ctx.quadraticCurveTo(x - 26, top - 2, x - 8, top + 4);
+    ctx.quadraticCurveTo(x, top - 10, x + 9, top + 4);
+    ctx.quadraticCurveTo(x + 26, top - 2, x + 18 + wob, top + 16);
+    ctx.lineTo(x + 14, r.tipY + 4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#FFD166';
+    ctx.fillRect(x - 5 + wob * 0.5, top + 18, 9, Math.max(0, r.tipY - top - 18));
+  } else for (let i = 0; i < 4; i++) dot(x - 12 + i * 8, r.tipY - (time * 60 + i * 17) % 34, 4, 4, '#FFB057', 2);
+  if (r.eta > 0.2) {
+    ctx.save();
+    ctx.setLineDash([10, 8]); ctx.lineWidth = 4; ctx.strokeStyle = '#FFD166';
+    ctx.beginPath(); ctx.moveTo(Math.min(x, W) - 90, r.top - 4); ctx.lineTo(x + 60, r.top - 4); ctx.stroke();
+    ctx.restore();
+    const lx = Math.min(x, W - 48);
+    label('▲', lx, r.top - 52, 26, on ? '#FF5D5D' : '#FFD166', 'center', 6);
+    label('위로!', lx, r.top - 26, 20, '#fff', 'center', 6);
+  }
+}
 function drawFoe(e) {
   if (e.warn > 0) {
     const on = Math.floor(e.warn * 8) % 2 === 0;
@@ -718,6 +816,17 @@ function drawFoe(e) {
     for (const x of [-6, 2, 10]) { ctx.moveTo(x, -11 + Math.max(0, x) * 0.4); ctx.lineTo(x + 2, 5); }
     ctx.stroke();
     dot(-13, -4, 3.5, 3.5, '#fff', 2);
+  } else if (e.kind === 'jelly') {
+    ctx.lineWidth = 3.5;
+    for (let i = -2; i <= 2; i++) {
+      const s = Math.sin(time * 5 + i + e.ph) * 5;
+      ctx.beginPath(); ctx.moveTo(i * 7, 4); ctx.quadraticCurveTo(i * 7 + s, 15, i * 6 - s, 28); ctx.stroke();
+    }
+    const q = 1 + Math.sin(time * 3.4 + e.ph) * 0.07;
+    ctx.scale(q, 2 - q);
+    shape(new Path2D('M-23 5 C-24 -29 24 -29 23 5 Q17 11 11 5 Q5 11 0 5 Q-6 11 -11 5 Q-17 11 -23 5Z'), e.tint, 4);
+    dot(-7, -6, 2.5, 3, INK);
+    dot(7, -6, 2.5, 3, INK);
   } else {
     if (e.jumped) ctx.rotate(clamp(e.vy / 900, -0.6, 0.6));
     shape(new Path2D('M20 -4 Q46 -8 56 -22 Q56 0 24 9'), '#4F8A5B', 3);
@@ -771,15 +880,26 @@ function label(text, x, y, size, color, align = 'left', outline = 0) {
 function drawHud() {
   label(score().toLocaleString() + '점', 18, 32, 30, '#fff', 'left', 6);
   label(Math.floor(G.meters) + 'm', 18, 64, 18, '#D8F3F8', 'left', 5);
-  if (G.combo >= 2) {
-    label(`${G.combo} 콤보${comboMul() > 1 ? '  ×' + comboMul() : ''}`, 18, 92, 20, '#FFD166', 'left', 5);
-    ctx.fillStyle = '#FFD166';
-    ctx.fillRect(18, 108, 90 * clamp(G.comboLeft / TUNE.comboTime, 0, 1), 5);
+  // 목숨, 게이지, 콤보는 물고기를 가리지 않게 모래 바닥 위에 둔다
+  const y = H - FLOOR_H / 2 + 1;
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < TUNE.maxLives; i++) {
+    ctx.save();
+    ctx.translate(30 + i * 30, y + 1);
+    shape(P.heart, i < G.lives ? '#FF5D5D' : '#8F7446', 3);
+    ctx.restore();
   }
-  if (G.fish.boost > 0) {
-    label('부스터', 18, 134, 16, '#9BE1F2', 'left', 5);
-    ctx.fillStyle = '#9BE1F2';
-    ctx.fillRect(18, 148, 90 * G.fish.boost / TUNE.boostTime, 5);
+  dot(130, y, 8, 8, '#B8F26B', 3);
+  ctx.fillStyle = INK;
+  ctx.fillRect(145, y - 10, 126, 20);
+  ctx.fillStyle = '#B8F26B';
+  ctx.fillRect(148, y - 7, 120 * clamp(G.gauge / G.gaugeNeed, 0, 1), 14);
+  const boost = G.fish.boost > 0;
+  if (boost || G.combo >= 2) {
+    const left = boost ? G.fish.boost / TUNE.boostTime : clamp(G.comboLeft / TUNE.comboTime, 0, 1);
+    label(boost ? '전속력!!' : `${G.combo} 콤보${comboMul() > 1 ? '  ×' + comboMul() : ''}`, W - 18, y - 4, 20, boost ? '#9BE1F2' : '#FFD166', 'right', 5);
+    ctx.fillStyle = INK;
+    ctx.fillRect(W - 18 - 110 * left, y + 12, 110 * left, 5);
   }
 }
 
@@ -800,14 +920,16 @@ function draw() {
     ctx.rotate(Math.sin(time * 2 + 1) * 0.06);
     drawFishSide(G.fish, false);
     ctx.restore();
-    label('누르면 떠오르고, 떼면 가라앉아요', W / 2, H * 0.71, 20, '#fff', 'center', 6);
-    label('스페이스 · 클릭 · 터치로 시작', W / 2, H * 0.78, 18, '#FFD166', 'center', 5);
-    if (best) label('최고 기록 ' + best.toLocaleString() + '점', W / 2, H * 0.85, 16, '#D8F3F8', 'center', 5);
+    label('누르면 떠오르고, 떼면 가라앉아요', W / 2, H * 0.68, 20, '#fff', 'center', 6);
+    label('먹이를 모으면 목숨이 늘어요', W / 2, H * 0.74, 18, '#B8F26B', 'center', 5);
+    label('스페이스 · 클릭 · 터치로 시작', W / 2, H * 0.805, 18, '#FFD166', 'center', 5);
+    if (best) label('최고 기록 ' + best.toLocaleString() + '점', W / 2, H * 0.865, 16, '#D8F3F8', 'center', 5);
     return;
   }
 
   const f = G.fish;
   G.currents.forEach(drawCurrent);
+  G.rocks.forEach(drawEruption);
   G.rocks.forEach(drawRock);
   drawFloor();
   for (const b of G.bits) {
@@ -821,13 +943,29 @@ function draw() {
 
   if (mode === 'play') {
     if (f.boost > 0) {
-      ctx.strokeStyle = '#9BE1F2'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-      for (let i = 0; i < 5; i++) {
-        const l = 30 + (time * 400 + i * 37) % 50;
-        ctx.beginPath(); ctx.moveTo(f.x - 70, f.y - 24 + i * 12); ctx.lineTo(f.x - 70 - l, f.y - 24 + i * 12); ctx.stroke();
+      // 화면 전체를 스치는 물살, 몸을 감싼 물방울, 잔상
+      ctx.lineCap = 'round';
+      for (let i = 0; i < (calm ? 10 : 20); i++) {
+        const l = 90 + (i * 53) % 140, span = W + 500;
+        const x = W + 250 - (time * (1500 + (i % 5) * 260) + i * 211) % span, y = 20 + (i * 97) % (floorY() - 40);
+        ctx.strokeStyle = i % 3 ? 'rgba(155,225,242,0.55)' : 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 2 + i % 3;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + l, y); ctx.stroke();
       }
+      for (const [dx, a] of [[-84, 0.14], [-42, 0.3]]) {
+        ctx.save(); ctx.globalAlpha = a; ctx.translate(f.x + dx, f.y); ctx.rotate(f.rot);
+        ctx.scale(FISH_SCALE, FISH_SCALE); drawFishSide(f, false); ctx.restore();
+      }
+      ctx.save();
+      ctx.translate(f.x + 2, f.y); ctx.rotate(f.rot);
+      ctx.fillStyle = 'rgba(155,225,242,0.45)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-95 + Math.sin(time * 40) * 8, -30);
+      ctx.quadraticCurveTo(52, -52, 58, 0); ctx.quadraticCurveTo(52, 52, -95 - Math.sin(time * 40) * 8, 30);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
     }
-    const scared = G.foes.some(e => !e.gone && (e.warn > 0 || (e.x > f.x && e.x - f.x < 260)));
+    const scared = G.foes.some(e => !e.gone && (e.warn > 0 || (e.x > f.x && e.x - f.x < 260)))
+      || G.rocks.some(r => r.vent && r.eta > 0 && r.eta < 2);
     ctx.save();
     ctx.translate(f.x, f.y);
     ctx.rotate(f.rot);
