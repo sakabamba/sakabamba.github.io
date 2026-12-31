@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사카 레이싱 - 사카밤바 오락실</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; background: #0A3642; overflow: hidden; }
+  canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+  #btns { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); display: flex; gap: 8px; }
+  #btns button, #btns a { box-sizing: border-box; min-width: 64px; height: 44px; border: 2px solid #2B2A33; border-radius: 10px; background: #F1F2EF; color: #2B2A33; font: 700 14px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; cursor: pointer; }
+  #btns a { display: flex; align-items: center; justify-content: center; padding: 0 8px; text-decoration: none; }
+  #btns :focus-visible { outline: 3px solid #FFD166; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<canvas id="game" role="img" aria-label="사카밤바스피스 레이싱 게임. 왼쪽, 오른쪽 방향키나 화면 왼쪽, 오른쪽을 눌러 움직입니다. 굽은 길에서 꾹 눌렀다 떼면 빨라집니다."></canvas>
+<div id="btns">
+  <a href="../../index.html">오락실</a>
+  <button id="pauseBtn" type="button">멈춤</button>
+  <button id="muteBtn" type="button">소리 끔</button>
+</div>
+<script>
+'use strict';
+
+/* ---------- 조정하기 쉬운 값 ---------- */
+const TUNE = {
+  maxSpeed: 6000,      // 보통 최고 속도 (길 한 칸이 200)
+  accel: 3000,         // 속도가 붙는 힘
+  steer: 1.45,         // 좌우로 움직이는 빠르기 (길 절반 폭이 1)
+  curvePush: 0.13,     // 굽은 길에서 바깥으로 밀리는 힘
+  driftIn: 0.14,       // 드리프트 중 안쪽으로 파고드는 빠르기
+  driftCurve: 1.5,     // 이만큼 굽은 길부터 드리프트가 된다
+  drift1: 0.8,         // 거품이 노랗게 모이는 시간(초)
+  drift2: 1.9,         // 거품이 분홍으로 모이는 시간(초)
+  boost1: 0.8,         // 노란 거품의 질주 시간(초)
+  boost2: 1.7,         // 분홍 거품의 질주 시간(초)
+  padBoost: 1,         // 해류를 탔을 때 질주 시간(초)
+  boostSpeed: 1.35,    // 질주할 때 몇 배로 빨라지는지
+  offRoad: 0.5,        // 길 밖에서의 속도 배수
+  spinTime: 1.1,       // 바위에 부딪혀 도는 시간(초)
+  waitUp: 0.9,         // 상대가 많이 앞섰을 때 기다려 주는 정도 (작을수록 쉬움)
+  catchUp: 1.15,       // 상대가 뒤처졌을 때 따라오는 정도 (클수록 어려움)
+  zapTime: 2.4,        // 해파리에 쏘인 상대가 느려지는 시간(초)
+  bigTime: 5,          // 왕사카로 지내는 시간(초)
+  bigSize: 1.75,       // 왕사카 크기
+  airTime: 1.4,        // 점프대에서 떠 있는 시간(초)
+  airHeight: 190,      // 점프 높이
+  airTurn: 0.85,       // 공중에서 누르고 있을 때 1초에 도는 바퀴 수
+  landBoost: 1.5       // 정면 착지에 성공했을 때 질주 시간(초)
+};
+// 등수마다 아이템이 나오는 비율. 뒤처질수록 왕사카가 잘 나오고, none은 꽝
+const LUCK = {
+  1: { shield: 5, big: 1, none: 4 },
+  2: { jelly: 5, shield: 4, big: 1, none: 1 },
+  3: { jelly: 4, shield: 2, big: 4 },
+  4: { jelly: 3, shield: 1, big: 6 }
+};
+// 놓는 자리: [칸, 좌우 위치]
+const RAMPS = [[190, 0.35], [540, -0.35], [990, 0.3], [1255, -0.3], [1725, 0]];
+const ITEM_ROWS = [88, 375, 840, 1130, 1580];
+const LANES = [-0.6, 0, 0.6];
+// 상대 셋의 빠르기 (사카의 보통 속도가 1). 누가 어떤 빠르기를 받을지는 판마다 섞는다
+const PACES = [0.93, 0.98, 1.03];
+// 상대 선수
+const RIVALS = [
+  { kind: 'trilobite', name: '삼엽충', color: '#D08B4F', x: -0.68, ahead: 550 },
+  { kind: 'nautilus', name: '앵무조개', color: '#F3DFB8', x: 0.68, ahead: 550 },
+  { kind: 'anomalo', name: '아노말로카리스', color: '#E8765A', x: 0.2, ahead: 1000 }
+];
+// 길 모양: [굽기 시작, 유지, 풀기, 굽은 정도(오른쪽 +), 오르막 +]. 앞 세 값은 칸 수
+const TRACK = [
+  [0, 60, 0, 0, 0], [30, 50, 30, 2, 0], [20, 20, 20, 0, 2], [30, 60, 30, -3, -1], [20, 10, 20, 0, 0],
+  [30, 70, 30, 3.5, 1], [25, 10, 25, 0, -2], [30, 40, 30, -2.5, 0],
+  [25, 15, 25, 0, 3], [30, 70, 30, 4, 0], [20, 50, 30, -4, -1.5], [20, 15, 20, 0, -2], [30, 80, 30, -3.5, 1], [15, 30, 15, 2.5, 0],
+  [25, 20, 25, 0, 2], [30, 60, 30, 3, -2], [30, 60, 30, -4.5, 0], [20, 10, 20, 0, 1.5], [30, 60, 30, 4.5, -1], [20, 60, 0, 0, 0]
+];
+// 바다 세 곳의 색: 산호 바다, 화산 지대, 깊은 바다
+const ZONES = [
+  { at: 0, name: '산호 바다', top: '#1C677A', low: '#4FA3AE', g1: '#15596B', g2: '#1A6375', r1: '#D3B37E', r2: '#C9A873', e1: '#F1F2EF', e2: '#F27D72' },
+  { at: 690, name: '화산 지대', top: '#38303F', low: '#A8604E', g1: '#3B3842', g2: '#45414C', r1: '#A58F7B', r2: '#9A8470', e1: '#FFD166', e2: '#E2683C' },
+  { at: 1240, name: '깊은 바다', top: '#061A2E', low: '#14506B', g1: '#0A2A3D', g2: '#0D3348', r1: '#67899A', r2: '#5E7E8F', e1: '#8FF0DC', e2: '#33658A' }
+];
+const INK = '#2B2A33';
+const FONT = '"Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+const SEG = 200, VIEW = 130, CAM = 800; // 한 칸 길이, 보이는 칸 수, 카메라와 사카 사이 거리
+const START_Z = 2000, BEST_KEY = 'saka-race-best';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = 960, H = 540, viewScale = 1, RW = 300, HZ = 200, BASE = 240;
+
+function resize() {
+  const iw = Math.max(1, innerWidth), ih = Math.max(1, innerHeight);
+  const s = Math.min(ih / 540, iw / 480);
+  W = iw / s;
+  H = ih / s;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.style.width = iw + 'px';
+  canvas.style.height = ih + 'px';
+  canvas.width = Math.round(iw * dpr);
+  canvas.height = Math.round(ih * dpr);
+  viewScale = s * dpr;
+  RW = Math.min(W * 0.46, 300);     // 사카 위치에서 길 절반의 폭
+  HZ = Math.round(H * 0.4);         // 수평선
+  BASE = H * 0.86 - HZ;             // 수평선에서 사카 발밑까지
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------- 도우미 ---------- */
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => (1 - Math.cos(Math.PI * t)) / 2;
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* 저장이 막힌 환경 */ } }
+};
+function mix(a, b, t) {
+  const p = (s, i) => parseInt(s.slice(i, i + 2), 16);
+  return '#' + [1, 3, 5].map(i => Math.round(lerp(p(a, i), p(b, i), t)).toString(16).padStart(2, '0')).join('');
+}
+const clock = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
+
+/* ---------- 길 만들기 (기록을 겨루므로 매번 똑같다) ---------- */
+let seed = 7;
+const fixed = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
+const segs = [];
+let FINISH_Z = 0;
+function zoneAt(i) {
+  let k = 0;
+  while (k < ZONES.length - 1 && i >= ZONES[k + 1].at) k++;
+  const next = ZONES[k + 1];
+  return { k, t: next ? clamp((i - next.at + 70) / 70, 0, 1) : 0 };
+}
+const zoneColor = (z, key) => z.t ? mix(ZONES[z.k][key], ZONES[z.k + 1][key], z.t) : ZONES[z.k][key];
+function buildTrack() {
+  const add = (curve, y) => segs.push({ curve, y, things: [], rock: null, pad: null, ramp: null, items: false });
+  let y = 0;
+  for (const [a, b, c, curve, hill] of TRACK) {
+    const n = a + b + c, y0 = y;
+    for (let i = 0; i < n; i++) {
+      const cv = i < a ? curve * ease(i / a) : i < a + b ? curve : curve * (1 - ease((i - a - b) / c));
+      add(cv, y0 + hill * ease(i / n));
+    }
+    y = y0 + hill;
+  }
+  const finish = segs.length;
+  FINISH_Z = finish * SEG;
+  for (let i = 0; i < 300; i++) add(0, y);
+  segs.forEach((s, i) => {
+    const z = zoneAt(i), odd = Math.floor(i / 4) % 2;
+    s.ground = zoneColor(z, odd ? 'g1' : 'g2');
+    s.road = zoneColor(z, odd ? 'r1' : 'r2');
+    s.edge = zoneColor(z, odd ? 'e1' : 'e2');
+    s.fog = zoneColor(z, 'low');
+  });
+  // 해류: 8칸짜리 빠른 길
+  const pads = [[165, 0.5], [330, -0.55], [470, 0.55], [610, 0], [760, -0.5], [905, 0.55], [1055, -0.5], [1100, 0.5], [1340, -0.55], [1420, 0.5], [1545, -0.5], [1640, 0.5]];
+  for (const [at, x] of pads) for (let i = 0; i < 8; i++) segs[at + i].pad = x;
+  for (const [at, x] of RAMPS) segs[at].ramp = x;
+  for (const at of ITEM_ROWS) segs[at].items = true;
+  // 바위: 심하게 굽은 곳에서는 바깥쪽에만 둬서 드리프트 길을 비워 둔다
+  let side = 1;
+  for (let i = 110; i < finish - 30; i += Math.round(fixed(24, 36) - i / 150)) {
+    if (pads.some(([at]) => i > at - 14 && i < at + 24)) continue;
+    if (ITEM_ROWS.some(at => Math.abs(i - at) < 9)) continue;
+    if (RAMPS.some(([at]) => (i > at - 16 && i < at + 6) || (i > at + 36 && i < at + 64))) continue; // 점프대 앞과 착지할 곳은 비운다
+    const c = segs[i].curve;
+    side = -side;
+    segs[i].rock = Math.abs(c) > 1.2 ? -Math.sign(c) * fixed(0.62, 0.8) : side * fixed(0.05, 0.7);
+  }
+  // 길가 풍경
+  const scenery = [['coral', 'coral', 'lily', 'weed'], ['pillar', 'chimney', 'chimney', 'weed'], ['jelly', 'lily', 'glow', 'glow']];
+  for (let i = 6; i < segs.length; i += 3) {
+    const z = zoneAt(i), kinds = scenery[z.t > 0.5 ? z.k + 1 : z.k], sd = fixed() < 0.5 ? -1 : 1;
+    segs[i].things.push({ kind: kinds[Math.floor(fixed(0, kinds.length))], x: sd * fixed(1.6, 3.6), size: fixed(0.8, 1.35), tint: Math.floor(fixed(0, 3)) });
+  }
+  for (let i = 20; i < finish; i += 14) {
+    const c = segs[i].curve;
+    if (Math.abs(c) >= 2.4) segs[i].things.push({ kind: 'sign', x: -Math.sign(c) * 1.42, size: 1, tint: Math.sign(c) });
+  }
+  segs[START_Z / SEG + 6].gate = '출발';
+  segs[finish].gate = '도착';
+}
+buildTrack();
+const segAt = z => segs[clamp(Math.floor(z / SEG), 0, segs.length - 1)];
+function heightAt(z) {
+  const i = clamp(Math.floor(z / SEG), 0, segs.length - 2);
+  return lerp(segs[i].y, segs[i + 1].y, clamp(z / SEG - i, 0, 1));
+}
+
+/* ---------- 소리 ---------- */
+let audio = null;
+let muted = store.get('saka-muted') === '1';
+function wakeAudio() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch { audio = null; }
+}
+function note(out, type, freq, t, len, vol, slideTo = freq) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo !== freq) o.frequency.exponentialRampToValueAtTime(slideTo, t + len);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + len + 0.01);
+}
+function tone(from, to, len, type = 'sine', vol = 0.12, delay = 0) {
+  if (!muted && audio) note(audio.destination, type, from, audio.currentTime + delay, len, vol, to);
+}
+const sfx = {
+  count: () => tone(440, 440, 0.18, 'square', 0.07),
+  go: () => tone(880, 880, 0.5, 'square', 0.08),
+  charge: n => { tone(500 + n * 260, 900 + n * 300, 0.12, 'triangle', 0.14); tone(900 + n * 300, 1100 + n * 300, 0.1, 'sine', 0.08, 0.07); },
+  boost: () => { tone(180, 1300, 0.45, 'sawtooth', 0.06); tone(500, 1600, 0.3, 'triangle', 0.1, 0.12); },
+  bonk: () => { tone(200, 50, 0.35, 'triangle', 0.25); tone(900, 300, 0.8, 'sine', 0.07, 0.1); },
+  bump: () => tone(240, 130, 0.12, 'triangle', 0.18),
+  pass: () => { tone(660, 660, 0.08, 'triangle', 0.12); tone(990, 990, 0.12, 'triangle', 0.12, 0.08); },
+  item: () => [784, 988, 1319].forEach((f, i) => tone(f, f, 0.1, 'triangle', 0.13, i * 0.06)),
+  zap: () => { for (let i = 0; i < 4; i++) tone(1400 - i * 150, 500, 0.07, 'square', 0.05, 0.1 + i * 0.08); },
+  big: () => { tone(110, 330, 0.5, 'triangle', 0.24); tone(165, 495, 0.5, 'square', 0.05, 0.08); },
+  pop: () => { tone(900, 200, 0.12, 'sine', 0.2); tone(1400, 500, 0.08, 'triangle', 0.1, 0.03); },
+  smash: () => { tone(160, 40, 0.3, 'square', 0.12); tone(90, 40, 0.35, 'triangle', 0.25); },
+  jump: () => tone(260, 900, 0.4, 'sine', 0.18),
+  land: () => tone(180, 90, 0.14, 'triangle', 0.2),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.28, 'triangle', 0.15, i * 0.13)),
+  done: () => [523, 494, 440, 523].forEach((f, i) => tone(f, f, 0.24, 'triangle', 0.13, i * 0.15))
+};
+
+/* ---------- 배경음악 (이 게임을 위해 새로 지은 곡) ----------
+   한 마디는 8칸, '-'는 쉼표. 16마디를 반복한다. */
+const SONG = {
+  volume: 0.9,     // 음악 전체 크기
+  bpm: 144,        // 빠르기
+  bpmBoost: 14,    // 질주할 때 더해지는 빠르기
+  melody: [
+    'D5 - A4 D5 - E5 F#5 -', 'E5 - D5 B4 - - A4 -', 'B4 - D5 G5 - F#5 E5 -', 'C#5 - E5 A4 - - - -',
+    'D5 - A4 D5 - E5 F#5 -', 'A5 - F#5 E5 - - D5 -', 'B4 D5 - G5 - F#5 - E5', 'C#5 - E5 D5 - - - -',
+    'F#5 - F#5 - B4 - D5 F#5', 'G5 - F#5 G5 - - D5 -', 'F#5 - E5 - D5 - A4 D5', 'E5 - - C#5 - A4 - -',
+    'F#5 - F#5 - B4 - D5 F#5', 'G5 - B5 A5 - - G5 -', 'E5 G5 - F#5 - E5 - D5', 'E5 - C#5 - A4 - C#5 -'
+  ].join(' ').split(' '),
+  chords: ['D', 'Bm', 'G', 'A', 'D', 'Bm', 'G', 'A', 'Bm', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'A']
+};
+const CHORDS = { D: [38, 62, 66], Bm: [35, 59, 62], G: [43, 59, 62], A: [45, 61, 64], Em: [40, 59, 64] };
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midi = n => SEMI[n[0]] + (n[1] === '#' ? 1 : 0) + (Number(n.slice(-1)) + 1) * 12;
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+function playStep(out, step, t, len) {
+  const s = step % 8, [root, third, fifth] = CHORDS[SONG.chords[Math.floor(step / 8)]], n = SONG.melody[step];
+  if (n !== '-') { note(out, 'triangle', hz(midi(n)), t, len * 1.5, 0.12); note(out, 'square', hz(midi(n)), t, len * 0.8, 0.018); }
+  note(out, 'triangle', hz(root + (s % 2 ? 12 : 0)), t, len * 0.8, 0.13);
+  if (s % 4 === 0) note(out, 'sine', 140, t, 0.1, 0.24, 45);
+  if (s % 4 === 2) { note(out, 'triangle', 320, t, 0.07, 0.1, 150); for (const m of [third, fifth]) note(out, 'square', hz(m), t, len * 0.6, 0.018); }
+  if (s === 7) note(out, 'sine', 420, t, 0.09, 0.07, 900); // 뽀글
+}
+const music = { gain: null, on: false, step: 0, next: 0 };
+function updateMusic() {
+  if (!audio) return;
+  if (!music.gain) { music.gain = audio.createGain(); music.gain.gain.value = 0; music.gain.connect(audio.destination); }
+  const now = audio.currentTime, want = mode === 'race' && !paused && !muted;
+  if (want !== music.on) {
+    music.on = want;
+    music.gain.gain.cancelScheduledValues(now);
+    music.gain.gain.setTargetAtTime(want ? SONG.volume : 0, now, 0.02);
+  }
+  if (!want) return;
+  if (music.next < now) music.next = now + 0.05;
+  while (music.next < now + 0.15) {
+    const len = 30 / (SONG.bpm + (G.me.boost > 0 ? SONG.bpmBoost : 0));
+    playStep(music.gain, music.step, music.next, len);
+    music.next += len;
+    music.step = (music.step + 1) % SONG.melody.length;
+  }
+}
+
+/* ---------- 상태 ---------- */
+let mode = 'title'; // title | ready | race | finish | over
+let modeTime = 0, time = 0, paused = false;
+let best = Number(store.get(BEST_KEY)) || 0;
+let G;
+function newGame() {
+  const paces = [...PACES];
+  for (let i = paces.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [paces[i], paces[j]] = [paces[j], paces[i]]; }
+  G = {
+    me: { z: START_Z, x: -0.22, v: 0, lean: 0, hold: 0, dir: 0, drift: false, charge: 0, level: 0, boost: 0, spin: 0, inv: 0, yaw: 0, off: false, bump: 0, air: 0, y: 0, shield: false, big: 0, size: 1 },
+    rivals: RIVALS.map((r, i) => ({ ...r, speed: paces[i], z: START_Z + r.ahead, v: 0, lane: r.x, think: 3, done: 0, ph: r.x * 9, zap: 0, air: 0, y: 0 })),
+    clock: 0, rank: 4, passCool: 2, sky: 0, bits: [], word: null, shake: 0, count: 0, zone: 0, hints: 0, jumps: 0, taken: new Set(), broken: new Set(), order: null, newBest: false, quip: ''
+  };
+}
+newGame();
+function setMode(m) { mode = m; modeTime = 0; }
+function start() { newGame(); music.step = 0; setMode('ready'); }
+function say(text, color = '#fff', life = 1.1) { G.word = { text, color, life, max: life }; }
+
+/* ---------- 입력: 마지막에 누른 쪽으로 움직인다 ---------- */
+const held = []; // { id, dir }
+function hold(id, dir) { letGo(id); held.push({ id, dir }); }
+function letGo(id) { const i = held.findIndex(h => h.id === id); if (i >= 0) held.splice(i, 1); }
+const steerDir = () => held.length ? held[held.length - 1].dir : 0;
+function press() {
+  wakeAudio();
+  if (paused) { setPaused(false); return; }
+  if (mode === 'title') start();
+  else if (mode === 'over' && modeTime > 0.7) start();
+}
+const sideOf = e => e.clientX < innerWidth / 2 ? -1 : 1;
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); press(); hold('p' + e.pointerId, sideOf(e)); });
+addEventListener('pointermove', e => { const h = held.find(q => q.id === 'p' + e.pointerId); if (h) h.dir = sideOf(e); });
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => letGo('p' + e.pointerId));
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
+addEventListener('keydown', e => {
+  if (['BUTTON', 'A'].includes(e.target.tagName) && (e.code === 'Space' || e.code === 'Enter')) return;
+  if (KEYS[e.code]) { e.preventDefault(); if (!e.repeat) { press(); hold(e.code, KEYS[e.code]); } }
+  else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) press(); }
+  else if (e.repeat) return;
+  else if (e.code === 'KeyP' || e.code === 'Escape') setPaused(!paused);
+  else if (e.code === 'KeyM') toggleMute();
+});
+addEventListener('keyup', e => letGo(e.code));
+
+const pauseBtn = document.getElementById('pauseBtn');
+const muteBtn = document.getElementById('muteBtn');
+function setPaused(v) {
+  paused = v && (mode === 'race' || mode === 'ready');
+  held.length = 0;
+  pauseBtn.textContent = paused ? '계속' : '멈춤';
+  updateMusic();
+}
+function showMute() { muteBtn.textContent = muted ? '소리 켬' : '소리 끔'; }
+function toggleMute() { muted = !muted; store.set('saka-muted', muted ? '1' : '0'); showMute(); updateMusic(); }
+showMute();
+pauseBtn.addEventListener('click', () => { setPaused(!paused); pauseBtn.blur(); });
+muteBtn.addEventListener('click', () => { wakeAudio(); toggleMute(); muteBtn.blur(); });
+addEventListener('blur', () => setPaused(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+
+/* ---------- 갱신 ---------- */
+function bubbles(n, color, spread = 1) {
+  if (calm) n = Math.ceil(n / 3);
+  for (let i = 0; i < n; i++) G.bits.push({ x: rand(-30, 30) * spread, y: rand(-20, 20), vx: rand(-130, 130) * spread, vy: rand(-60, 110), r: rand(3, 9), life: 0.55, color });
+}
+function startBoost(sec, color) {
+  G.me.boost = Math.max(G.me.boost, sec);
+  sfx.boost();
+  bubbles(16, color, 1.5);
+}
+function endDrift(reward) {
+  const m = G.me;
+  if (m.drift && reward && m.level) {
+    startBoost(m.level === 2 ? TUNE.boost2 : TUNE.boost1, m.level === 2 ? '#FF9FC6' : '#FFD166');
+    say(m.level === 2 ? '슈우웅!!' : '슝!', m.level === 2 ? '#FF9FC6' : '#FFD166', 0.8);
+    G.hints++;
+  }
+  m.drift = false; m.hold = 0; m.charge = 0; m.level = 0;
+}
+/* 물방울 아이템: 먹는 순간 바로 써진다 */
+function useItem() {
+  const m = G.me, luck = { ...LUCK[G.rank] };
+  const ahead = G.rivals.filter(r => r.z > m.z && !r.done && r.zap <= 0).sort((a, b) => a.z - b.z)[0];
+  if (!ahead) delete luck.jelly;
+  if (m.shield) delete luck.shield;
+  let n = Math.random() * Object.values(luck).reduce((a, b) => a + b, 0), kind = 'big';
+  for (const k in luck) if ((n -= luck[k]) < 0) { kind = k; break; }
+  sfx.item();
+  bubbles(12, '#D8F3F8', 1.4);
+  if (kind === 'jelly') { ahead.zap = TUNE.zapTime; sfx.zap(); say('해파리! ' + ahead.name + ' 찌릿', '#F4A6C6', 1.3); }
+  else if (kind === 'none') say('꽝. 그냥 물방울이었다.', '#fff', 1.2);
+  else if (kind === 'shield') { m.shield = true; say('거품 방패!', '#9FF0F5'); }
+  else { m.big = TUNE.bigTime; m.spin = 0; sfx.big(); say('왕사카!!', '#FFD166', 1.3); }
+}
+function jump() {
+  const m = G.me;
+  endDrift(true);
+  m.air = TUNE.airTime; m.yaw = 0;
+  sfx.jump();
+  bubbles(12, '#fff', 1.3);
+  if (G.jumps++ < 2) say('꾹 눌러 돌고, 정면에서 떼기!', '#fff', 1.4);
+}
+function land() {
+  const m = G.me;
+  m.air = 0; m.y = 0;
+  sfx.land();
+  if (Math.cos(m.yaw * Math.PI * 2) < -0.55) { startBoost(TUNE.landBoost, '#FFD166'); say('정면 착지!', '#FFD166'); } // 얼굴이 보일 때와 같은 기준
+  else bubbles(8, '#D8F3F8');
+}
+const airY = left => { const t = 1 - left / TUNE.airTime; return 4 * t * (1 - t) * TUNE.airHeight; };
+function updateMe(dt, dir) {
+  const m = G.me, c = segAt(m.z).curve, pct = m.v / TUNE.maxSpeed;
+  m.boost = Math.max(0, m.boost - dt);
+  m.inv = Math.max(0, m.inv - dt);
+  if (m.spin > 0) {
+    m.spin = Math.max(0, m.spin - dt);
+    m.yaw = m.spin > 0 ? (1 - m.spin / TUNE.spinTime) * 2 : 0; // 두 바퀴
+    dir = 0;
+  }
+  m.big = Math.max(0, m.big - dt);
+  if (m.big > 0) m.inv = Math.max(m.inv, 0.8); // 작아진 직후에도 잠깐 안전하다
+  m.size = lerp(m.size, m.big > 0 && !(m.big < 1 && Math.floor(m.big * 8) % 2) ? TUNE.bigSize : 1, Math.min(1, dt * 9));
+  const flying = m.air > 0;
+  if (flying) {
+    m.air = Math.max(0, m.air - dt);
+    m.y = airY(m.air);
+    m.yaw += dir * TUNE.airTurn * dt;
+    if (m.air === 0) land();
+  } else if (m.spin <= 0) m.yaw = lerp(m.yaw, Math.round(m.yaw), Math.min(1, dt * 7));
+  if (dir !== m.dir) { endDrift(true); m.dir = dir; }
+  const inCurve = dir * c > 0 && Math.abs(c) >= TUNE.driftCurve;
+  let side = dir * TUNE.steer * Math.min(1, pct * 1.6) - c * TUNE.curvePush * pct;
+  if (flying) side *= 0.35;
+  if (inCurve && !m.off && !flying && pct > 0.5) {
+    m.hold += dt;
+    if (m.hold > 0.18) m.drift = true;
+  }
+  if (m.drift) {
+    side = dir * (inCurve ? TUNE.driftIn : 0.45);
+    if (inCurve) m.charge += dt;
+    const lv = m.charge >= TUNE.drift2 ? 2 : m.charge >= TUNE.drift1 ? 1 : 0;
+    if (lv > m.level) {
+      m.level = lv;
+      sfx.charge(lv);
+      if (G.hints < 2 && lv === 1) say('떼면 슝!', '#FFD166', 1);
+    }
+    if (Math.random() < dt * 40) bubbles(1, ['#D8F3F8', '#FFD166', '#FF9FC6'][m.level]);
+  }
+  m.bump = lerp(m.bump, 0, Math.min(1, dt * 5));
+  m.x = clamp(m.x + (side + m.bump) * dt, -1.4, 1.4);
+  m.off = Math.abs(m.x) > 1.08 && m.air <= 0 && m.big <= 0;
+  if (m.off) endDrift(false);
+  m.lean = lerp(m.lean, dir * (m.drift ? 1.7 : 1), Math.min(1, dt * 9));
+
+  const top = TUNE.maxSpeed * (m.spin > 0 ? 0.22 : m.off ? TUNE.offRoad : m.boost > 0 ? TUNE.boostSpeed : 1);
+  if (m.v < top) m.v = Math.min(top, m.v + TUNE.accel * (m.boost > 0 ? 3.5 : 1) * dt);
+  else m.v = Math.max(top, m.v - (m.spin > 0 ? 16000 : m.off ? 7000 : 2600) * dt);
+
+  const from = Math.floor((m.z + 60) / SEG);
+  m.z += m.v * dt;
+  for (let i = from + 1; i <= Math.floor((m.z + 60) / SEG); i++) {
+    const s = segs[i];
+    if (s.items && m.y < 90) {
+      const lane = LANES.findIndex((x, k) => Math.abs(x - m.x) < 0.27 + m.size * 0.05 && !G.taken.has(i + ':' + k));
+      if (lane >= 0) { G.taken.add(i + ':' + lane); useItem(); }
+    }
+    if (m.air > 0) continue; // 떠 있는 동안에는 바닥에 있는 것과 닿지 않는다
+    if (s.ramp !== null && Math.abs(s.ramp - m.x) < 0.45 && m.spin <= 0) { jump(); continue; }
+    if (s.pad !== null && Math.abs(s.pad - m.x) < 0.42 && m.spin <= 0) {
+      if (m.boost < TUNE.padBoost * 0.6) { startBoost(TUNE.padBoost, '#9FF0F5'); say('해류!', '#9FF0F5', 0.7); }
+      else m.boost = Math.max(m.boost, TUNE.padBoost);
+    }
+    if (s.rock !== null && m.big > 0 && Math.abs(s.rock - m.x) < 0.45) {
+      G.broken.add(i); G.shake = 0.2; sfx.smash(); bubbles(16, '#8B9AA0', 2);
+      continue;
+    }
+    if (s.rock !== null && m.shield && m.inv <= 0 && Math.abs(s.rock - m.x) < 0.3) {
+      m.shield = false; m.inv = 1; sfx.pop(); bubbles(18, '#9FF0F5', 1.8); say('방패 퐁!', '#9FF0F5', 0.8);
+      continue;
+    }
+    if (s.rock !== null && Math.abs(s.rock - m.x) < 0.3 && m.inv <= 0) {
+      endDrift(false);
+      m.spin = TUNE.spinTime; m.inv = TUNE.spinTime + 1; m.boost = 0;
+      G.shake = 0.35;
+      sfx.bonk();
+      bubbles(18, '#fff', 1.6);
+      say(pick(['…', '사카?', '밤바.']), '#fff', 1.1);
+    }
+  }
+}
+function updateRivals(dt) {
+  const m = G.me;
+  for (const r of G.rivals) {
+    const c = segAt(r.z).curve, gap = r.z - m.z;
+    let want = TUNE.maxSpeed * r.speed;
+    if (mode === 'race') want *= gap > 2500 ? TUNE.waitUp : gap < -2000 ? TUNE.catchUp : 1; // 너무 멀어지지 않게
+    r.zap = Math.max(0, r.zap - dt);
+    if (r.zap > 0) want *= 0.5;
+    if (r.air > 0) { r.air = Math.max(0, r.air - dt); r.y = airY(r.air); }
+    if (r.done) want = clamp((FINISH_Z + 70 * SEG - r.z) * 1.2, 0, want);
+    r.v += clamp(want - r.v, -5000 * dt, TUNE.accel * dt);
+    if ((r.think -= dt) <= 0) { r.think = rand(1.2, 2.6); r.lane = clamp(rand(-0.7, 0.7) + Math.sign(c) * 0.2, -0.75, 0.75);
+      if (Math.abs(gap) < 1200 && Math.abs(r.lane - m.x) < 0.45) r.lane = r.x; // 옆에 있는 사카에게 일부러 끼어들지 않는다
+    }
+    const here = Math.floor(r.z / SEG);
+    for (let i = here; i < here + 22 && i < segs.length; i++) {
+      const k = segs[i].rock;
+      if (k !== null && Math.abs(k - r.lane) < 0.42) r.lane = k > 0 ? k - 0.48 : k + 0.48;
+    }
+    r.x += clamp(r.lane - r.x, -0.75 * dt, 0.75 * dt) * Math.min(1, r.v / 2000);
+    const dx = m.x - r.x;
+    const level = Math.abs(m.y - r.y) < 70; // 높이가 비슷할 때만 부딪힌다
+    if (level && m.big > 0 && r.zap <= 0 && Math.abs(gap) < 300 && Math.abs(dx) < 0.52 && mode === 'race') {
+      r.zap = 1.2; r.v *= 0.5; r.lane = clamp(r.x - (Math.sign(dx) || 1) * 0.5, -0.9, 0.9);
+      G.shake = 0.2; sfx.smash(); bubbles(10, r.color, 2);
+    }
+    if (level && m.big <= 0 && Math.abs(gap) < 260 && Math.abs(dx) < 0.36 && m.spin <= 0 && mode === 'race') {
+      const s = Math.sign(dx) || 1;
+      if (Math.abs(m.bump) < 0.25) { sfx.bump(); bubbles(5, '#D8F3F8'); }
+      m.bump = s * 0.9;
+      r.x = clamp(r.x - s * 0.7 * dt, -0.9, 0.9);
+      r.lane = clamp(r.x - s * 0.3, -0.75, 0.75);
+      if (gap > 0 && m.boost <= 0) m.v = Math.min(m.v, r.v * 0.97);
+      else if (gap <= 0) r.v = Math.min(r.v, m.v * 0.95);
+    }
+    const was = Math.floor(r.z / SEG);
+    r.z += r.v * dt;
+    for (let i = was + 1; i <= Math.floor(r.z / SEG); i++) if (segs[i] && segs[i].ramp !== null && Math.abs(segs[i].ramp - r.x) < 0.45) r.air = TUNE.airTime;
+    if (!r.done && r.z >= FINISH_Z) r.done = G.clock;
+  }
+}
+const QUIPS = [
+  ['1등이다. 표정은 그대로다.', '이겼다. 아마 기쁠 것이다.'],
+  ['2등. 거의 이긴 얼굴이다.', '아깝다. 티는 안 난다.'],
+  ['3등. 중간쯤 온 것 같다.', '경치가 좋았다.'],
+  ['4등. 끝까지 온 게 어디야.', '경주였다는 걸 지금 알았다.']
+];
+function finish() {
+  const m = G.me;
+  endDrift(false);
+  m.spin = 0; m.boost = 0; m.big = 0; m.shield = false;
+  G.rank = 1 + G.rivals.filter(r => r.done).length;
+  const rest = [...G.rivals].sort((a, b) => (a.done || 1e9) - (b.done || 1e9) || b.z - a.z).map(r => ({ name: r.name, color: r.color }));
+  rest.splice(G.rank - 1, 0, { name: '사카', color: '#C5CACE', me: true });
+  G.order = rest;
+  G.quip = pick(QUIPS[G.rank - 1]);
+  const t = Math.max(0.1, Math.round(G.clock * 10) / 10);
+  G.clock = t;
+  if (!best || t < best) { G.newBest = true; best = t; store.set(BEST_KEY, String(t)); }
+  (G.rank === 1 ? sfx.win : sfx.done)();
+  bubbles(30, '#FFD166', 2);
+  setMode('finish');
+}
+function update(dt) {
+  time += dt;
+  modeTime += dt;
+  const m = G.me;
+  G.shake = Math.max(0, G.shake - dt);
+  if (G.word && (G.word.life -= dt) <= 0) G.word = null;
+  for (const b of G.bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; }
+  G.bits = G.bits.filter(b => b.life > 0);
+  if (mode === 'title') { m.z = START_Z + 3000 + (modeTime * 1800) % (FINISH_Z - START_Z - 9000); m.x = 0; return; }
+  if (mode === 'ready') {
+    const n = Math.min(3, Math.floor(modeTime / 0.8) + 1);
+    if (n > G.count) { G.count = n; sfx.count(); }
+    if (modeTime >= 2.4) { sfx.go(); say('출발!', '#FFD166', 0.9); setMode('race'); }
+    return;
+  }
+  if (mode === 'race') {
+    G.clock += dt;
+    updateMe(dt, steerDir());
+    updateRivals(dt);
+    G.sky += segAt(m.z).curve * m.v * dt * 0.012;
+    const z = zoneAt(m.z / SEG), zn = z.t > 0.5 ? z.k + 1 : z.k;
+    if (zn !== G.zone) { G.zone = zn; say(ZONES[zn].name, '#D8F3F8', 1.4); }
+    const rank = 1 + G.rivals.filter(r => r.z > m.z).length;
+    G.passCool -= dt;
+    if (rank !== G.rank) {
+      if (rank < G.rank && G.passCool <= 0) { sfx.pass(); G.passCool = 0.5; }
+      G.rank = rank;
+    }
+    if (m.z >= FINISH_Z) finish();
+    return;
+  }
+  // 결승선을 지난 뒤: 천천히 멈추면서 정면을 본다
+  m.v = Math.max(0, m.v - m.v * 1.6 * dt);
+  m.z += m.v * dt;
+  m.x = lerp(m.x, 0, Math.min(1, dt * 2));
+  m.lean = lerp(m.lean, 0, Math.min(1, dt * 6));
+  m.size = lerp(m.size, 1, Math.min(1, dt * 6));
+  m.air = 0; m.y = lerp(m.y, 0, Math.min(1, dt * 6));
+  m.yaw = clamp((modeTime - 0.5) / 0.6, 0, 1) * 1.5;
+  if (mode === 'over') m.yaw = 0.5;
+  G.clock += dt; updateRivals(dt); G.clock -= dt;
+  if (mode === 'finish' && modeTime > 2.4) setMode('over');
+}
+
+/* ---------- 캐릭터 그리기 ---------- */
+const P = {
+  tail: new Path2D('M-104 0 C-122 -8 -134 -30 -154 -32 C-147 -12 -147 12 -154 32 C-134 30 -122 8 -104 0Z'),
+  body: new Path2D('M-115 0 C-80 -40 -30 -58 15 -52 C60 -46 80 -20 80 4 C80 36 45 54 5 54 C-40 54 -85 30 -115 0Z'),
+  belly: new Path2D('M-113 1 C-60 18 0 26 79 12 C76 38 45 54 5 54 C-40 54 -85 30 -113 1Z'),
+  frontBelly: new Path2D('M-69 10 Q0 32 69 10 C62 42 34 58 0 58 C-34 58 -62 42 -69 10Z'),
+  backBelly: new Path2D('M-66 20 Q0 40 66 20 C58 45 32 58 0 58 C-32 58 -58 45 -66 20Z')
+};
+function dot(x, y, rx, ry, fill, line = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (line) { ctx.lineWidth = line; ctx.strokeStyle = INK; ctx.stroke(); }
+}
+function shape(path, fill, line = 5) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+  if (line) { ctx.lineWidth = line; ctx.strokeStyle = INK; ctx.stroke(path); }
+}
+function poly(pts, fill, line = 5) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (line) { ctx.lineWidth = line; ctx.strokeStyle = INK; ctx.stroke(); }
+}
+function mouth(x, y, w, h) {
+  ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h); ctx.closePath();
+  ctx.fillStyle = '#111116'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#111116'; ctx.stroke();
+}
+function sakaFront(blink) {
+  dot(0, 0, 70, 58, '#C5CACE');
+  shape(P.frontBelly, '#F1F2EF', 0);
+  dot(0, 0, 70, 58, null, 5);
+  for (const x of [-40, 40]) {
+    if (blink) { ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(x - 14, -10); ctx.lineTo(x + 14, -10); ctx.stroke(); }
+    else { dot(x, -10, 15, 15, '#fff', 3); dot(x, -10, 6, 6, INK); }
+  }
+  dot(-8, 0, 3, 4, INK);
+  dot(8, 0, 3, 4, INK);
+  mouth(0, 14, 18, 27);
+}
+function sakaSide() {
+  shape(P.tail, '#A7ADB3'); shape(P.body, '#C5CACE', 0); shape(P.belly, '#F1F2EF', 0); shape(P.body, null);
+  for (const x of [16, 62]) { dot(x, -12, 12, 12, '#fff', 3); dot(x + 2, -12, 5, 5, INK); }
+  dot(35, 0, 2.4, 3, INK); dot(45, 0, 2.4, 3, INK);
+  mouth(40, 12, 12, 19);
+}
+function sakaBack(wag) {
+  dot(0, 0, 70, 58, '#C5CACE');
+  shape(P.backBelly, '#F1F2EF', 0);
+  dot(0, 0, 70, 58, null, 5);
+  // 이쪽을 향한 꼬리: 살랑거릴 때만 넓적한 면이 보인다
+  const w = wag * 34;
+  dot(w * 0.12, 4, 15, 17, '#C5CACE', 4);
+  ctx.beginPath();
+  ctx.moveTo(w * 0.1, -6);
+  ctx.quadraticCurveTo(w * 0.5, -20, w * 1.2 + 4, -38);
+  ctx.quadraticCurveTo(w * 0.85 + 5, 4, w * 1.2 + 4, 46);
+  ctx.quadraticCurveTo(w * 0.5, 28, w * 0.1, 14);
+  ctx.quadraticCurveTo(w * 0.1 - 5, 4, w * 0.1, -6);
+  ctx.closePath();
+  ctx.fillStyle = '#A7ADB3'; ctx.fill();
+  ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+}
+// yaw: 0 뒷모습, 0.5 정면, 1 다시 뒷모습
+function drawSaka(yaw, wag) {
+  const c = Math.cos(yaw * Math.PI * 2), s = Math.sin(yaw * Math.PI * 2);
+  if (c > 0.55) sakaBack(wag);
+  else if (c < -0.55) sakaFront(mode === 'over' && modeTime % 3 > 2.85);
+  else { ctx.save(); ctx.scale(s > 0 ? 1 : -1, 1); sakaSide(); ctx.restore(); }
+}
+const drawRival = {
+  trilobite(w) {
+    ctx.lineWidth = 5; ctx.strokeStyle = INK;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 18, -38); ctx.quadraticCurveTo(s * 34, -78, s * (62 + w * 6), -76); ctx.stroke(); }
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(s * (30 + i * 13), 34 - i * 6); ctx.lineTo(s * (34 + i * 15), 54 - i * 5 + w * (i % 2 ? 5 : -5)); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-72, 26); ctx.bezierCurveTo(-68, -60, 68, -60, 72, 26); ctx.quadraticCurveTo(0, 62, -72, 26); ctx.closePath();
+    ctx.fillStyle = '#D08B4F'; ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-64 + i * 4, 10 - i * 16); ctx.quadraticCurveTo(0, 38 - i * 20, 64 - i * 4, 10 - i * 16); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-22, 42); ctx.bezierCurveTo(-24, -20, -14, -38, 0, -38); ctx.bezierCurveTo(14, -38, 24, -20, 22, 42); ctx.quadraticCurveTo(0, 50, -22, 42); ctx.closePath();
+    ctx.fillStyle = '#E6A868'; ctx.fill(); ctx.stroke();
+    for (const y of [-14, 6, 26]) { ctx.beginPath(); ctx.moveTo(-21, y); ctx.quadraticCurveTo(0, y + 8, 21, y); ctx.stroke(); }
+  },
+  nautilus(w) {
+    ctx.strokeStyle = INK; ctx.lineCap = 'round';
+    for (const c of [[13, INK], [6, '#F2A7A0']]) for (let i = -2; i <= 2; i++) {
+      ctx.lineWidth = c[0]; ctx.strokeStyle = c[1];
+      ctx.beginPath(); ctx.moveTo(i * 13, 38); ctx.quadraticCurveTo(i * 18, 56, i * 19 + w * 7, 68); ctx.stroke();
+    }
+    dot(0, -4, 60, 62, '#F3DFB8', 0);
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, -4, 60, 62, 0, 0, 7); ctx.clip();
+    ctx.fillStyle = '#B9573C';
+    for (const y of [-58, -30, -2, 26]) { ctx.beginPath(); ctx.moveTo(-62, y); ctx.quadraticCurveTo(0, y + 26, 62, y); ctx.lineTo(62, y + 11); ctx.quadraticCurveTo(0, y + 42, -62, y + 11); ctx.fill(); }
+    ctx.restore();
+    dot(0, -4, 60, 62, null, 5);
+    ctx.lineWidth = 4; ctx.strokeStyle = INK;
+    ctx.beginPath(); ctx.moveTo(0, -66); ctx.quadraticCurveTo(12, 0, 0, 58); ctx.stroke();
+  },
+  anomalo(w) {
+    ctx.lineWidth = 6; ctx.strokeStyle = INK;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 20, -28); ctx.lineTo(s * 42, -54); ctx.stroke(); dot(s * 45, -58, 11, 11, '#3E4A6B', 4); }
+    for (const s of [-1, 1]) for (let i = 2; i >= 0; i--) {
+      const y = -14 + i * 17, f = Math.sin(time * 11 + i) * 9;
+      poly([[s * 20, y - 9], [s * (84 - i * 9), y - 12 + f], [s * (74 - i * 9), y + 9 + f], [s * 20, y + 13]], '#F2A07F', 4);
+    }
+    dot(0, 2, 34, 42, '#E8765A', 5);
+    for (const [x, y] of [[-24, -34], [24, -34], [0, -44]]) poly([[-7, 6], [x - 9 + w * 6, y], [x + 9 + w * 6, y - 3], [7, 6]], '#F7C2A5', 4);
+    dot(0, 8, 11, 9, '#F7C2A5', 4);
+  }
+};
+
+/* ---------- 길가 풍경 (바닥이 y=0, 길 절반 폭이 333) ---------- */
+function stalk(draw, color, w) {
+  ctx.lineCap = 'round';
+  ctx.beginPath(); draw(); ctx.lineWidth = w + 10; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.lineWidth = w; ctx.strokeStyle = color; ctx.stroke();
+}
+const drawThing = {
+  coral(t) {
+    stalk(() => { ctx.moveTo(0, 0); ctx.lineTo(0, -190); ctx.moveTo(0, -60); ctx.quadraticCurveTo(-70, -80, -72, -160); ctx.moveTo(0, -90); ctx.quadraticCurveTo(62, -105, 66, -205); ctx.moveTo(-60, -110); ctx.lineTo(-104, -140); },
+      ['#F27D72', '#FFB057', '#C98BD0'][t.tint], 24);
+  },
+  weed(t) {
+    const s = Math.sin(time * 1.6 + t.x * 5) * 18;
+    stalk(() => { for (const x of [-34, 0, 34]) { ctx.moveTo(x, 0); ctx.bezierCurveTo(x + 32, -70, x - 34 + s, -140, x + s, -210 + Math.abs(x)); } }, ['#5FB37A', '#7FA650', '#4E9C8B'][t.tint], 16);
+  },
+  lily(t) {
+    const s = Math.sin(time * 1.3 + t.x * 4) * 12;
+    stalk(() => { ctx.moveTo(0, 0); ctx.quadraticCurveTo(0, -90, s, -170); }, '#E9D8A6', 12);
+    stalk(() => { for (const a of [-70, -36, 0, 36, 70]) { ctx.moveTo(s, -170); ctx.quadraticCurveTo(s + a, -190, s + a * 1.1, -270 + Math.abs(a) * 0.4); } }, ['#FFD166', '#F4A6C6', '#9ED8C6'][t.tint], 12);
+  },
+  pillar() {
+    poly([[-90, 0], [-66, -170], [-38, -300], [6, -330], [44, -280], [62, -140], [92, 0]], '#6E7F86', 7);
+    poly([[6, -330], [44, -280], [62, -140], [92, 0], [36, 0], [20, -170]], '#566469', 0);
+  },
+  chimney(t) {
+    for (let i = 0; i < 4; i++) { const u = (time * 0.5 + i / 4 + t.x) % 1; ctx.globalAlpha *= 0.5; dot(Math.sin(i * 2 + time) * 14, -215 - ((u + 1) % 1) * 170, 24 + 26 * ((u + 1) % 1), 22 + 24 * ((u + 1) % 1), '#1D1B22'); ctx.globalAlpha *= 2; }
+    poly([[-80, 0], [-42, -200], [42, -200], [80, 0]], '#5B4B52', 7);
+    poly([[-42, -200], [42, -200], [32, -176], [10, -190], [-8, -160], [-30, -184]], '#FF8A3D', 5);
+  },
+  glow(t) {
+    const c = ['#8FF0DC', '#B79CFF', '#FFD166'][t.tint];
+    for (const [x, h] of [[-44, 90], [0, 150], [46, 110]]) {
+      stalk(() => { ctx.moveTo(x * 0.4, 0); ctx.quadraticCurveTo(x, -h * 0.4, x, -h); }, '#33658A', 10);
+      ctx.save(); ctx.globalAlpha *= 0.25; dot(x, -h - 14, 44, 44, c); ctx.restore();
+      dot(x, -h - 14, 20, 20, c, 5);
+    }
+  },
+  jelly(t) {
+    const y = -230 + Math.sin(time * 1.5 + t.x * 3) * 24, c = ['#F4A6C6', '#C9A7EB', '#A8D8F0'][t.tint];
+    stalk(() => { for (const x of [-34, 0, 34]) { ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 16, y + 50, x - 6, y + 100); } }, c, 8);
+    ctx.beginPath(); ctx.moveTo(-66, y + 6); ctx.bezierCurveTo(-66, y - 94, 66, y - 94, 66, y + 6); ctx.quadraticCurveTo(0, y + 26, -66, y + 6); ctx.closePath();
+    ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
+    dot(-18, y - 26, 6, 6, INK); dot(18, y - 26, 6, 6, INK);
+  },
+  sign(t) {
+    ctx.fillStyle = INK; ctx.fillRect(-7, -70, 14, 70);
+    poly([[-88, -160], [88, -160], [88, -64], [-88, -64]], '#FFD166', 8);
+    ctx.lineWidth = 17; ctx.lineCap = 'butt'; ctx.strokeStyle = INK;
+    for (const x of [-46, 0, 46]) { ctx.beginPath(); ctx.moveTo(x - 14 * t.tint, -144); ctx.lineTo(x + 14 * t.tint, -112); ctx.lineTo(x - 14 * t.tint, -80); ctx.stroke(); }
+  },
+  rock() {
+    dot(0, 2, 76, 14, 'rgba(0,0,0,.25)');
+    poly([[-66, 0], [-58, -44], [-26, -80], [16, -86], [52, -50], [66, 0]], '#8B9AA0', 7);
+    poly([[16, -86], [52, -50], [66, 0], [24, 0], [30, -46]], '#6E7F86', 0);
+  },
+  ramp() {
+    // 커다란 조개껍데기 점프대
+    dot(0, 2, 160, 16, 'rgba(0,0,0,.25)');
+    ctx.beginPath(); ctx.moveTo(-150, 0); ctx.lineTo(-128, -58);
+    for (let i = 0; i < 6; i++) { const x = -128 + i * 256 / 6; ctx.quadraticCurveTo(x + 21, -86, x + 256 / 6, -58); }
+    ctx.lineTo(150, 0); ctx.closePath();
+    ctx.fillStyle = '#FF9FC6'; ctx.fill(); ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.lineWidth = 4;
+    for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-60 + i * 20, 0); ctx.lineTo(-128 + i * 256 / 6, -58); ctx.stroke(); }
+  },
+  item(t) {
+    const y = -78 + Math.sin(time * 3 + t.x * 4) * 8;
+    dot(0, 0, 34, 8, 'rgba(0,0,0,.25)');
+    ctx.save(); ctx.globalAlpha *= 0.85; dot(0, y, 48, 48, '#9FF0F5'); ctx.restore();
+    dot(0, y, 48, 48, null, 6);
+    dot(-20, y - 22, 9, 6, '#fff');
+    ctx.font = '900 62px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = INK; ctx.fillText('?', 2, y + 4);
+  },
+  gate(t) {
+    for (const s of [-1, 1]) { poly([[s * 372, 0], [s * 372, -420], [s * 412, -420], [s * 412, 0]], '#F1F2EF', 8); }
+    poly([[-420, -500], [420, -500], [420, -385], [-420, -385]], '#FFD166', 9);
+    ctx.fillStyle = INK;
+    for (let i = 0; i < 28; i++) ctx.fillRect(-420 + i * 30, i % 2 ? -400 : -415, 30, 15);
+    ctx.font = '900 66px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(t.text, 0, -457);
+  }
+};
+
+/* ---------- 화면 그리기 ---------- */
+function drawSky() {
+  const z = zoneAt(G.me.z / SEG), low = zoneColor(z, 'low'), top = zoneColor(z, 'top');
+  const g = ctx.createLinearGradient(0, 0, 0, HZ + 40);
+  g.addColorStop(0, top); g.addColorStop(1, low);
+  ctx.fillStyle = g;
+  ctx.fillRect(-20, -20, W + 40, H + 40);
+  for (const [k, amp, step, tone] of [[0.5, 46, 130, 0.35], [1, 26, 70, 0.6]]) {
+    ctx.fillStyle = mix(low, zoneColor(z, 'g1'), tone);
+    ctx.beginPath(); ctx.moveTo(-20, HZ + 60);
+    for (let x = -20; x <= W + 20; x += 14) {
+      const u = (x + G.sky * k) / step;
+      ctx.lineTo(x, HZ - 6 - (Math.sin(u) + Math.sin(u * 2.3 + 1) * 0.5 + 1) * amp * 0.6);
+    }
+    ctx.lineTo(W + 20, HZ + 60); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 12; i++) {
+    ctx.beginPath();
+    ctx.arc((((i * 173 - G.sky * 1.4) % (W + 40)) + W + 40) % (W + 40) - 20, HZ - ((i * 97 + time * (14 + i % 4 * 6)) % HZ), 2 + i % 4, 0, 7);
+    ctx.stroke();
+  }
+}
+function quad(x1, y1, w1, x2, y2, w2, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(x1 - w1, y1); ctx.lineTo(x1 + w1, y1); ctx.lineTo(x2 + w2, y2); ctx.lineTo(x2 - w2, y2); ctx.fill();
+}
+function drawWorld() {
+  const m = G.me, camZ = m.z - CAM, camX = m.x * 0.62, camY = heightAt(m.z);
+  const first = Math.floor(camZ / SEG), pct = camZ / SEG - first;
+  const rows = [];
+  let bend = 0, turn = -(segs[first].curve * pct) * 0.0005;
+  // 각 칸 경계의 화면 위치 (실제 화소에 맞춰야 칸 사이에 실금이 안 생긴다)
+  for (let n = 0; n <= VIEW && first + n < segs.length; n++) {
+    const s = segs[first + n], d = Math.max(1, (first + n) * SEG - camZ), k = CAM / d;
+    rows.push({ s, n, k, x: W / 2 + (bend - camX) * k * RW, y: Math.round((HZ + k * BASE * (1 - (s.y - camY))) * viewScale) / viewScale, clip: H });
+    bend += turn; turn += s.curve * 0.0005;
+  }
+  let low = H + 20;
+  for (let n = 2; n < rows.length - 1; n++) {
+    const a = rows[n], b = rows[n + 1], s = a.s;
+    a.clip = low;
+    if (b.y >= low || b.y >= a.y) continue;
+    const wa = a.k * RW, wb = b.k * RW, bot = Math.min(a.y, low + 60);
+    ctx.fillStyle = s.ground;
+    ctx.fillRect(-20, b.y, W + 40, bot - b.y);
+    quad(a.x, a.y, wa * 1.1, b.x, b.y, wb * 1.1, s.edge);
+    quad(a.x, a.y, wa, b.x, b.y, wb, s.road);
+    if (s.pad !== null) {
+      const on = ((first + n) - Math.floor(time * (calm ? 3 : 12))) % 3 === 0;
+      quad(a.x + s.pad * wa, a.y, wa * 0.3, b.x + s.pad * wb, b.y, wb * 0.3, on ? '#D9FBFC' : '#5CCFDB');
+    }
+    if (s.gate) for (let i = 0; i < 12; i++) if (i % 2) quad(a.x + (i - 5.5) / 6 * wa, a.y, wa / 12, b.x + (i - 5.5) / 6 * wb, b.y, wb / 12, INK);
+    const fog = (n / VIEW) ** 2 * 0.95;
+    if (fog > 0.03) { ctx.globalAlpha = fog; ctx.fillStyle = s.fog; ctx.fillRect(-20, b.y, W + 40, bot - b.y); ctx.globalAlpha = 1; }
+    low = b.y;
+  }
+  // 먼 것부터 차례로 그린다
+  const racers = mode === 'title' ? [] : [{ me: true, z: m.z, x: m.x }, ...G.rivals];
+  racers.sort((a, b) => b.z - a.z);
+  let ri = 0;
+  const place = (row, next, t, x, size, draw) => {
+    const k = lerp(row.k, next.k, t), y = lerp(row.y, next.y, t), cx = lerp(row.x, next.x, t) + x * k * RW;
+    const q = k * RW * 0.003;
+    if (cx < -500 * q || cx > W + 500 * q) return;
+    ctx.save();
+    if (y > row.clip + 2) { ctx.beginPath(); ctx.rect(-20, -20, W + 40, row.clip + 20); ctx.clip(); }
+    ctx.globalAlpha = clamp((VIEW - row.n) / 25, 0, 1);
+    ctx.translate(cx, y);
+    ctx.scale(q * size, q * size);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    draw();
+    ctx.restore();
+  };
+  for (let n = rows.length - 2; n >= 2; n--) {
+    const row = rows[n], next = rows[n + 1], z0 = (first + n) * SEG;
+    for (const t of row.s.things) place(row, next, 0, t.x, t.size, () => drawThing[t.kind](t));
+    if (row.s.gate) place(row, next, 0, 0, 1, () => drawThing.gate({ text: row.s.gate }));
+    if (row.s.ramp !== null) place(row, next, 0, row.s.ramp, 1, () => drawThing.ramp());
+    if (row.s.items) LANES.forEach((x, k) => { if (!G.taken.has((first + n) + ':' + k)) place(row, next, 0, x, 1, () => drawThing.item({ x })); });
+    if (row.s.rock !== null && !G.broken.has(first + n)) place(row, next, 0, row.s.rock, 1, () => drawThing.rock());
+    while (ri < racers.length && racers[ri].z >= z0 + SEG) ri++;
+    while (ri < racers.length && racers[ri].z >= z0) {
+      const r = racers[ri++], t = (r.z - z0) / SEG;
+      place(row, next, t, r.x, 1, () => r.me ? drawMe() : drawOther(r));
+    }
+  }
+}
+function drawMe() {
+  const m = G.me, bob = Math.sin(time * 3) * 5, fast = m.v / TUNE.maxSpeed;
+  const far = 1 - m.y / 400;
+  ctx.scale(m.size, m.size);
+  dot(0, 0, 66 * far, 13 * far, 'rgba(0,0,0,.28)');
+  ctx.save();
+  ctx.translate(0, -74 + bob - m.y / m.size);
+  if (m.boost > 0) {
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 6;
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.5, u = (time * 3 + i * 0.37) % 1; ctx.beginPath(); ctx.moveTo(Math.cos(a) * (84 + u * 60), Math.sin(a) * (70 + u * 50)); ctx.lineTo(Math.cos(a) * (104 + u * 90), Math.sin(a) * (88 + u * 76)); ctx.stroke(); }
+  }
+  ctx.save();
+  ctx.rotate(m.lean * 0.17);
+  if (m.boost > 0) ctx.scale(0.94, 1.04);
+  if (!(m.inv > 0 && m.big <= 0 && m.spin <= 0 && Math.floor(time * 10) % 2)) drawSaka(m.yaw, Math.sin(time * (5 + fast * 9)) * 0.75 - m.lean * 0.45);
+  ctx.restore();
+  if (m.shield) {
+    ctx.save(); ctx.globalAlpha = 0.28; dot(0, 0, 88, 84, '#9FF0F5'); ctx.restore();
+    dot(0, 0, 88, 84, null, 4);
+    ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 72, -2.7, -1.9); ctx.stroke();
+  }
+  // 드리프트로 모은 거품 고리
+  if (m.drift) {
+    const c = ['#D8F3F8', '#FFD166', '#FF9FC6'][m.level], full = clamp(m.charge / TUNE.drift2, 0, 1);
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, 94, -Math.PI / 2, -Math.PI / 2 + full * Math.PI * 2);
+    ctx.lineWidth = 15; ctx.strokeStyle = INK; ctx.stroke();
+    ctx.lineWidth = 8; ctx.strokeStyle = c; ctx.stroke();
+  }
+  for (const b of G.bits) { ctx.globalAlpha = clamp(b.life / 0.3, 0, 1); dot(b.x, b.y + 20, b.r, b.r, b.color, 2.5); }
+  ctx.restore();
+}
+function drawOther(r) {
+  dot(0, 0, 62, 12, 'rgba(0,0,0,.28)');
+  const zap = r.zap > 0;
+  ctx.translate(zap && !calm ? Math.sin(time * 60) * 4 : 0, -72 - r.y + Math.sin(time * 3.4 + r.ph) * 6);
+  ctx.rotate(clamp(r.lane - r.x, -0.3, 0.3) * 0.5);
+  drawRival[r.kind](Math.sin(time * 8 + r.ph));
+  if (zap) {
+    ctx.save(); ctx.translate(0, 62); ctx.scale(0.75, 0.75); drawThing.jelly({ x: 0, tint: 0 }); ctx.restore();
+    for (const q of [-1, 1]) poly([[q * 74, -40], [q * 100, -34], [q * 90, -14], [q * 112, -8], [q * 80, 26], [q * 88, 0], [q * 70, -6]], '#FFD166', 4);
+  }
+}
+function text(s, x, y, size, color = '#fff', align = 'center', max) {
+  ctx.font = '900 ' + size + 'px ' + FONT;
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(4, size * 0.2); ctx.strokeStyle = INK;
+  ctx.strokeText(s, x, y, max);
+  ctx.fillStyle = color; ctx.fillText(s, x, y, max);
+}
+function panel(x, y, w, h) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 16);
+  ctx.fillStyle = '#F1F2EF'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+}
+function plain(s, x, y, size, color = INK, align = 'center', weight = 700, max) {
+  ctx.font = weight + ' ' + size + 'px ' + FONT;
+  ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, x, y, max);
+}
+function drawHud() {
+  text(G.rank + '등', 18, 36, 42, G.rank === 1 ? '#FFD166' : '#fff', 'left');
+  text(clock(G.clock), 18, 74, 22, '#fff', 'left');
+  const w = Math.min(W - 60, 440), x0 = (W - w) / 2, y = 108;
+  const at = z => x0 + clamp((z - START_Z) / (FINISH_Z - START_Z), 0, 1) * w;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y);
+  ctx.lineWidth = 12; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#F1F2EF'; ctx.stroke();
+  for (const r of G.rivals) dot(at(r.z), y, 7, 7, r.color, 3);
+  ctx.save(); ctx.translate(at(G.me.z), y); ctx.scale(0.2, 0.2); ctx.lineJoin = 'round'; sakaFront(false); ctx.restore();
+}
+function drawTitle() {
+  ctx.fillStyle = 'rgba(6,26,46,.35)'; ctx.fillRect(0, 0, W, H);
+  const cy = H * 0.5, bw = Math.min(W - 40, 520);
+  text('사카 레이싱', W / 2, cy - 142, Math.min(64, W * 0.125), '#FFD166');
+  panel(W / 2 - bw / 2, cy - 88, bw, 176);
+  plain('왼쪽, 오른쪽을 눌러 움직여요', W / 2, cy - 56, 21, INK, 'center', 700, bw - 30);
+  plain('(방향키 또는 화면 양쪽)', W / 2, cy - 28, 17, '#5A5964', 'center', 700, bw - 30);
+  plain('굽은 길에서 꾹 누르면 거품이 모이고', W / 2, cy + 12, 21, INK, 'center', 700, bw - 30);
+  plain('떼는 순간 슝!', W / 2, cy + 40, 21, '#0F6478', 'center', 900);
+  plain('물방울은 먹고, 해류는 타고, 바위는 피해요', W / 2, cy + 68, 17, '#5A5964', 'center', 700, bw - 30);
+  ctx.save(); ctx.translate(W / 2, H - 14 + (calm ? 0 : Math.sin(time * 1.5) * 5)); ctx.scale(1.05, 1.05); ctx.lineJoin = 'round'; sakaFront(time % 4 > 3.85); ctx.restore(); // 아래에서 빼꼼
+  text('눌러서 시작', W / 2, cy + 126, 32, Math.sin(time * 4) > -0.5 || calm ? '#fff' : '#9FC9D2');
+  if (best) text('내 최고 기록 ' + clock(best), W / 2, cy + 164, 20, '#D8F3F8');
+}
+function drawOver() {
+  ctx.fillStyle = 'rgba(6,26,46,.5)'; ctx.fillRect(0, 0, W, H);
+  const cy = H * 0.5 + 24, bw = Math.min(W - 40, 480), x = W / 2 - bw / 2;
+  ctx.save(); ctx.translate(W / 2 - 86, cy - 152); ctx.scale(0.72, 0.72); ctx.lineJoin = 'round'; sakaFront(modeTime % 3 > 2.85); ctx.restore();
+  text(G.rank + '등!', W / 2 + 62, cy - 152, 64, G.rank === 1 ? '#FFD166' : '#fff');
+  panel(x, cy - 96, bw, 228);
+  plain(G.quip, W / 2, cy - 70, 18, '#5A5964', 'center', 700, bw - 30);
+  G.order.forEach((r, i) => {
+    const y = cy - 36 + i * 30;
+    if (r.me) { ctx.beginPath(); ctx.roundRect(x + 14, y - 15, bw - 28, 30, 8); ctx.fillStyle = '#FFD166'; ctx.fill(); }
+    plain((i + 1) + '등', x + 32, y, 18, INK, 'left', 900);
+    dot(x + 92, y, 8, 8, r.color, 3);
+    plain(r.name, x + 112, y, 18, INK, 'left');
+    if (r.me) plain(clock(G.clock), x + bw - 32, y, 18, INK, 'right', 900);
+  });
+  plain(G.newBest ? '새 최고 기록!' : '내 최고 기록 ' + clock(best), W / 2, cy + 104, 20, G.newBest ? '#C0392B' : '#0F6478', 'center', 900);
+  text('눌러서 다시 하기', W / 2, cy + 168, 28);
+}
+function draw() {
+  ctx.setTransform(viewScale, 0, 0, viewScale, 0, 0);
+  ctx.save();
+  if (G.shake > 0 && !calm) ctx.translate(rand(-1, 1) * G.shake * 22, rand(-1, 1) * G.shake * 22);
+  drawSky();
+  drawWorld();
+  ctx.restore();
+  if (mode === 'title') { drawTitle(); return; }
+  if (mode === 'over') { drawOver(); return; }
+  drawHud();
+  if (mode === 'ready') text(String(Math.max(1, 3 - Math.floor(modeTime / 0.8))), W / 2, H * 0.36, 110, '#FFD166');
+  if (G.word) {
+    const p = 1 - G.word.life / G.word.max;
+    ctx.globalAlpha = clamp(G.word.life / 0.25, 0, 1);
+    text(G.word.text, W / 2, G.me.air > 0 ? H * 0.94 : H * 0.36 - p * 14, // 떠 있을 때는 얼굴을 가리지 않게 아래로
+      Math.min(52, (W - 40) / G.word.text.length * 1.25) * (p < 0.12 ? 0.6 + p / 0.3 : 1), G.word.color);
+    ctx.globalAlpha = 1;
+  }
+  if (paused) {
+    ctx.fillStyle = 'rgba(6,26,46,.6)'; ctx.fillRect(0, 0, W, H);
+    text('잠깐 멈춤', W / 2, H * 0.45, 52);
+    text('눌러서 계속', W / 2, H * 0.45 + 58, 26, '#D8F3F8');
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000);
+  last = now;
+  if (!paused) update(dt);
+  updateMusic();
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

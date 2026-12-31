@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사카의 모험 - 사카밤바 오락실</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<style>
+  :root { --ink: #2B2A33; --foam: #F1F2EF; --sun: #FFD166; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3642; }
+  body { color: #fff; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; }
+  button, a { font: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+  #app { height: 100%; display: flex; flex-direction: column; }
+  #scene { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #place { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(18px + env(safe-area-inset-top)); font-size: 20px; font-weight: 700; pointer-events: none; text-shadow: 0 2px 0 var(--ink), 0 0 5px var(--ink); }
+  #btns { position: absolute; z-index: 3; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); display: flex; gap: 6px; }
+  #btns button, #btns a { min-width: 56px; height: 44px; padding: 0 8px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ink); border-radius: 10px; background: var(--foam); color: var(--ink); font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  #btns #hintBtn { background: var(--sun); }
+
+  .spot { position: absolute; transform: translate(-50%, -50%); border: 0; border-radius: 16px; padding: 0; background: none; cursor: pointer; }
+  .spot::after { content: attr(aria-label); position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); padding: 3px 9px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 13px; white-space: nowrap; opacity: 0; pointer-events: none; }
+  .spot:focus-visible::after { opacity: 1; }
+  @media (hover: hover) { .spot:hover::after { opacity: 1; } }
+
+  .exit { position: absolute; z-index: 2; min-width: 52px; min-height: 44px; padding: 4px 9px; border: 3px solid var(--ink); border-radius: 12px; background: #9BE1F2; color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.25; cursor: pointer; }
+  .exit i { font-style: normal; }
+  .exit.left, .exit.right { top: 44%; width: 58px; padding: 6px 2px; }
+  .exit.left i, .exit.right i { display: block; font-size: 18px; }
+  .exit.left { left: calc(8px + env(safe-area-inset-left)); }
+  .exit.right { right: calc(8px + env(safe-area-inset-right)); }
+  .exit.up, .exit.down { left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  .exit.up { top: calc(66px + env(safe-area-inset-top)); }
+  .exit.down { bottom: 8px; }
+
+  #panel { flex: none; display: flex; flex-direction: column; background: #15596B; border-top: 4px solid var(--ink); padding-bottom: env(safe-area-inset-bottom); }
+  #talk { min-height: 78px; padding: 10px 16px; background: var(--foam); color: var(--ink); font-size: 16px; line-height: 1.5; border-bottom: 3px solid var(--ink); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #talk b { color: #0F6478; margin-right: 6px; }
+  #bagRow { display: flex; align-items: center; gap: 8px; padding: 8px 14px; min-height: 76px; }
+  #bagRow > span { font-size: 14px; font-weight: 700; color: #D8F3F8; }
+  #bag { display: flex; gap: 8px; }
+  .item { width: 60px; height: 60px; padding: 2px; border: 3px solid var(--ink); border-radius: 12px; background: #9CD3DD; cursor: pointer; }
+  .item svg { width: 100%; height: 100%; display: block; }
+  .item[aria-pressed="true"] { background: var(--sun); box-shadow: 0 0 0 3px #fff; }
+  #empty { font-size: 14px; color: #D8F3F8; }
+  @media (min-width: 760px) {
+    #panel { flex-direction: row; }
+    #bagRow { order: -1; flex: none; min-width: 270px; border-right: 3px solid var(--ink); }
+    #talk { flex: 1; border-bottom: 0; font-size: 18px; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    #app { flex-direction: row; }
+    #panel { flex: 0 0 210px; flex-direction: column; border-top: 0; border-left: 4px solid var(--ink); padding-right: env(safe-area-inset-right); }
+    #talk { order: -1; flex: 1; overflow-y: auto; font-size: 15px; border-bottom: 3px solid var(--ink); }
+    #bagRow { order: 0; min-width: 0; padding: 8px; border-right: 0; }
+    #bagRow > span { display: none; }
+    .item { width: 54px; height: 54px; }
+    .exit.up { top: 60px; }
+  }
+
+  dialog { width: min(380px, calc(100% - 32px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 20px; border: 4px solid var(--ink); border-radius: 16px; background: var(--foam); color: var(--ink); text-align: center; }
+  dialog::backdrop { background: rgba(10,54,66,.75); }
+  dialog h1, dialog h2 { margin: 4px 0 8px; font-size: 23px; }
+  dialog p { margin: 0 0 14px; line-height: 1.6; white-space: pre-line; }
+  dialog img { width: 92px; height: 92px; }
+  .acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .plain { min-height: 46px; padding: 8px 16px; display: inline-flex; align-items: center; border: 3px solid var(--ink); border-radius: 12px; background: var(--sun); color: var(--ink); font-weight: 700; text-decoration: none; cursor: pointer; }
+  .plain.quiet { background: #fff; }
+  #bag { min-width: 0; overflow-x: auto; padding: 3px; }
+  .item { flex: none; }
+  #bagRow.many > span { display: none; }
+  @media (max-width: 480px) { #bagRow { padding: 8px; } #bag { gap: 5px; } .item { width: 46px; height: 46px; } }
+  @media (orientation: landscape) and (max-height: 520px) { #bag { flex-wrap: wrap; gap: 5px; } .item { width: 43px; height: 43px; } }
+  #sheets { display: flex; gap: 8px; justify-content: center; }
+  #sheets svg { width: 84px; height: 50px; }
+  #flowGrid { display: grid; grid-template-columns: repeat(4, 1fr); width: min(236px, 100%); margin: 0 auto 6px; border: 4px solid var(--ink); border-radius: 10px; overflow: hidden; }
+  #flowGrid button { padding: 0; border: 0; background: none; cursor: pointer; }
+  #flowGrid button:focus-visible { outline-offset: -3px; }
+  #flowGrid svg { display: block; width: 100%; }
+  .ends { display: flex; justify-content: space-between; width: min(236px, 100%); margin: 0 auto 4px; font-size: 14px; font-weight: 700; }
+  #temp { font-size: 40px; font-weight: 700; line-height: 1.2; }
+  #skyMap { position: relative; width: 100%; aspect-ratio: 10 / 7.4; margin-bottom: 12px; border: 4px solid var(--ink); border-radius: 12px; background: #1B2750; }
+  #skyMap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #skyMap button { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%); border: 0; border-radius: 50%; padding: 0; background: none; cursor: pointer; }
+  #skyMap button::before { content: ''; display: block; width: 16px; height: 16px; margin: auto; border: 3px solid var(--ink); border-radius: 50%; background: #F1F2EF; }
+  #skyMap button.on::before { background: var(--sun); box-shadow: 0 0 0 5px rgba(255,209,102,.45); }
+  @media (max-height: 520px) { #skyMap { width: 250px; margin: 0 auto 8px; } dialog { padding: 12px 16px; } dialog p { margin-bottom: 8px; line-height: 1.45; } dialog img { width: 56px; height: 56px; } #flowGrid { width: 160px; } dialog h2 { margin: 0 0 4px; font-size: 19px; } #titleBox { width: min(580px, calc(100% - 32px)); } }
+  .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .four button { min-width: 0; padding: 4px; border: 3px solid var(--ink); border-radius: 14px; background: #C7CDCB; color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer; }
+  .four svg { width: 100%; max-width: 64px; display: block; margin: 0 auto; }
+  .four button:active { transform: scale(.94); }
+  /* 피리 창은 사카와 해파리의 말풍선이 보이도록 아래에 둔다 */
+  #pipeBox { margin: auto auto calc(8px + env(safe-area-inset-bottom)); padding: 12px 16px; }
+  #pipeBox::backdrop { background: transparent; }
+  #pipeBox p { margin-bottom: 8px; }
+  #pipeBox .four { margin-bottom: 8px; }
+  #pipeBox .four svg { max-width: 52px; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    #pipeBox { width: 210px; margin: auto calc(4px + env(safe-area-inset-right)) 8px auto; padding: 10px; }
+    #pipeBox .four { grid-template-columns: 1fr 1fr; }
+  }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 25%, 75% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
+  @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="scene">
+    <canvas id="game" aria-hidden="true"></canvas>
+    <div id="place" aria-live="polite"></div>
+    <div id="btns">
+      <a href="../../index.html">오락실</a>
+      <button id="hintBtn" type="button">힌트</button>
+      <button id="muteBtn" type="button">소리 끔</button>
+    </div>
+    <div id="spots"></div>
+    <div id="exits"></div>
+  </main>
+  <section id="panel" aria-label="이야기와 가방">
+    <div id="talk" aria-live="polite"></div>
+    <div id="bagRow"><span>가방</span><div id="bag"></div><div id="empty">비어 있다.</div></div>
+  </section>
+</div>
+
+<dialog id="titleBox" aria-labelledby="titleName">
+  <img src="../../icon.svg" alt="">
+  <h1 id="titleName">사카의 모험</h1>
+  <p>자고 일어났더니 알이 없어졌다.
+사카는 큰일 났다는 표정이다. (아마도)
+
+가고 싶은 곳이나 궁금한 것을 눌러 보세요.
+물건은 가방에서 고른 뒤 쓸 곳을 눌러요.</p>
+  <div class="acts">
+    <button class="plain" id="goBtn" type="button">알 찾으러 가기</button>
+    <button class="plain quiet" id="newBtn" type="button">1장부터 하기</button>
+    <button class="plain quiet" id="ch2Btn" type="button">2장부터 하기</button>
+  </div>
+</dialog>
+
+<dialog id="pipeBox" aria-label="소라 피리">
+  <p id="pipeText" aria-live="polite"></p>
+  <div id="sheets"></div>
+  <div class="four" id="holes"></div>
+  <button class="plain quiet" data-close type="button">그만 불기</button>
+</dialog>
+
+<dialog id="doorBox" aria-labelledby="doorName">
+  <h2 id="doorName">돌문</h2>
+  <p>돌을 누르면 무늬가 바뀐다.</p>
+  <div class="four" id="dials"></div>
+  <div class="acts">
+    <button class="plain" id="pushBtn" type="button">문 밀기</button>
+    <button class="plain quiet" data-close type="button">물러나기</button>
+  </div>
+</dialog>
+
+<dialog id="flowBox" aria-labelledby="flowName">
+  <h2 id="flowName">돌 물길</h2>
+  <p>돌을 눌러 돌리면서 물길을 이어 보자.</p>
+  <div class="ends"><span></span><span>물이 들어온다 ↙</span></div>
+  <div id="flowGrid"></div>
+  <div class="ends"><span>↙ 여기로 나간다</span><span></span></div>
+  <button class="plain quiet" data-close type="button">물러나기</button>
+</dialog>
+
+<dialog id="heatBox" aria-labelledby="heatName">
+  <h2 id="heatName">온천 밸브</h2>
+  <div id="temp" aria-live="polite"></div>
+  <p id="heatText"></p>
+  <div class="acts">
+    <button class="plain" id="hotBtn" type="button" style="background:#FF9B85">뜨거운 물</button>
+    <button class="plain" id="coldBtn" type="button" style="background:#9BE1F2">찬물</button>
+    <button class="plain quiet" id="drainBtn" type="button">물 새로 받기</button>
+    <button class="plain quiet" data-close type="button">물러나기</button>
+  </div>
+</dialog>
+
+<dialog id="skyBox" aria-labelledby="skyName">
+  <h2 id="skyName">밤하늘</h2>
+  <p>별을 차례로 눌러 선을 잇자.</p>
+  <div id="skyMap"><svg viewBox="0 0 100 74" aria-hidden="true"></svg></div>
+  <div class="acts">
+    <button class="plain" id="wipeBtn" type="button">지우기</button>
+    <button class="plain quiet" data-close type="button">물러나기</button>
+  </div>
+</dialog>
+
+<dialog id="endBox" aria-labelledby="endName">
+  <h2 id="endName">알을 찾았다!</h2>
+  <p id="endText"></p>
+  <div class="acts">
+    <button class="plain" id="nextBtn" type="button">2장으로 가기</button>
+    <button class="plain quiet" id="againBtn" type="button">다시 하기</button>
+    <a class="plain quiet" href="../../index.html">오락실</a>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+
+/* ---------- 조정하기 쉬운 값 ---------- */
+const TUNE = {
+  speed: 270,        // 사카가 헤엄치는 가장 빠른 속도
+  ease: 3,           // 출발할 때 얼마나 빨리 속도가 붙는지 (작을수록 둥실둥실)
+  slowDown: 2.6,     // 도착할 때 줄어드는 정도 (작을수록 천천히 멈춤)
+  fade: 0.3,         // 지역이 바뀔 때 어두워지는 시간(초)
+  light: 175,        // 동굴에서 해파리가 비추는 넓이
+  songStep: 0.75,    // 산호 노래 한 음의 길이(초)
+  songRest: 2,       // 산호 노래가 다시 시작되기 전 쉬는 시간(초)
+  music: 0.5         // 배경음악 크기
+};
+
+/* 산호와 피리의 네 가지 음. 색을 구별하기 어려워도 되도록 모양을 함께 쓴다 */
+const NOTES = [
+  { name: '빨강 동그라미', color: '#FF7B6B', freq: 392.00, d: 'M9 0 A9 9 0 1 1 -9 0 A9 9 0 1 1 9 0Z' },
+  { name: '노랑 세모', color: '#FFD166', freq: 440.00, d: 'M0 -10 L10 8 L-10 8Z' },
+  { name: '초록 네모', color: '#7BD389', freq: 523.25, d: 'M-8 -8 H8 V8 H-8Z' },
+  { name: '보라 마름모', color: '#B39DFF', freq: 659.25, d: 'M0 -11 L9 0 L0 11 L-9 0Z' }
+];
+/* 동굴 벽화와 돌문의 무늬 */
+const SIGNS = [
+  { name: '물고기', d: 'M-12 0 Q2 -15 16 0 Q2 15 -12 0 L-18 -8 M-12 0 L-18 8 M8 -2 h.1' },
+  { name: '별', d: 'M0 -16 L5 -5 L16 -4 L8 4 L10 15 L0 9 L-10 15 L-8 4 L-16 -4 L-5 -5Z' },
+  { name: '소용돌이', d: 'M0 1 C4 -4 8 2 3 6 C-5 10 -12 2 -8 -6 C-3 -15 13 -13 15 0 C16 10 8 16 -2 16' },
+  { name: '물결', d: 'M-17 -7 Q-11 -15 -5 -7 T6 -7 T17 -7 M-17 8 Q-11 0 -5 8 T6 8 T17 8' },
+  { name: '알', d: 'M0 -16 C9 -16 13 -2 13 4 A13 12 0 0 1 -13 4 C-13 -2 -9 -16 0 -16Z M-12 2 L-5 -4 L1 3 L7 -4 L12 2' },
+  { name: '초승달', d: 'M6 -15 A16 16 0 1 0 14 9 A13 13 0 0 1 6 -15Z' }
+];
+/* 가방에 넣는 물건 */
+const ITEMS = {
+  snack: { name: '해초 과자', text: '바삭한 해초 과자. 모래가 조금 씹힐 것 같다.',
+    svg: '<path d="M-19 -9 L13 -17 L20 8 L-12 17Z" fill="#6BAF7A"/><path d="M-10 -4 L4 -8 M-7 5 L11 0" fill="none"/>' },
+  stone: { name: '돌멩이', text: '평범한 돌멩이. 왠지 마음에 든다.',
+    svg: '<path d="M-18 10 C-22 -4 -9 -16 4 -14 C18 -12 22 4 17 11 C8 17 -10 17 -18 10Z" fill="#8C989D"/><path d="M-6 -5 l6 -3" fill="none"/>' },
+  pipe: { name: '소라 피리', text: '구멍이 네 개 난 소라. 불면 소리가 난다.',
+    svg: '<path d="M-22 2 C-14 -16 6 -19 17 -9 C24 0 18 14 5 14 C-6 14 -14 8 -22 2Z" fill="#F2B79F"/><path d="M12 -3 C7 -8 -1 -3 3 3 C7 8 16 4 14 -4" fill="none"/><g fill="#2B2A33" stroke="none"><circle cx="-12" cy="0" r="2"/><circle cx="-6" cy="-4" r="2"/></g>' }
+};
+const face = '<circle r="19" fill="#C5CACE"/><path d="M-18 5 Q0 11 18 5 A19 19 0 0 1 -18 5Z" fill="#F1F2EF" stroke="none"/><circle r="19" fill="none"/><g fill="#fff" stroke-width="2"><circle cx="-10" cy="-3" r="5"/><circle cx="10" cy="-3" r="5"/></g><g fill="#2B2A33" stroke="none"><circle cx="-10" cy="-3" r="2"/><circle cx="10" cy="-3" r="2"/><circle cx="-2" cy="1" r="1"/><circle cx="2" cy="1" r="1"/></g><path d="M-5 5 H5 L0 12Z" fill="#111116" stroke-width="1"/>';
+const sheetArt = half => {
+  const notes = S.lull.slice(half * 3, half * 3 + 3).map((n, i) => `<g transform="translate(${(i - 1) * 13} -3) scale(.55)"><circle r="11" fill="${NOTES[n].color}" stroke-width="3"/><path d="${NOTES[n].d}" fill="#2B2A33" stroke="none" transform="scale(.6)"/></g>`).join('');
+  return `<path d="M-22 -14 L20 -16 L22 15 L-20 17Z" fill="#FFF7DF"/>${notes}<g fill="#2B2A33" stroke="none">${half ? '<circle cx="-4" cy="10" r="2.3"/><circle cx="4" cy="10" r="2.3"/>' : '<circle cy="10" r="2.3"/>'}</g>`;
+};
+const sheetText = half => `자장가 악보 ${half ? '뒤' : '앞'}쪽. ${S.lull.slice(half * 3, half * 3 + 3).map(n => NOTES[n].name).join(', ')}.`;
+/* 2장에서 쓰는 물건. 글과 그림이 할 때마다 달라지는 것은 함수로 적는다 */
+Object.assign(ITEMS, {
+  baby: { name: '아기 사카', text: '아기 사카다. 몸이 작아서 좁은 틈에 들어갈 수 있다.', svg: face },
+  fan: { name: '조개 부채', text: '조개 부채. 부치면 아주 조금 시원하다.', svg: '<path d="M0 18 L-20 -4 Q-16 -18 0 -18 Q16 -18 20 -4Z" fill="#F6C6E3"/><path d="M0 18 L-9 -15 M0 18 V-18 M0 18 L9 -15" fill="none"/>' },
+  pearl: { name: '진주', text: '동그란 진주. 돌멩이의 사촌 같다.', svg: '<circle r="15" fill="#F1F2EF"/><path d="M-7 -5 Q-4 -10 2 -10" fill="none"/>' },
+  soft: { name: '보들보들 해초', text: '보들보들한 해초. 만지면 졸리다. 표정은 그대로다.', svg: '<path d="M-14 17 C-24 0 -6 -4 -12 -18 C4 -10 -2 2 -4 17Z M4 17 C-2 2 14 0 10 -18 C24 -6 18 6 14 17Z" fill="#A9DDA0"/>' },
+  blanket: { name: '해면 이불', text: '폭신폭신한 해면 이불. 둥지에 깔면 딱이다.', svg: '<path d="M-20 -12 Q0 -18 20 -12 L18 15 Q0 9 -18 15Z" fill="#FFC6A8"/><g fill="#E59B78" stroke="none"><circle cx="-9" cy="-3" r="3"/><circle cx="3" cy="4" r="3"/><circle cx="11" cy="-5" r="2.5"/></g>' },
+  star: { name: '꼬마 별', text: '손바닥만 한 별. 사카에게는 손바닥이 없다.', svg: '<path d="M0 -20 L6 -6 L20 -5 L9 5 L13 19 L0 11 L-13 19 L-9 5 L-20 -5 L-6 -6Z" fill="#FFD166"/>' },
+  sheetA: { name: '악보 앞쪽', text: () => sheetText(0), svg: () => sheetArt(0) },
+  sheetB: { name: '악보 뒤쪽', text: () => sheetText(1), svg: () => sheetArt(1) }
+});
+const itemText = id => typeof ITEMS[id].text === 'function' ? ITEMS[id].text() : ITEMS[id].text;
+const itemArt = id => typeof ITEMS[id].svg === 'function' ? ITEMS[id].svg() : ITEMS[id].svg;
+/* 밤하늘의 별 자리(가로 100, 세로 74)와 별자리. 숫자는 별 번호를 잇는 차례 */
+const SKY = [[12, 16], [48, 9], [86, 18], [25, 40], [55, 36], [90, 46], [11, 63], [46, 65], [78, 66]];
+const FIGURES = [
+  { name: '물고기', line: [6, 3, 1, 5, 7, 3, 0] },
+  { name: '알', line: [1, 5, 8, 7, 3, 1] },
+  { name: '소라', line: [2, 1, 0, 6, 7, 8, 5, 4] },
+  { name: '왕관', line: [6, 0, 3, 1, 4, 2, 8, 6] }
+];
+/* 온천: 한 번 누를 때마다 바뀌는 온도 */
+const HEAT = { start: 30, hot: 7, cold: -4, min: 15, max: 60 };
+const PLACES = {
+  home:   { name: '사카네 집', exits: { up: 'forest', right: 'cave', down: 'ruins' } },
+  forest: { name: '해초 숲', exits: { right: 'coral', down: 'home' } },
+  coral:  { name: '산호 언덕', exits: { left: 'forest' } },
+  cave:   { name: '어두운 동굴', exits: { left: 'home' } },
+  ruins:  { name: '오래된 유적', exits: { up: 'home' } },
+  market: { name: '조개 시장', exits: { left: 'ruins', up: 'cliff', right: 'alley', down: 'spring' } },
+  alley:  { name: '해류 골목', exits: { left: 'market' } },
+  spring: { name: '보글보글 온천', exits: { up: 'market' } },
+  cliff:  { name: '별빛 절벽', exits: { down: 'market' } }
+};
+// 2장에서는 유적 뒷문이 열려 새 지역으로 이어진다
+const exitsOf = place => place === 'ruins' && S.ch === 2 ? { up: 'home', right: 'market' } : PLACES[place].exits;
+const ARROW = { left: '◀', right: '▶', up: '▲', down: '▼' };
+const WRONG = ['…이건 아닌 것 같다.', '아무 일도 일어나지 않았다. 표정에도.', '열심히 생각했지만 틀렸다.', '…다른 데 써 보자.'];
+
+/* ---------- 도우미 ---------- */
+const $ = id => document.getElementById(id);
+const INK = '#2B2A33';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* 저장이 막힌 환경 */ } }
+};
+
+/* ---------- 진행 상황 ---------- */
+const SAVE = 'saka-adventure-save', BEST = 'saka-adventure-best', BEST2 = 'saka-adventure-2-best';
+function freshState() {
+  const song = [];
+  while (song.length < 4) { const n = rnd(4); if (n !== song[song.length - 1]) song.push(n); }
+  return {
+    place: 'home', bag: [], dug: [false, false, false], snackAt: rnd(3),
+    fed: false, gotPipe: false, jelly: false, open: false, done: false, time: 0,
+    song,                                          // 산호 노래 순서
+    code: shuffle([0, 1, 2, 3, 4, 5]).slice(0, 4), // 돌문 정답
+    wall: shuffle([0, 1, 2, 3]),                   // 벽화가 걸린 자리
+    dials: [0, 0, 0, 0],
+    ch: 1, told: false, softGot: false, paidPearl: false, paidSoft: false,
+    flow: [], flowed: false, temp: HEAT.start, target: 40, warm: false, sheetB: false,
+    figure: 0, starGot: false, bed: false, lamp: false, lull: [0, 1, 2, 3, 2, 1]
+  };
+}
+function freshState2() {
+  const lull = [];
+  while (lull.length < 6) { const n = rnd(4); if (n !== lull[lull.length - 1]) lull.push(n); }
+  return Object.assign(freshState(), {
+    ch: 2, bag: ['baby', 'stone', 'pipe'], dug: [true, true, true], fed: true, gotPipe: true, jelly: true, open: true,
+    lull, flow: makeFlow(), target: HEAT.start + HEAT.hot * (2 + rnd(2)) + HEAT.cold * (1 + rnd(3)), figure: rnd(FIGURES.length)
+  });
+}
+/* 물길 돌: 1 위, 2 오른쪽, 4 아래, 8 왼쪽. 오른쪽 위로 들어와 왼쪽 아래로 나간다 */
+const turn = m => ((m << 1) | (m >> 3)) & 15;
+function makeFlow() {
+  const cells = Array.from({ length: 16 }, () => pick([5, 3, 3, 7]));
+  let at = 3, from = 2;
+  for (const down of shuffle([true, true, true, false, false, false])) {
+    cells[at] = from | (down ? 4 : 8);
+    at += down ? 4 : -1; from = down ? 1 : 2;
+  }
+  cells[at] = from | 8;
+  let mixed;
+  do mixed = cells.map(m => { for (let i = rnd(4); i > 0; i--) m = turn(m); return m; }); while (flowFrom(mixed).out);
+  return mixed;
+}
+function flowFrom(cells) {
+  const wet = new Set(), todo = cells[3] & 2 ? [3] : [];
+  while (todo.length) {
+    const c = todo.pop();
+    if (wet.has(c)) continue;
+    wet.add(c);
+    for (const [bit, back, d, ok] of [[1, 4, -4, c > 3], [2, 8, 1, c % 4 < 3], [4, 1, 4, c < 12], [8, 2, -1, c % 4 > 0]])
+      if (ok && cells[c] & bit && cells[c + d] & back) todo.push(c + d);
+  }
+  return { wet, out: wet.has(12) && !!(cells[12] & 8) };
+}
+function loadState() {
+  try {
+    const old = JSON.parse(store.get(SAVE));
+    const s = old && Object.assign(freshState(), old);
+    const nums = (a, len, max) => Array.isArray(a) && a.length === len && a.every(n => Number.isInteger(n) && n >= 0 && n < max);
+    if (s && PLACES[s.place] && !s.done && Array.isArray(s.bag) && s.bag.every(i => ITEMS[i]) && Array.isArray(s.dug) && s.dug.length === 3 &&
+      nums(s.song, 4, 4) && nums(s.code, 4, 6) && nums(s.wall, 4, 4) && nums(s.dials, 4, 6) && nums([s.snackAt], 1, 3) && Number.isFinite(s.time) &&
+      (s.ch === 1 || (s.ch === 2 && nums(s.lull, 6, 4) && nums(s.flow, 16, 16) && nums([s.figure], 1, FIGURES.length) && Number.isFinite(s.temp) && Number.isFinite(s.target)))) return s;
+  } catch { /* 저장 내용이 깨졌으면 새로 시작 */ }
+  return null;
+}
+let S = loadState() || freshState();
+const save = () => store.set(SAVE, JSON.stringify(S));
+
+/* ---------- 소리 ---------- */
+let audio = null, master = null;
+let muted = store.get('saka-muted') === '1';
+function wakeAudio() {
+  try {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      master = audio.createGain();
+      master.gain.value = muted ? 0 : 1;
+      master.connect(audio.destination);
+    }
+    if (audio.state === 'suspended' && !document.hidden) audio.resume();
+  } catch { audio = null; }
+}
+function tone(from, to, len, type = 'sine', vol = 0.12, delay = 0) {
+  if (!audio || muted) return;
+  const t = audio.currentTime + delay;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(master);
+  o.start(t); o.stop(t + len);
+}
+const sfx = {
+  tap: () => tone(500, 640, 0.07, 'sine', 0.06),
+  dig: () => [0, 0.09, 0.18].forEach(d => tone(190, 80, 0.09, 'triangle', 0.16, d)),
+  item: () => [523, 659, 784].forEach((f, i) => tone(f, f, 0.16, 'triangle', 0.13, i * 0.09)),
+  no: () => { tone(240, 200, 0.14, 'triangle', 0.12); tone(190, 150, 0.2, 'triangle', 0.12, 0.15); },
+  note: (n, vol = 0.14) => { tone(NOTES[n].freq, NOTES[n].freq, 0.55, 'triangle', vol); tone(NOTES[n].freq * 2, NOTES[n].freq * 2, 0.3, 'sine', vol * 0.25); },
+  stone: () => tone(130, 90, 0.12, 'square', 0.05),
+  door: () => { tone(70, 45, 1.3, 'sawtooth', 0.09); sfx.win(1.1); },
+  win: (d = 0) => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.35, 'triangle', 0.13, d + i * 0.13)),
+  crack: () => { tone(320, 90, 0.16, 'square', 0.07); tone(420, 110, 0.12, 'square', 0.05, 0.12); }
+};
+/* 배경음악 (새로 지은 곡). 한 마디 8칸, '-'는 쉼표 */
+const SONG = {
+  bpm: 76,
+  melody: ('E4 - G4 - D5 - C5 - A4 - - G4 E4 - - - F4 - A4 - C5 - B4 - G4 - - - D4 - - - ' +
+           'E4 - G4 - D5 - E5 - C5 - - A4 G4 - - - F4 - E4 - D4 - G4 - C4 - - - - - - -').split(' '),
+  chords: [[48, 55, 64], [45, 52, 60], [41, 53, 60], [43, 50, 59], [48, 55, 64], [45, 52, 60], [43, 50, 59], [48, 55, 64]]
+};
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+/* 2장의 새 지역에서 나오는 밤 노래 (새로 지은 곡) */
+const NIGHT = {
+  melody: ('A4 - C5 - B4 - E4 - G4 - - - E4 - - - F4 - A4 - G4 - D4 - E4 - - - - - - - ' +
+           'A4 - C5 - D5 - C5 - B4 - - A4 G4 - - - F4 - G4 - A4 - B4 - A4 - - - - - - -').split(' '),
+  chords: [[45, 52, 60], [48, 55, 64], [41, 53, 60], [40, 52, 59], [45, 52, 60], [43, 50, 59], [41, 53, 60], [45, 52, 64]]
+};
+const tune = () => ['market', 'alley', 'spring', 'cliff'].includes(S.place) ? NIGHT : SONG;
+let musicStep = 0, musicAt = 0;
+function updateMusic() {
+  // 산호 언덕에서는 산호 노래가 잘 들리도록 쉰다
+  if (!audio || muted || audio.state !== 'running' || S.place === 'coral' || mode === 'title') { musicAt = 0; return; }
+  const now = audio.currentTime, len = 30 / SONG.bpm;
+  if (musicAt < now - 0.1) musicAt = now + 0.1;
+  while (musicAt < now + 0.25) {
+    const i = musicStep % 64, n = tune().melody[i], v = TUNE.music, d = musicAt - now;
+    if (n !== '-') tone(hz(SEMI[n[0]] + (Number(n[1]) + 1) * 12), hz(SEMI[n[0]] + (Number(n[1]) + 1) * 12), len * 2.4, 'triangle', 0.09 * v, d);
+    if (i % 2 === 0) {
+      const c = tune().chords[Math.floor(i / 8)], f = hz(c[[0, 1, 2, 1][(i % 8) / 2]]);
+      tone(f, f, len * 2.6, 'sine', 0.1 * v, d);
+    }
+    musicStep++; musicAt += len;
+  }
+}
+
+/* ---------- 화면 크기와 자리 ---------- */
+const canvas = $('game'), ctx = canvas.getContext('2d');
+const FLOOR_H = 92;
+let W = 900, H = 480, scale = 1, dpr = 1;
+const floorY = () => H - FLOOR_H - Math.max(0, H - 500) * 0.2;
+const spread = () => clamp(W / 2 - 70, 130, 380);
+// u: 왼쪽 -1 ~ 오른쪽 1, v: 바닥 0 ~ 위쪽 1
+const at = (u, v = 0) => ({ x: W / 2 + u * spread(), y: floorY() - v * (floorY() - 120) });
+function resize() {
+  const r = $('scene').getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
+  const rx = fish.x / W, ry = fish.y / H;
+  scale = Math.min(h / 460, w / 420);
+  W = w / scale; H = h / scale;
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  fish.x = rx * W; fish.y = ry * H; fish.goal = null; fish.then = null;
+  jelly.x = fish.x - 60; jelly.y = fish.y - 50;
+  placeSpots();
+}
+
+/* ---------- 지역마다 누를 수 있는 것 ---------- */
+const MOUND_U = [-0.22, 0.34, 0.9], CORAL_U = [-0.42, 0.04, 0.5, 0.96];
+const WALL_AT = [[-0.85, 0.16], [-0.28, 0.74], [0.32, 0.16], [0.88, 0.74]];
+function things() {
+  const o = (id, name, u, v, dy, w, h) => { const p = at(u, v); return { id, name, x: p.x, y: p.y + dy, w, h }; };
+  switch (S.place) {
+    case 'home': return [
+      o('nest', '알 둥지', -0.84, 0, 2, 92, 62),
+      ...MOUND_U.map((u, i) => o('mound' + i, S.dug[i] ? '파낸 자리' : '모래 더미', u, 0, 2, 70, 58))];
+    case 'forest': return [
+      o('kelp', '해초', -0.9, 0, -70, 66, 160),
+      o('tri', '삼엽충', S.fed ? 0.3 : 0.72, 0, -22, 122, 74),
+      ...(S.jelly ? [] : [o('jelly', '해파리', -0.25, 0.62, 0, 84, 104)])];
+    case 'coral': return [
+      ...CORAL_U.map((u, i) => o('coral' + i, NOTES[i].name + ' 산호', u, 0, -36, 58, 92)),
+      o('ceph', '뿔조개 아저씨', 0.5, 0.55, 0, 150, 62),
+      ...(S.gotPipe ? [] : [o('conch', '소라 껍데기', -0.88, 0, 26, 62, 52)])];
+    case 'market': return [
+      o('snail', '고둥 영감', -0.72, 0, -30, 80, 74), o('clam', '더운 조개', 0.76, 0, -28, 86, 70),
+      o('vendor', '이불 장수 불가사리', 0, H > 520 ? 0.42 : 0.3, 0, 104, 92)];
+    case 'alley': return [o('flow', '돌 물길', 0.05, 0, -52, 170, 120), ...(S.flowed ? [] : [o('drift', '건너편 종이', 0.82, 0.55, 0, 66, 60)])];
+    case 'spring': return [
+      o('valve', '온천 밸브', -0.86, 0, -34, 70, 84), o('gramps', '온천 할아버지', 0, 0, -46, 150, 108),
+      o('crack', '좁은 틈', 0.92, 0, -40, 66, 88)];
+    case 'cliff': return [o('lens', '별 보는 돌', 0.1, 0, -46, 110, 104), o('urchin', '성게', -0.85, 0, -14, 60, 50)];
+    case 'cave': return S.ch === 2
+      ? [o('sky', '별 그림', 0, 0.42, 0, 140, 108)]
+      : S.jelly
+      ? WALL_AT.map(([u, v], i) => o('wall' + i, '벽화', u, v, -14, 78, 96))
+      : [o('dark', '어둠', 0.35, 0.4, 0, 170, 150)];
+    default: return [
+      o('slab', '돌판', -1, 0, -24, 64, 78),
+      S.ch === 2 ? o('shell', '알 껍데기', 0, 0, -30, 100, 70) : S.open ? o('egg', '사카의 알', 0, 0, -44, 100, 110) : o('door', '돌문', 0, 0, -86, 170, 176)];
+  }
+}
+const findThing = id => things().find(t => t.id === id);
+
+function buildSpots() {
+  const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
+  $('spots').replaceChildren(...things().map(t => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'spot'; b.dataset.id = t.id;
+    b.setAttribute('aria-label', t.name);
+    b.onclick = () => useThing(t.id);
+    return b;
+  }));
+  $('exits').replaceChildren(...Object.entries(exitsOf(S.place)).map(([dir, to]) => {
+    const b = document.createElement('button'), i = document.createElement('i');
+    b.type = 'button'; b.className = 'exit ' + dir; b.dataset.id = 'exit-' + dir;
+    i.textContent = ARROW[dir]; i.setAttribute('aria-hidden', 'true');
+    b.append(i, ' ' + PLACES[to].name);
+    b.onclick = () => leave(dir);
+    return b;
+  }));
+  $('place').textContent = PLACES[S.place].name;
+  placeSpots();
+  if (focused) { const el = document.querySelector(`[data-id="${focused}"]`); if (el) el.focus({ preventScroll: true }); }
+}
+function placeSpots() {
+  for (const b of $('spots').children) {
+    const t = findThing(b.dataset.id);
+    if (!t) continue;
+    b.style.left = t.x * scale + 'px'; b.style.top = t.y * scale + 'px';
+    b.style.width = Math.max(44, t.w * scale) + 'px'; b.style.height = Math.max(44, t.h * scale) + 'px';
+  }
+}
+
+/* ---------- 말과 가방 ---------- */
+let speech = null;   // 친구가 말풍선으로 하는 말
+const FRIENDS = { '삼엽충': 'tri', '뿔조개 아저씨': 'ceph', '아기 사카': 'egg', '고둥 영감': 'snail', '더운 조개': 'clam', '이불 장수': 'vendor', '온천 할아버지': 'gramps' };
+// 말하는 친구 옆에 설 때 사카가 서는 쪽 (-1 왼쪽, 1 오른쪽)
+const STAND = { tri: -1, ceph: -1, snail: 1, clam: -1, vendor: -1, gramps: -1 };
+function say(text, who = '사카') {
+  const b = document.createElement('b');
+  speech = FRIENDS[who] ? { text, id: FRIENDS[who] } : null;
+  if (speech) {
+    // 말은 말풍선에 나오고, 아래 칸의 사카는 듣기만 한다. 화면 읽기 프로그램에는 말을 그대로 전한다
+    const heard = document.createElement('span'), quiet = document.createElement('span');
+    heard.className = 'sr'; heard.textContent = `${who}: ${text}`;
+    quiet.setAttribute('aria-hidden', 'true');
+    b.textContent = '사카'; quiet.append(b, '…');
+    $('talk').replaceChildren(heard, quiet);
+    return;
+  }
+  b.textContent = who;
+  $('talk').replaceChildren(b, text);
+}
+let held = null;   // 가방에서 고른 물건
+function icon(inner, size = 50) {
+  return `<svg viewBox="${-size / 2} ${-size / 2} ${size} ${size}" aria-hidden="true" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${inner}</svg>`;
+}
+function showBag() {
+  if (held && !S.bag.includes(held)) held = null;
+  $('bag').replaceChildren(...S.bag.map(id => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'item';
+    b.setAttribute('aria-label', ITEMS[id].name);
+    b.setAttribute('aria-pressed', String(held === id));
+    b.innerHTML = icon(itemArt(id));
+    b.onclick = () => hold(id);
+    return b;
+  }));
+  $('empty').hidden = S.bag.length > 0;
+  $('bagRow').classList.toggle('many', S.bag.length > 4);
+}
+function hold(id) {
+  if (mode !== 'play') return;
+  held = held === id ? null : id;
+  sfx.tap();
+  say(held ? `${itemText(id)} 어디에 쓸까?` : `${ITEMS[id].name}, 도로 넣었다.`);
+  const i = S.bag.indexOf(id);
+  showBag();
+  $('bag').children[i].focus({ preventScroll: true });
+}
+function gain(id) { S.bag.push(id); sfx.item(); }
+function lose(id) { S.bag = S.bag.filter(i => i !== id); held = null; }
+function changed() { hintAt = 0; save(); showBag(); buildSpots(); }
+
+/* ---------- 이동 ---------- */
+let mode = 'title';   // title, play, travel, ending
+const fish = { x: W * 0.45, y: H * 0.5, vx: 0, vy: 0, face: 1, goal: null, then: null, wait: 0 };
+const jelly = { x: 0, y: 0 };
+function swim(x, y, then = null) {
+  fish.goal = { x: clamp(x, 72, W - 72), y: clamp(y, 100, floorY() - 26) };
+  fish.then = then; fish.wait = 0;
+}
+function useThing(id) {
+  if (mode !== 'play') return;
+  const t = findThing(id), item = held;
+  if (!t) return;
+  sfx.tap();
+  // 물건을 가리지 않도록 조금 위나 옆에서 멈춘다
+  const side = fish.x < t.x ? -1 : 1;
+  const high = t.y - t.h / 2 - 34;
+  if (t.id === 'jelly') swim(t.x + side * 115, t.y + 24, () => interact(id, item));   // 말풍선이 보이게 옆에 선다
+  else if (STAND[id]) swim(t.x + STAND[id] * (t.w / 2 + 62), t.y + (id === 'ceph' || id === 'vendor' ? 20 : -14), () => interact(id, item));
+  else if (high > 110) swim(t.x + side * 14, high, () => interact(id, item));
+  else swim(t.x + side * (t.w / 2 + 34), t.y + 20, () => interact(id, item));
+  fish.look = t.x;
+}
+function leave(dir) {
+  if (mode !== 'play') return;
+  sfx.tap();
+  if (S.place === 'forest' && dir === 'right' && !S.fed) {
+    const t = findThing('tri');
+    fish.look = t.x;
+    swim(t.x - t.w / 2 - 62, t.y - 14, () => { sfx.no(); say('못 지나가. 배고파서 한 발짝도 못 비켜. 발은 많지만.', '삼엽충'); });
+    return;
+  }
+  const y = floorY() * 0.55, goal = { left: [-60, y], right: [W + 60, y], up: [W / 2, -40], down: [W / 2, H + 50] }[dir];
+  fish.goal = { x: goal[0], y: goal[1] };
+  fish.wait = 0; fish.look = null;
+  fish.then = null;
+  mode = 'travel';
+  travel = { dir, to: exitsOf(S.place)[dir], t: 0, moved: false };
+}
+let travel = null;
+const ENTER = {
+  home: '알이 없다. 둥지가 텅 비었다.', forest: '해초가 많다. 조금 배고프다.', coral: '산호들이 차례로 거품을 분다.',
+  market: '조개 시장이다. 다들 입을 꾹 다물고 있다. 조개니까.', alley: '물살이 세다. 건너편에 종이 같은 것이 보인다.',
+  spring: '따뜻한 온천이다. 누가 벌써 들어가 있다.', cliff: '물 위로 밤하늘이 보인다. 별이 아주 많다.',
+  cave: '깜깜하다. …눈만 보인다.', ruins: '커다란 돌문이 있다. 안에서 데굴데굴 소리가 난다.'
+};
+const ENTER2 = {
+  home: () => S.bed && S.lamp ? '이불도 별빛도 있다. 이제 자장가만 있으면 된다.' : !S.told ? '아기가 말똥말똥하다. 산호 언덕의 뿔조개 아저씨에게 물어볼까? 유적 뒷문도 열려 있던데.' : '집이다. 아기는 여전히 말똥말똥하다.',
+  forest: () => S.softGot ? '해초 숲이다. 삼엽충이 뭔가 씹고 있다.' : '해초 숲이다. 해초 안쪽에 보들보들한 것이 보인다.',
+  coral: () => S.told ? '산호들이 여전히 노래한다.' : '뿔조개 아저씨가 있다. 아기 재우는 법을 알까?',
+  cave: () => '전에는 못 봤던 별 그림이 있다.',
+  ruins: () => '유적 뒷문이 열려 있다. 오른쪽에서 시장 소리가 들린다.'
+};
+/* 아기 사카를 좁은 틈에 보낸다 */
+const baby = { x: 0, y: 0, face: 1 };
+let errand = null;
+function sendBaby(id, then) {
+  const t = findThing(id);
+  errand = { x: t.x, y: t.y, t: 0, then };
+  mode = 'errand'; held = null; showBag();
+  say('아기를 보냈다. 꼬물꼬물 들어간다.');
+}
+function arrive() {
+  const { dir, to } = travel;
+  S.place = to; reply = null;
+  const y = floorY() * 0.55;
+  const from = { left: [W + 40, y], right: [-40, y], up: [W / 2, floorY() - 20], down: [W / 2, 60] }[dir];
+  fish.x = from[0]; fish.y = from[1]; fish.vx = fish.vy = 0;
+  jelly.x = fish.x; jelly.y = fish.y - 40;
+  swim(dir === 'left' ? W - 130 : dir === 'right' ? 130 : W / 2 - 40, y);
+  songAt = 0; songStep = -1;
+  baby.x = fish.x; baby.y = fish.y + 30;
+  say(S.ch === 2 && ENTER2[to] ? ENTER2[to]() : to === 'cave' && S.jelly ? '해파리가 있으니 벽이 보인다. 가까이 가 보자.' : to === 'ruins' && S.open ? '문이 열려 있다. 알이 보인다.' : to === 'home' && S.jelly ? '해파리랑 집에 왔다. 알은 아직 없다.' : ENTER[to]);
+  save(); buildSpots();
+}
+
+/* ---------- 살펴보기와 물건 쓰기 ---------- */
+function interact(id, item) {
+  const n = Number(id.slice(-1));
+  if (item && !S.bag.includes(item)) item = null;
+  if (S.ch === 2 && interact2(id, item)) return;
+  if (item === 'snack' && id === 'tri' && !S.fed) {
+    lose('snack'); S.fed = true; changed(); sfx.win();
+    return say('바삭! 고마워. 이제 비켜 줄게. 저 너머에는 노래하는 산호가 있어.', '삼엽충');
+  }
+  if (item === 'pipe' && id === 'jelly') return openPipe();
+  if (item === 'stone' && id === 'nest') return say('돌멩이를 넣어 봤다. …비슷하다. 하지만 아니다. 도로 꺼냈다.');
+  if (item === 'stone' && id === 'tri') return say('돌은 안 먹어. 두 번 먹어 봐서 알아.', '삼엽충');
+  if (item === 'snack' && id === 'jelly') { answer('…', 3); return say('해파리는 과자에 관심이 없다. 몸을 박자에 맞춰 흔들 뿐이다.'); }
+  if (item === 'snack' && id === 'nest') return say('알이 먹기에는 아직 이르다.');
+  if (item === 'pipe' && id.startsWith('coral')) { sfx.note(n); return say('산호랑 같은 소리가 난다!'); }
+  if (item === 'pipe' && id === 'tri') { sfx.note(rnd(4)); return say('시끄러워. …한 번 더 불어 봐.', '삼엽충'); }
+  if (item) { sfx.no(); return say(pick(WRONG)); }
+
+  if (id.startsWith('mound')) {
+    if (S.dug[n]) return say('이미 파 본 곳이다. 구멍이 나를 보는 것 같다.');
+    S.dug[n] = true; sfx.dig(); puff(id);
+    if (n === S.snackAt) { gain('snack'); changed(); return say('모래 속에서 해초 과자가 나왔다! 언제 묻었더라.'); }
+    if (!S.bag.includes('stone')) { gain('stone'); changed(); return say('돌멩이가 나왔다. 알인 줄 알았다. 그래도 챙겼다.'); }
+    changed(); return say('아무것도 없다. 예상했다는 표정을 지어 보자.');
+  }
+  if (id.startsWith('coral')) { sfx.note(n); bounce[n] = 1; songAt = -0.8; songStep = -1; return say(`${NOTES[n].name} 표시가 있는 산호다. 혼자 부르는 것보다 다 같이 부르는 순서가 중요해 보인다.`); }
+  if (id.startsWith('wall')) {
+    const k = S.wall[n];
+    return say(`${SIGNS[S.code[k]].name} 무늬다. 밑에 점이 ${['한', '두', '세', '네'][k]} 개 찍혀 있다.`);
+  }
+  switch (id) {
+    case 'nest': return say('알이 없다. 데굴데굴 굴러간 자국이 아래쪽 유적으로 이어진다.');
+    case 'kelp': return say('해초다. 숨어 봤지만 얼굴이 다 보인다.');
+    case 'tri': return S.fed ? say('산호 언덕의 뿔조개 아저씨는 아는 게 많아. 말도 많아.', '삼엽충') : say('배고파… 바삭한 게 먹고 싶어. 그 전에는 못 비켜.', '삼엽충');
+    case 'jelly': answer('♪ ♪', 4); return say(S.gotPipe ? '해파리가 이쪽을 본다. 노래를 기다리는 것 같다.' : '빛나는 해파리다. 박자에 맞춰 흔들린다. 노래를 좋아하나 보다.');
+    case 'ceph': return say(S.jelly ? '허허, 해파리랑 친구가 됐구나. 어두운 데도 이제 문제없겠어.' : '산호들이 거품 부는 순서, 그게 노래란다. 숲의 해파리가 참 좋아하지.', '뿔조개 아저씨');
+    case 'conch': gain('pipe'); S.gotPipe = true; changed(); return say('소라 껍데기에 구멍이 네 개 있다. 불어 보니 피리다!');
+    case 'dark': return say('앞이 하나도 안 보인다. 빛나는 친구가 있으면 좋겠다.');
+    case 'slab': return say('돌판에 적혀 있다. "어두운 벽을 보라. 점이 하나인 것부터 차례대로."');
+    case 'door': return openDoor();
+    case 'egg': return startEnding();
+  }
+}
+
+/* ---------- 2장: 처리했으면 true를 돌려준다 ---------- */
+function interact2(id, item) {
+  const talk = (text, who) => { say(text, who); return true; };
+  const get = (...ids) => { ids.forEach(gain); changed(); };
+  switch (id) {
+    case 'nest':
+      if (item === 'blanket') { lose('blanket'); S.bed = true; changed(); sfx.win(); return talk('둥지에 이불을 깔았다. 사카가 먼저 눕고 싶다.'); }
+      if (item === 'star') { lose('star'); S.lamp = true; changed(); sfx.win(); return talk('둥지 위에 꼬마 별을 띄웠다. 은은하게 빛난다.'); }
+      if (item === 'pipe') {
+        if (S.bed && S.lamp) { openPipe(); return true; }
+        return talk(`노래만으로는 잘 것 같지 않다. ${[!S.bed && '포근한 이불', !S.lamp && '별빛'].filter(Boolean).join('과 ')}도 있어야 한다.`);
+      }
+      if (item === 'sheetA' || item === 'sheetB') return talk('악보를 보여 줬다. 아기는 글을 모른다. 피리로 불어 주자.');
+      if (item === 'baby') return talk('아기를 눕혀 봤다. 눈이 말똥말똥하다. 원래 그렇게 생겼나?');
+      if (item) return false;
+      return talk(!S.told && !S.bed && !S.lamp ? '아기가 안 잔다. 뿔조개 아저씨라면 재우는 법을 알지도 모른다.' : S.bed && S.lamp ? '이불도 별빛도 준비됐다. 피리로 자장가를 불어 주자.' :
+        `아직 ${[!S.bed && '포근한 이불', !S.lamp && '별빛'].filter(Boolean).join(', ')}, 그리고 자장가가 있어야 한다.`);
+    case 'kelp':
+      if (item === 'baby' && !S.softGot) { sendBaby('kelp', () => { S.softGot = true; get('soft'); say('아기가 보들보들 해초를 물고 나왔다. 뿌듯한 표정이다. (아마도)'); }); return true; }
+      if (item) return false;
+      return talk(S.softGot ? '보들보들한 부분은 다 가져왔다. 남은 건 까슬까슬하다.' : '안쪽 좁은 틈에 보들보들한 해초가 있다. 사카는 얼굴이 커서 못 들어간다.');
+    case 'tri':
+      if (item) return false;
+      return talk('시장의 고둥 영감은 돌을 모은대. 먹지도 않으면서. 이상하지?', '삼엽충');
+    case 'ceph':
+      if (item) return false;
+      if (!S.told) { S.told = true; changed(); sfx.item(); return talk('아기는 포근한 이불, 자장가, 별빛이 있어야 잔단다. 유적 뒷문 너머에서 찾아보렴.', '뿔조개 아저씨'); }
+      return talk('이불은 시장에 있지. 자장가 악보는 둘로 찢어져서 골목과 온천에 있다더구나. 별빛은 절벽에서 얻고.', '뿔조개 아저씨');
+    case 'shell': return item ? false : talk('빈 알 껍데기다. 아기가 들여다본다. 아무 느낌 없는 것 같다.');
+    case 'sky': return item ? false : talk(`별을 이은 그림이다. ${FIGURES[S.figure].name} 모양 같다. 별이 보이는 곳에서 똑같이 이어 보고 싶다.`);
+    case 'snail':
+      if (item === 'stone') { lose('stone'); get('fan'); return talk('오오, 이 평범함! 완벽해! 이 조개 부채랑 바꾸세.', '고둥 영감'); }
+      if (item) return false;
+      return talk(S.bag.includes('stone') ? '나는 돌멩이를 모은다네. 평범할수록 좋지. 자네, 혹시 하나 있나?' : '이 돌 좀 보게. 어디를 봐도 돌이야. 훌륭해.', '고둥 영감');
+    case 'clam':
+      if (item === 'fan') { lose('fan'); get('pearl'); return talk('아, 시원해! 보답으로 내가 만든 진주를 줄게. 입에서 꺼낸 거지만.', '더운 조개'); }
+      if (item) return false;
+      return talk(S.bag.includes('pearl') || S.paidPearl ? '살 것 같아. 부채는 최고의 발명이야.' : '더워… 온천 옆이라 너무 더워. 부칠 것 좀 없어?', '더운 조개');
+    case 'vendor': {
+      if (item === 'pearl' || item === 'soft') {
+        lose(item);
+        if (item === 'pearl') S.paidPearl = true; else S.paidSoft = true;
+        if (S.paidPearl && S.paidSoft) { get('blanket'); return talk('다 모였네! 뚝딱뚝딱. 자, 포근한 해면 이불이야!', '이불 장수'); }
+        changed(); sfx.item();
+        return talk(S.paidPearl ? '진주 고마워! 이제 속에 넣을 보들보들한 해초만 있으면 돼.' : '보들보들하네! 이제 단추로 쓸 진주만 있으면 돼.', '이불 장수');
+      }
+      if (item) return false;
+      return talk(S.paidPearl && S.paidSoft ? '그 이불 덮으면 누구나 자. 나는 눈이 없어서 모르겠지만.' :
+        S.paidPearl ? '보들보들한 해초를 가져와. 해초 숲 안쪽에 있을 거야.' : S.paidSoft ? '단추로 쓸 진주가 필요해. 조개한테 물어봐.' :
+        '이불 만들어 줄까? 단추로 쓸 진주랑 보들보들한 해초를 가져와.', '이불 장수');
+    }
+    case 'flow': if (item) return false; if (S.flowed) return talk('물길이 시원하게 흐른다. 사카도 떠내려갈 뻔했다.'); openFlow(); return true;
+    case 'drift': return talk(item === 'baby' ? '물살이 너무 세다. 아기를 보낼 수는 없다.' : '찢어진 악보 같다. 물길을 이으면 이쪽으로 떠내려올 것 같다.');
+    case 'gramps':
+      if (item) return false;
+      return talk(S.warm ? '아아, 딱 좋구나. 저쪽 틈에서 나오던 김도 멎었어.' : `나는 딱 ${S.target}도가 좋은데 말이야. 밸브 좀 만져 주겠나?`, '온천 할아버지');
+    case 'valve': if (item) return false; if (S.warm) return talk('딱 좋은 온도다. 건드리면 혼날 것 같다.'); openHeat(); return true;
+    case 'crack':
+      if (!S.warm) return talk('좁은 틈에서 뜨거운 김이 나온다. 온천 온도가 안 맞아서 그런가 보다.');
+      if (S.sheetB) return talk('이제 아무것도 없다. 아기가 또 들어가고 싶어 한다.');
+      if (item === 'baby') { sendBaby('crack', () => { S.sheetB = true; get('sheetB'); say('아기가 종이를 물고 나왔다. 악보 뒤쪽이다!'); }); return true; }
+      return item ? false : talk('김이 멎었다. 틈 안에 종이가 보인다. 사카에게는 너무 좁다.');
+    case 'lens': if (item) return false; if (S.starGot) return talk(`하늘에 ${FIGURES[S.figure].name} 별자리가 반짝인다. 우리가 이은 거다.`); openSky(); return true;
+    case 'urchin': return talk(item === 'baby' ? '아기와 성게가 서로 쳐다본다. 아무도 먼저 말하지 않는다.' : '성게다. 떨어진 별인 줄 알았다. 따갑다.');
+  }
+  if (item === 'baby') return talk('아기를 내밀어 봤다. 아기는 가만히 있다. 여긴 아닌가 보다.');
+  return false;
+}
+function hints2() {
+  if (!S.told) return ['아기 재우는 법을 알 만한 어른이 있다.', '산호 언덕의 뿔조개 아저씨에게 물어보자.', '새 지역은 오래된 유적의 오른쪽 뒷문으로 나가면 된다.'];
+  const wool = S.bag.includes('blanket') || S.bed;
+  const goals = {
+    market: !wool && (!S.paidPearl
+      ? S.bag.includes('pearl') ? ['이불 장수가 진주를 찾는다.', '가방에서 진주를 골라 이불 장수에게 주자.']
+        : S.bag.includes('fan') ? ['시장에 더워하는 친구가 있다.', '조개 부채를 더운 조개에게 주자.']
+        : ['시장 친구들이 무엇을 원하는지 들어 보자.', '돌멩이를 고둥 영감에게 주자.']
+      : S.bag.includes('soft') ? ['이불 장수가 보들보들한 것을 찾는다.', '보들보들 해초를 이불 장수에게 주자.']
+        : ['이불에 넣을 보들보들한 것은 해초 숲에 있다.', '가방에서 아기 사카를 고른 뒤 해초 숲의 해초를 누르자.']),
+    alley: !S.flowed && ['시장 오른쪽 해류 골목의 돌을 돌려 물길을 잇자.', '오른쪽 위에서 시작해 파란 물이 이어지는 돌부터 차례로 맞추자.'],
+    spring: !S.sheetB && (S.warm ? ['온천의 좁은 틈에 뭔가 있다.', '가방에서 아기 사카를 고른 뒤 좁은 틈을 누르자.']
+      : ['온천 할아버지가 좋아하는 온도가 있다.', `뜨거운 물은 ${HEAT.hot}도 올리고 찬물은 ${-HEAT.cold}도 내린다. ${S.target}도를 맞추자.`, heatAnswer()]),
+    cliff: !S.starGot && ['별을 이은 그림을 어디선가 볼 수 있다.', '어두운 동굴의 별 그림을 보고 별빛 절벽에서 똑같이 잇자.']
+  };
+  const next = goals[S.place] || Object.values(goals).find(Boolean);
+  if (next) return next;
+  if (!S.bed || !S.lamp) return ['필요한 것을 다 모았다. 집으로 가자.', '가방에서 이불과 꼬마 별을 골라 둥지에 쓰자.'];
+  return ['이제 자장가를 불 차례다.', '피리를 골라 둥지를 누르고, 점 하나 악보부터 불자.'];
+}
+function heatAnswer() {
+  for (let n = 1; n < 40; n++) for (let h = 0; h <= n; h++)
+    if (S.warm || HEAT.start + h * HEAT.hot + (n - h) * HEAT.cold === S.target) return `물을 새로 받고 뜨거운 물 ${h}번, 찬물 ${n - h}번.`;
+  return '물을 새로 받고 다시 해 보자.';
+}
+
+/* ---------- 힌트 ---------- */
+let hintAt = 0;
+function hint() {
+  if (mode !== 'play') return;
+  let list;
+  if (S.ch === 2) list = hints2();
+  else if (S.open) list = ['문 안의 알을 눌러 보자.'];
+  else if (S.jelly) list = ['해파리 빛이 있으면 어두운 동굴도 볼 수 있다.', '동굴 벽화 밑의 점 개수가 유적 돌문의 순서다.', '돌문 답은 ' + S.code.map(c => SIGNS[c].name).join(', ') + '.'];
+  else if (S.gotPipe) list = ['해초 숲의 해파리는 산호 언덕의 노래를 좋아한다.', '산호가 거품을 부는 순서를 외우고, 가방에서 피리를 골라 해파리를 누르자.', '노래 순서는 ' + S.song.map(n => NOTES[n].name).join(', ') + '.'];
+  else if (S.fed) list = ['해초 숲 오른쪽 길이 열렸다. 산호 언덕으로 가 보자.', '산호 언덕 모래 위의 소라 껍데기를 주워 보자.'];
+  else if (S.bag.includes('snack')) list = ['해초 숲에 배고픈 친구가 있다.', '가방에서 해초 과자를 고른 뒤 삼엽충을 누르자.'];
+  else list = ['사카네 집 모래 속에 뭔가 묻혀 있다.', '거품이 올라오는 모래 더미를 눌러 보자.'];
+  sfx.tap();
+  say(list[Math.min(hintAt, list.length - 1)], `힌트 ${Math.min(hintAt + 1, list.length)}/${list.length}`);
+  hintAt++;
+}
+
+/* ---------- 피리와 돌문 ---------- */
+const noteIcon = n => icon(`<circle r="21" fill="${NOTES[n].color}"/><path d="${NOTES[n].d}" fill="${INK}" stroke="none"/>`);
+let played = [], pipeBusy = false;
+const pipeSong = () => S.ch === 2 ? S.lull : S.song;   // 1장은 산호 노래, 2장은 자장가
+function openPipe() {
+  played = []; pipeBusy = false;
+  $('pipeText').textContent = S.ch === 2 ? '아기에게 자장가 여섯 음을 불어 주자.' : '해파리에게 어떤 노래를 들려줄까?';
+  $('sheets').innerHTML = S.ch === 2 ? S.bag.filter(i => i.startsWith('sheet')).map(i => icon(itemArt(i)).replace('-25 -25 50 50', '-25 -19 50 38')).join('') : '';
+  $('pipeBox').showModal();
+}
+$('holes').append(...NOTES.map((note, n) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.setAttribute('aria-label', note.name); b.innerHTML = noteIcon(n);
+  b.onclick = () => {
+    if (pipeBusy) return;
+    sfx.note(n); played.push(n); reply = null;
+    if (played.length < pipeSong().length) return;
+    pipeBusy = true;
+    const right = played.every((p, i) => p === pipeSong()[i]);
+    setTimeout(() => {
+      if (!$('pipeBox').open) return;   // 결과가 나오기 전에 그만둔 경우
+      if (S.ch === 2) {
+        if (right) { $('pipeBox').close(); startSleep(); return; }
+        sfx.no(); shake($('holes')); played = []; pipeBusy = false;
+        $('pipeText').textContent = '아기 눈이 더 말똥말똥해졌다. 다시 불어 보자.';
+        return;
+      }
+      if (right) {
+        $('pipeBox').close();
+        const t = findThing('jelly');
+        jelly.x = t.x; jelly.y = t.y;
+        S.jelly = true; held = null; changed(); sfx.win(); answer('♪♬!', 4);
+        say('해파리가 신났다! 환하게 빛나며 따라온다.');
+      } else {
+        sfx.no(); shake($('holes')); played = []; pipeBusy = false; answer('…?', 3);
+        $('pipeText').textContent = '해파리가 고개를 갸웃한다. 다시 불어 보자.';
+        say('해파리가 고개를 갸웃한다. 고개가 어디인지는 모르겠다.');
+      }
+    }, 650);
+  };
+  return b;
+}));
+function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+const dots = n => Array.from({ length: n }, (_, i) => `<circle cx="${(i - (n - 1) / 2) * 9}" cy="28" r="2.6" fill="${INK}" stroke="none"/>`).join('');
+function showDials() {
+  [...$('dials').children].forEach((b, i) => {
+    const s = SIGNS[S.dials[i]];
+    b.innerHTML = `<svg viewBox="-24 -24 48 60" aria-hidden="true" stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="${s.d}" fill="none"/>${dots(i + 1)}</svg>`;
+    b.setAttribute('aria-label', `${i + 1}번째 돌, ${s.name}`);
+  });
+}
+for (let i = 0; i < 4; i++) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.onclick = () => { S.dials[i] = (S.dials[i] + 1) % SIGNS.length; sfx.stone(); showDials(); save(); };
+  $('dials').append(b);
+}
+function openDoor() { showDials(); $('doorBox').showModal(); }
+$('pushBtn').onclick = () => {
+  if (S.dials.every((d, i) => d === S.code[i])) {
+    $('doorBox').close();
+    S.open = true; doorT = 0; sfx.door(); changed();
+    say('쿠구구궁. 문이 열렸다! 안에 알이 있다!');
+  } else {
+    sfx.no(); shake($('dials'));
+    say('문이 꿈쩍도 안 한다. 무늬가 틀린 것 같다.');
+  }
+};
+/* 해류 골목: 돌 돌리기 */
+for (let i = 0; i < 16; i++) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.onclick = () => {
+    if (S.flowed) return;
+    S.flow[i] = turn(S.flow[i]); sfx.stone(); showFlow(); save();
+    if (!flowFrom(S.flow).out) return;
+    S.flowed = true; gain('sheetA'); save();
+    setTimeout(() => { $('flowBox').close(); changed(); sfx.win(); say('물길이 이어졌다! 종이가 둥둥 떠내려왔다. 악보 앞쪽이다.'); }, 700);
+  };
+  $('flowGrid').append(b);
+}
+function showFlow() {
+  const { wet } = flowFrom(S.flow);
+  [...$('flowGrid').children].forEach((b, i) => {
+    const m = S.flow[i], d = [[1, 'M0 0 V-25'], [2, 'M0 0 H25'], [4, 'M0 0 V25'], [8, 'M0 0 H-25']].filter(x => m & x[0]).map(x => x[1]).join(' ');
+    b.innerHTML = `<svg viewBox="-25 -25 50 50" aria-hidden="true" fill="none" stroke-linejoin="round"><rect x="-25" y="-25" width="50" height="50" fill="${(i + (i >> 2)) % 2 ? '#8C989D' : '#98A4A8'}"/><path d="${d}" stroke="${INK}" stroke-width="19"/><path d="${d}" stroke="${wet.has(i) ? '#5CC8EE' : '#4A5960'}" stroke-width="12"/></svg>`;
+    b.setAttribute('aria-label', `${(i >> 2) + 1}줄 ${i % 4 + 1}칸, ${['위', '오른쪽', '아래', '왼쪽'].filter((_, k) => m & (1 << k)).join(' ')} 물길${wet.has(i) ? ', 물이 흐름' : ''}`);
+  });
+}
+function openFlow() { showFlow(); $('flowBox').showModal(); }
+
+/* 온천: 온도 맞추기 */
+function showHeat(text = `할아버지는 ${S.target}도를 좋아한다.`) { $('temp').textContent = S.temp + '도'; $('heatText').textContent = text; }
+function openHeat() { showHeat(); $('heatBox').showModal(); }
+function heat(by) {
+  if (S.warm) return;
+  const t = S.temp + by;
+  if (t > HEAT.max || t < HEAT.min) { sfx.no(); showHeat(by > 0 ? '더 뜨거우면 사카탕이 된다.' : '더 차가우면 얼어 버린다.'); return; }
+  S.temp = t; tone(by > 0 ? 260 : 520, by > 0 ? 520 : 260, 0.25, 'sine', 0.12); showHeat(); save();
+  if (t !== S.target) return;
+  S.warm = true; $('heatText').textContent = '딱 좋다!'; sfx.win();
+  setTimeout(() => { $('heatBox').close(); changed(); say('어이쿠, 딱 좋구나! 저쪽 틈에서 나오던 김도 멎었어.', '온천 할아버지'); }, 700);
+}
+$('hotBtn').onclick = () => heat(HEAT.hot);
+$('coldBtn').onclick = () => heat(HEAT.cold);
+$('drainBtn').onclick = () => { if (!S.warm) { S.temp = HEAT.start; sfx.dig(); showHeat(); save(); } };
+
+/* 절벽: 별자리 잇기 */
+let pen = -1, lines = new Set();
+const edge = (a, b) => Math.min(a, b) + '-' + Math.max(a, b);
+const figureEdges = () => new Set(FIGURES[S.figure].line.slice(1).map((n, i) => edge(FIGURES[S.figure].line[i], n)));
+SKY.forEach(([x, y], n) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.style.left = x + '%'; b.style.top = y / 74 * 100 + '%';
+  b.setAttribute('aria-label', `${n + 1}번 별`);
+  b.onclick = () => {
+    if (S.starGot) return;
+    if (pen === n) pen = -1;
+    else {
+      if (pen >= 0) { const e = edge(pen, n); if (lines.has(e)) lines.delete(e); else lines.add(e); }
+      pen = n;
+    }
+    tone(700 + n * 60, 700 + n * 60, 0.25, 'sine', 0.1); showSky();
+    const goal = figureEdges();
+    if (goal.size !== lines.size || ![...goal].every(e => lines.has(e))) return;
+    S.starGot = true; gain('star'); save();
+    setTimeout(() => { $('skyBox').close(); changed(); sfx.win(); say(`${FIGURES[S.figure].name} 별자리가 반짝! 꼬마 별 하나가 톡 떨어졌다.`); }, 700);
+  };
+  $('skyMap').append(b);
+});
+function showSky() {
+  $('skyMap').querySelector('svg').innerHTML = [...lines].map(e => { const [a, b] = e.split('-').map(n => SKY[n]); return `<path d="M${a} L${b}" stroke="#FFD166" stroke-width="1.6" stroke-linecap="round"/>`; }).join('');
+  [...$('skyMap').querySelectorAll('button')].forEach((b, n) => b.classList.toggle('on', n === pen));
+}
+function openSky() { pen = -1; lines = new Set(); showSky(); $('skyBox').showModal(); }
+$('wipeBtn').onclick = () => { if (!S.starGot) { pen = -1; lines = new Set(); sfx.tap(); showSky(); } };
+
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+
+/* ---------- 끝 ---------- */
+let endT = 0, endCracked = false, endHatched = false;
+const clock = s => { s = Math.floor(s); return (s >= 60 ? Math.floor(s / 60) + '분 ' : '') + s % 60 + '초'; };
+function startEnding() {
+  mode = 'ending'; endT = 0; endCracked = endHatched = false;
+  $('spots').replaceChildren(); $('exits').replaceChildren();
+  const egg = findThing('egg'), side = fish.x < egg.x ? -1 : 1;
+  swim(egg.x + side * 125, egg.y - 15);   // 아기 사카를 가리지 않게 옆으로 비킨다
+  say('찾았다. …어? 알이 움직인다.');
+}
+function startSleep() {
+  mode = 'ending'; endT = 0; lose('baby'); showBag(); fish.face = -1;
+  $('spots').replaceChildren(); $('exits').replaceChildren();
+  const n = findThing('nest');
+  swim(n.x + 125, n.y - 50);
+  say('아기가 자장가를 듣는다…');
+}
+function finish() {
+  const key = S.ch === 2 ? BEST2 : BEST;
+  const t = Math.max(1, Math.floor(S.time)), old = Number(store.get(key)) || 0;
+  const best = !old || t < old;
+  if (best) store.set(key, String(t));
+  S.done = true; save();
+  $('endName').textContent = S.ch === 2 ? '아기가 잠들었다!' : '알을 찾았다!';
+  $('nextBtn').hidden = S.ch === 2;
+  $('endText').textContent = `${S.ch === 2 ? '눈은 뜨고 있지만 자는 게 맞다.\n사카도 옆에서 잔다. 역시 눈을 뜨고. (아마도)' : '알에서 아기 사카가 나왔다.\n둘 다 아주 기쁜 표정이다. (정말로)\n그런데 아기가 잠을 안 잔다. 2장에서 계속!'}\n\n걸린 시간 ${clock(t)}\n${best ? '가장 빠른 기록이에요!' : '가장 빠른 기록 ' + clock(old)}`;
+  $('endBox').showModal();
+}
+
+/* ---------- 움직임 계산 ---------- */
+let time = 0, doorT = S.open ? 9 : 0, songAt = 0, songStep = -1;
+const bounce = [0, 0, 0, 0];
+let bubbles = [];
+function puff(id) {
+  const t = findThing(id);
+  for (let i = 0; i < 12; i++) bubbles.push({ x: t.x + (Math.random() - 0.5) * 50, y: t.y - 10, vx: (Math.random() - 0.5) * 90, vy: -30 - Math.random() * 90, r: 3 + Math.random() * 5, life: 0.9, color: '#C9A873' });
+}
+function update(dt) {
+  time += dt;
+  if (reply && (reply.life -= dt) <= 0) reply = null;
+  if (mode !== 'ending') S.time += dt;
+  if (S.open) doorT += dt;
+  if (fish.goal) {
+    const dx = fish.goal.x - fish.x, dy = fish.goal.y - fish.y, d = Math.hypot(dx, dy) || 1;
+    const sp = mode === 'travel' ? TUNE.speed : Math.min(TUNE.speed, d * TUNE.slowDown);
+    const k = Math.min(1, dt * TUNE.ease);
+    fish.vx += (dx / d * sp - fish.vx) * k; fish.vy += (dy / d * sp - fish.vy) * k;
+    if (Math.abs(dx) > 12 && mode !== 'ending') fish.face = dx > 0 ? 1 : -1;
+    fish.wait += dt;
+    if (mode === 'play' && (d < 14 || fish.wait > 5)) {
+      const then = fish.then;
+      fish.goal = fish.then = null;
+      fish.vx *= 0.35; fish.vy *= 0.35;   // 멈출 자리에서 너무 미끄러지지 않게
+      if (then) { if (fish.look != null && Math.abs(fish.look - fish.x) > 6) fish.face = fish.look > fish.x ? 1 : -1; then(); }
+    }
+  } else { fish.vx *= 1 - Math.min(1, dt * 2.5); fish.vy *= 1 - Math.min(1, dt * 2.5); }
+  fish.x += fish.vx * dt; fish.y += fish.vy * dt;
+  if (S.jelly) {
+    const k = Math.min(1, dt * 2);
+    jelly.x += (fish.x - fish.face * 72 - jelly.x) * k; jelly.y += (fish.y - 44 - jelly.y) * k;
+  }
+  if (S.ch === 2) {
+    const out = errand && errand.t < 1.2, tx = out ? errand.x : fish.x - fish.face * 66, ty = out ? errand.y : fish.y + 34;
+    const k = Math.min(1, dt * (errand ? 3.5 : 2.6));
+    if (Math.abs(tx - baby.x) > 8) baby.face = tx > baby.x ? 1 : -1; else if (!errand) baby.face = fish.face;
+    baby.x += (tx - baby.x) * k; baby.y += (ty - baby.y) * k;
+    if (errand && (errand.t += dt) > 2.4) { const then = errand.then; errand = null; mode = 'play'; then(); }
+  }
+  if (mode === 'travel') {
+    travel.t += dt;
+    const out = Math.max(0.55, TUNE.fade);
+    if (!travel.moved && travel.t > out) { travel.moved = true; travel.t = 0; arrive(); }
+    else if (travel.moved && travel.t > TUNE.fade) mode = 'play';
+  }
+  if (S.place === 'coral' && mode === 'play') {
+    songAt += dt;
+    const step = Math.floor((songAt - 0.8) / TUNE.songStep);
+    if (step !== songStep && step >= 0 && step < 4) {
+      songStep = step;
+      const n = S.song[step], t = findThing('coral' + n);
+      bounce[n] = 1; sfx.note(n, 0.09);
+      for (let i = 0; i < 4; i++) bubbles.push({ x: t.x + (i - 1.5) * 7, y: t.y - 46, vx: (i - 1.5) * 5, vy: -45 - i * 9, r: 5 + i, life: 1.3, color: NOTES[n].color });
+    }
+    if (songAt > 0.8 + TUNE.songStep * 4 + TUNE.songRest) { songAt = 0; songStep = -1; }
+  }
+  if (S.place === 'home' && !S.dug[S.snackAt] && Math.random() < dt * 2.2) {
+    const t = findThing('mound' + S.snackAt);
+    bubbles.push({ x: t.x + (Math.random() - 0.5) * 20, y: t.y - 24, vx: 0, vy: -42, r: 3 + Math.random() * 4, life: 1.6, color: '#D8F3F8' });
+  }
+  for (let i = 0; i < 4; i++) bounce[i] = Math.max(0, bounce[i] - dt * 1.7);
+  for (const b of bubbles) { b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; }
+  bubbles = bubbles.filter(b => b.life > 0);
+  if (mode === 'ending' && S.ch === 2) {
+    const was = endT, at = s => was < s && endT >= s;
+    endT += dt;
+    if (at(1.4)) speech = { text: '…', id: 'cradle' };
+    if (at(3)) { speech = { text: 'Zzz…', id: 'cradle' }; pipeSong().forEach((n, i) => tone(NOTES[n].freq, NOTES[n].freq, 0.7, 'triangle', 0.07, i * 0.45)); }
+    if (at(4.6)) { say('잠들었다. 눈은 뜨고 있다.'); speech = { text: 'Zzz…', id: 'cradle' }; }
+    if (at(7)) finish();
+  } else if (mode === 'ending') {
+    const was = endT;
+    endT += dt;
+    if (endT > 1.2 && !endCracked) { endCracked = true; sfx.crack(); }
+    if (endT > 2.3 && !endHatched) { endHatched = true; sfx.win(); say('…', '아기 사카'); }
+    if (was < 3.6 && endT >= 3.6) { say('…'); speech = { text: '…', id: 'saka' }; }
+    if (was < 5 && endT >= 5) finish();
+  }
+}
+
+/* ---------- 사카 (확정된 모습, 헤엄 게임과 같은 그림) ---------- */
+const P = {
+  tail: new Path2D('M-104 0 C-122 -8 -134 -30 -154 -32 C-147 -12 -147 12 -154 32 C-134 30 -122 8 -104 0Z'),
+  body: new Path2D('M-115 0 C-80 -40 -30 -58 15 -52 C60 -46 80 -20 80 4 C80 36 45 54 5 54 C-40 54 -85 30 -115 0Z'),
+  belly: new Path2D('M-113 1 C-60 18 0 26 79 12 C76 38 45 54 5 54 C-40 54 -85 30 -113 1Z'),
+  scales: new Path2D('M-44 -22 l-10 7 M-50 -4 l-10 7 M-70 -12 l-8 6'),
+  frontBelly: new Path2D('M-69 10 Q0 32 69 10 C62 42 34 58 0 58 C-34 58 -62 42 -69 10Z'),
+  egg: new Path2D('M0 -46 C26 -46 38 -8 38 10 A38 34 0 0 1 -38 10 C-38 -8 -26 -46 0 -46Z'),
+  eggLow: new Path2D('M-37 2 L-22 10 L-8 -2 L8 10 L22 -1 L37 4 L38 10 A38 34 0 0 1 -38 10Z'),
+  zig: new Path2D('M-37 2 L-22 10 L-8 -2 L8 10 L22 -1 L37 4')
+};
+for (const s of [...SIGNS, ...NOTES]) s.path = new Path2D(s.d);
+function shape(path, fill, lw = 4, stroke = INK) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(path); }
+}
+const path = d => new Path2D(d);
+function dot(x, y, rx, ry, fill, lw = 0) {
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill; ctx.fill();
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); }
+}
+function mouth(x, y, w, h) {
+  ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h); ctx.closePath();
+  ctx.fillStyle = ctx.strokeStyle = '#111116'; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+}
+const sideEyes = () => { for (const x of [16, 62]) { dot(x, -12, 12, 12, '#fff', 3); dot(x + 2, -12, 5, 5, INK); } };
+function drawFishSide() {
+  const go = Math.min(1, Math.hypot(fish.vx, fish.vy) / 120);
+  ctx.save();
+  ctx.translate(-108, 0); ctx.scale(0.88 + Math.sin(time * (4 + go * 8)) * 0.14, 1); ctx.translate(108, 0);
+  shape(P.tail, '#A7ADB3');
+  ctx.restore();
+  shape(P.body, '#C5CACE', 0); shape(P.belly, '#F1F2EF', 0); shape(P.body, null); shape(P.scales, null, 3);
+  sideEyes();
+  dot(35, 0, 2.4, 3, INK); dot(45, 0, 2.4, 3, INK);
+  mouth(40, 12, 12, 19);
+}
+function drawFishFront() {
+  dot(0, 0, 70, 58, '#C5CACE'); shape(P.frontBelly, '#F1F2EF', 0);
+  ctx.beginPath(); ctx.ellipse(0, 0, 70, 58, 0, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+  for (const x of [-40, 40]) { dot(x, -10, 15, 15, '#fff', 3); dot(x, -10, 6, 6, INK); }
+  dot(-8, 0, 3, 4, INK); dot(8, 0, 3, 4, INK);
+  mouth(0, 14, 18, 27);
+}
+const bob = () => calm ? 0 : Math.sin(time * 1.9) * 5;
+function atFish(fn, s = 0.5) {
+  ctx.save(); ctx.translate(fish.x, fish.y + bob());
+  ctx.scale(fish.face * s, s); ctx.rotate(clamp(fish.vy / 700, -0.35, 0.35));
+  fn(); ctx.restore();
+}
+
+/* ---------- 배경 ---------- */
+function hills(base, amp, step, color, shift) {
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 20; x += 20) { const u = (x + shift) / step; ctx.lineTo(x, base - (Math.sin(u) + Math.sin(u * 2.3 + 1) * 0.5) * amp); }
+  ctx.lineTo(W + 20, H); ctx.fill();
+}
+const LOOK = {
+  home:   ['#0F4C5C', '#15596B', '#1C677A', '#0D4352', 40],
+  forest: ['#0F4F50', '#165E59', '#1F6D64', '#0C4343', 400],
+  coral:  ['#16566A', '#1E677B', '#28788B', '#124A5C', 800],
+  cave:   ['#26333D', '#2D3C47', '#33444F', '#1F2B34', 1200],
+  ruins:  ['#0D4152', '#124D5F', '#17596C', '#0B3745', 1600],
+  market: ['#3B3F63', '#454A72', '#50567F', '#33375A', 2000],
+  alley:  ['#0F5068', '#14607A', '#1A6F8B', '#0C4256', 2400],
+  spring: ['#5A4353', '#684D5D', '#775868', '#4C3847', 2800],
+  cliff:  ['#1B2750', '#202E5C', '#26366A', '#151F42', 3200]
+};
+function drawBack() {
+  const [c, c2, c3, hill, shift] = LOOK[S.place], y = floorY();
+  ctx.fillStyle = c; ctx.fillRect(0, 0, W, H);
+  if (S.place !== 'cave') {
+    ctx.fillStyle = c2; ctx.fillRect(0, 0, W, H * 0.3);
+    ctx.fillStyle = c3; ctx.fillRect(0, 0, W, H * 0.12);
+    hills(y - 60, 30, 150, hill, shift);
+  } else {
+    ctx.fillStyle = hill; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-10, -10);
+    for (let x = -10, i = 0; x <= W + 60; x += 46, i++) ctx.lineTo(x, i % 2 ? 58 + (i * 37) % 42 : 26);
+    ctx.lineTo(W + 60, -10); ctx.fill(); ctx.stroke();
+  }
+  if (S.place === 'forest') for (let i = 0; i < W / 48; i++) kelp(i * 48 + 12, y, 170 + (i * 67) % 120, '#17695A', 0);
+  if (S.place === 'ruins') for (const u of [-1.05, 1]) pillar(at(u).x + (u > 0 ? 0 : 6), y, u > 0 ? 210 : 150);
+  if (S.place === 'market') for (let i = 0; i < W / 110 + 1; i++) {
+    const x = i * 110 + 20, h = 90 + (i * 53) % 50;
+    ctx.globalAlpha = 0.55; shape(path(`M${x - 42} ${y} L${x - 36} ${y - h} Q${x} ${y - h - 46} ${x + 36} ${y - h} L${x + 42} ${y}Z`), ['#7D6A9A', '#5D7FA3', '#9A6A80'][i % 3], 3); ctx.globalAlpha = 1;
+  }
+  if (S.place === 'alley') {
+    for (const side of [0, 1]) shape(path(side ? `M${W + 5} 60 L${W - 34} 90 L${W - 18} 200 L${W - 46} 300 L${W - 24} ${y} H${W + 5}Z` : `M-5 90 L30 120 L16 240 L42 330 L22 ${y} H-5Z`), '#4C6A75');
+    ctx.strokeStyle = 'rgba(155,225,242,.5)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 9; i++) { const x = W - ((i * 131 + (calm ? 0 : time * (S.flowed ? 70 : 170))) % (W + 80)) + 40, ly = 130 + (i * 71) % Math.max(60, y - 260); ctx.beginPath(); ctx.moveTo(x, ly); ctx.quadraticCurveTo(x + 22, ly - 9, x + 44, ly); ctx.stroke(); }
+  }
+  if (S.place === 'cliff') {
+    const m = skyArea();
+    for (let i = 0; i < 40; i++) dot((i * 97) % W, 14 + (i * 61) % (y - 120), 1.3, 1.3, '#8FA0D8');
+    if (S.starGot) { ctx.strokeStyle = '#FFD166'; ctx.lineWidth = 3; ctx.beginPath(); FIGURES[S.figure].line.forEach((n, i) => { const q = m(SKY[n]); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.stroke(); }
+    for (const q of SKY) { const [sx, sy] = m(q); dot(sx, sy, 5, 5, '#FFF4B0', 2); }
+  }
+  if (!calm) {
+    ctx.strokeStyle = S.place === 'spring' ? '#A98896' : '#3F8796'; ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc((i * 173) % W, y - ((i * 97 + time * (14 + i % 4 * 6)) % y), 2 + i % 4, 0, 7); ctx.stroke(); }
+  }
+  ctx.fillStyle = S.place === 'cave' ? '#77705F' : '#C9A873'; ctx.fillRect(0, y, W, H - y);
+  ctx.fillStyle = INK; ctx.fillRect(0, y - 2, W, 4);
+  ctx.fillStyle = S.place === 'cave' ? '#625C4E' : '#A98955';
+  for (let i = 0; i < W / 62 + 1; i++) { ctx.beginPath(); ctx.ellipse(i * 62 + 14, y + 20 + (i * 37) % 48, 8 + (i * 13) % 7, 3, 0, 0, 7); ctx.fill(); }
+}
+// 별자리 좌표를 절벽 하늘에 맞춘다
+function skyArea() {
+  const top = 120, h = Math.max(60, Math.min(floorY() - 260, 230)), w = Math.min(W - 80, h * 1.7);
+  return ([x, y]) => [W / 2 - w / 2 + x / 100 * w, top + y / 74 * h];
+}
+function kelp(x, y, h, color, lw) {
+  const sway = i => calm ? 0 : Math.sin(time * 1.1 + x + i * 0.7) * 3 * i;
+  ctx.beginPath(); ctx.moveTo(x - 9, y);
+  const n = 5;
+  for (let i = 1; i <= n; i++) ctx.quadraticCurveTo(x + sway(i) - 26, y - h * (i - 0.5) / n, x + sway(i) - (n - i) * 2, y - h * i / n);
+  for (let i = n - 1; i >= 0; i--) ctx.quadraticCurveTo(x + sway(i) + 26, y - h * (i + 0.5) / n, x + sway(i) + (i ? 6 : 9), y - h * i / n);
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); }
+}
+function pillar(x, y, h) {
+  ctx.fillStyle = '#6E7F86'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(x - 22, y); ctx.lineTo(x - 20, y - h); ctx.lineTo(x - 4, y - h + 14); ctx.lineTo(x + 8, y - h - 6); ctx.lineTo(x + 22, y - h + 10); ctx.lineTo(x + 22, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 7, y - h + 34); ctx.lineTo(x - 7, y - 14); ctx.moveTo(x + 8, y - h + 26); ctx.lineTo(x + 8, y - 14); ctx.stroke();
+}
+
+/* ---------- 물건과 친구들 ---------- */
+function drawThing(t) {
+  const n = Number(t.id.slice(-1));
+  ctx.save(); ctx.translate(t.x, t.y);
+  if (t.id === 'nest') {
+    dot(0, 6, 46, 20, '#8A6B3F', 4); dot(0, 0, 32, 10, '#5D4729', 3);
+    ctx.lineWidth = 3; ctx.beginPath();
+    for (const x of [-34, -18, 0, 18, 34]) { ctx.moveTo(x, 12); ctx.lineTo(x + 9, 19); }
+    ctx.stroke();
+    if (S.ch === 2) {
+      if (mode === 'ending') { ctx.save(); ctx.translate(0, -18); ctx.scale(0.4, 0.4); drawFishFront(); ctx.restore(); }
+      if (S.bed) { shape(path('M-38 -4 Q0 -14 38 -4 Q44 10 34 20 Q0 28 -34 20 Q-44 10 -38 -4Z'), '#FFC6A8'); for (const [x, y] of [[-20, 6], [2, 10], [22, 4]]) dot(x, y, 4, 3, '#E59B78'); }
+      if (S.lamp) { ctx.save(); ctx.translate(34, -78 + bob()); glow(60); ctx.scale(1.1, 1.1); shape(SIGNS[1].path, '#FFD166', 3); ctx.restore(); }
+    }
+  } else if (THINGS2[t.id]) THINGS2[t.id]();
+  else if (t.id === 'shell') { drawGate(t.y - floorY()); ctx.translate(0, -8); shape(P.eggLow, '#F1F2EF'); }
+  else if (t.id.startsWith('mound')) {
+    if (S.dug[n]) { dot(0, 14, 32, 10, '#8A6B3F', 4); dot(0, 16, 22, 5, '#5D4729'); }
+    else { shape(path('M-36 18 C-26 -8 -12 -22 2 -22 C16 -22 28 -4 36 18Z'), '#DDBE8B'); shape(path('M-10 -4 l9 -3 M4 6 l9 -2'), null, 3); }
+  } else if (t.id === 'kelp') {
+    kelp(-14, 74, 150, '#4F8A5B', 4); kelp(16, 74, 110, '#6BAF7A', 4);
+  } else if (t.id === 'tri') {
+    ctx.scale(2.4, 2.4); ctx.lineWidth = 2; ctx.strokeStyle = INK;
+    const wig = S.fed && !calm ? Math.sin(time * 9) * 2 : 0;
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 7, 4); ctx.lineTo(i * 7 + wig, 11); ctx.stroke(); }
+    shape(path('M-21 6 C-21 -14 -4 -16 4 -13 C16 -10 22 -2 23 6Z'), '#B56B45', 1.8);
+    ctx.beginPath(); for (const x of [-6, 2, 10]) { ctx.moveTo(x, -11 + Math.max(0, x) * 0.4); ctx.lineTo(x + 2, 5); } ctx.stroke();
+    dot(-13, -4, 3.5, 3.5, '#fff', 1.4); dot(-14, S.fed ? -4 : -3, 1.4, 1.4, INK);
+  } else if (t.id.startsWith('coral')) {
+    const s = 1 + bounce[n] * 0.22, note = NOTES[n];
+    ctx.translate(0, 44); ctx.scale(2 - s, s); ctx.translate(0, -44);
+    const arms = ['M0 40 V-12 M0 14 C-20 12 -20 0 -20 -16 M0 6 C20 4 20 -8 20 -24', 'M0 40 V-26 M0 20 L-20 -2 M0 20 L20 -2', 'M-12 40 V-14 M12 40 V-26 M-12 18 H12', 'M0 40 C0 10 -18 8 -16 -20 M0 40 C0 10 18 8 16 -20 M0 30 V-28'][n];
+    ctx.lineWidth = 20; ctx.strokeStyle = INK; ctx.stroke(path(arms));
+    ctx.lineWidth = 13; ctx.strokeStyle = note.color; ctx.stroke(path(arms));
+    dot(0, 26, 17, 17, note.color, 4); ctx.translate(0, 26); shape(note.path, INK, 0);
+    if (bounce[n] > 0) { ctx.globalAlpha = bounce[n]; ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 24 + (1 - bounce[n]) * 24, 0, 7); ctx.stroke(); }
+  } else if (t.id === 'ceph') {
+    ctx.translate(-32, bob() * 0.7); ctx.lineWidth = 4; ctx.strokeStyle = INK;
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(-8, i * 5); ctx.quadraticCurveTo(-24, i * 9, -36, i * 6 + (calm ? 0 : Math.sin(time * 3 + i) * 4)); ctx.stroke(); }
+    shape(path('M8 -19 L112 0 L8 19Z'), '#E07A5F');
+    ctx.lineWidth = 3; for (const [x, h] of [[30, 14], [52, 10], [74, 6]]) { ctx.beginPath(); ctx.moveTo(x, -h); ctx.lineTo(x, h); ctx.stroke(); }
+    dot(0, 0, 16, 16, '#F2CC8F', 4); dot(-3, -3, 5, 5, '#fff', 2); dot(-4, -3, 2, 2, INK);
+  } else if (t.id === 'conch') {
+    shape(path('M-26 4 C-16 -18 8 -22 20 -10 C28 0 22 16 6 16 C-8 16 -18 10 -26 4Z'), '#F2B79F'); shape(path('M14 -4 C8 -9 -1 -3 4 4 C8 9 18 5 16 -4'), null, 3);
+    dot(-13, 1, 2, 2, INK); dot(-6, -4, 2, 2, INK);
+  } else if (t.id === 'jelly') { ctx.translate(0, bob()); drawJelly(1); }
+  else if (t.id.startsWith('wall')) {
+    const k = S.wall[n];
+    shape(path('M-36 -40 L30 -44 L38 -6 L34 42 L-32 44 L-39 8Z'), '#8C989D');
+    ctx.save(); ctx.translate(0, -8); ctx.scale(1.45, 1.45); shape(SIGNS[S.code[k]].path, null, 2.6, '#7A2E1D'); ctx.restore();
+    for (let i = 0; i <= k; i++) dot((i - k / 2) * 13, 30, 4, 4, '#7A2E1D');
+  } else if (t.id === 'slab') {
+    shape(path('M-26 38 L-28 -22 Q-26 -38 0 -38 Q26 -38 28 -20 L27 38Z'), '#8C989D');
+    shape(path('M-15 -18 H14 M-15 -4 H10 M-15 10 H15'), null, 3);
+  } else if (t.id === 'door') drawGate(t.y - floorY());
+  else if (t.id === 'egg') { drawGate(t.y - floorY()); drawEgg(); }
+  ctx.restore();
+}
+function glow(r) {
+  const g = ctx.createRadialGradient(0, 0, 6, 0, 0, r);
+  g.addColorStop(0, 'rgba(255,230,140,.6)'); g.addColorStop(1, 'rgba(255,230,140,0)');
+  ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2);
+}
+const eyes = (x, y, gap, r = 5) => { for (const k of [-1, 1]) { dot(x + k * gap, y, r, r, '#fff', 2); dot(x + k * gap, y, r * 0.4, r * 0.4, INK); } };
+/* 2장의 친구와 물건. 가운데가 (0, 0) */
+const THINGS2 = {
+  snail() {
+    shape(path('M-40 34 Q-44 18 -28 16 L22 18 Q36 14 34 -8 Q46 -8 44 16 Q42 34 26 34Z'), '#E8C79A');
+    dot(-6, 0, 30, 28, '#B57A5A', 4);
+    shape(path('M-6 2 C0 -6 8 2 2 8 C-8 16 -20 4 -14 -8 C-8 -20 14 -18 16 0'), null, 3);
+    eyes(38, -12, 6, 5);
+    dot(-34, 32, 7, 5, '#8C989D', 3); dot(30, 34, 6, 4, '#8C989D', 3);
+  },
+  clam() {
+    const pant = calm ? 0 : Math.sin(time * 4) * 2;
+    shape(path('M-40 10 Q-36 34 0 34 Q36 34 40 10Z'), '#E88FA0');
+    dot(0, 10, 34, 9, '#7A3B4B'); eyes(0, 6, 11, 6);
+    shape(path(`M-42 ${2 - pant} Q-38 ${-34 - pant} 0 ${-36 - pant} Q38 ${-34 - pant} 42 ${2 - pant} Q28 ${-6 - pant} 14 ${0 - pant} Q0 ${-7 - pant} -14 ${0 - pant} Q-28 ${-6 - pant} -42 ${2 - pant}Z`), '#F4A9B6');
+    shape(path(`M-18 ${-12 - pant} L-12 ${-31 - pant} M0 ${-13 - pant} V${-34 - pant} M18 ${-12 - pant} L12 ${-31 - pant}`), null, 3);
+    if (!S.bag.includes('pearl') && !S.paidPearl) { ctx.save(); ctx.translate(34, -30); shape(path('M0 -10 C5 -3 7 1 7 4 A7 7 0 0 1 -7 4 C-7 1 -5 -3 0 -10Z'), '#9BE1F2', 3); ctx.restore(); }
+  },
+  vendor() {
+    shape(path('M-52 30 H52 L44 46 H-44Z'), '#6E7F86');
+    shape(path('M-46 18 Q0 8 46 18 L46 32 H-46Z'), '#FFC6A8', 3);
+    ctx.save(); ctx.translate(0, -14); ctx.scale(2.1, 2.1); shape(SIGNS[1].path, '#F2A65A', 2); ctx.restore();
+    eyes(0, -16, 8, 5); shape(path('M-4 -5 Q0 -2 4 -5'), null, 2.5);
+  },
+  flow() {
+    for (const [x, y, a, i] of [[-52, 22, 0.2, 0], [4, 20, 1.6, 1], [58, 24, 0.5, 2], [-24, -28, 2.2, 3], [34, -30, 0.9, 4]]) {
+      dot(x, y, 32, 29, i % 2 ? '#8C989D' : '#98A4A8', 4);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(S.flowed ? 0 : a); ctx.lineWidth = 11; ctx.strokeStyle = S.flowed ? '#5CC8EE' : '#4A5960'; ctx.beginPath(); ctx.moveTo(-17, 0); ctx.lineTo(17, 0); ctx.stroke(); ctx.restore();
+    }
+  },
+  drift() { ctx.rotate(calm ? 0.1 : Math.sin(time * 5) * 0.12); shape(path('M-24 -16 L18 -20 L12 -6 L24 4 L16 18 L-20 16Z'), '#FFF7DF'); dot(-10, -2, 4, 4, INK); dot(2, -6, 4, 4, INK); dot(8, 6, 4, 4, INK); },
+  gramps() {
+    ctx.save(); ctx.translate(0, -22); ctx.scale(2.2, 2.2); shape(path('M-20 10 C-20 -14 -8 -20 0 -20 C10 -20 20 -14 20 10Z'), '#9C7F6B', 2); shape(path('M-12 -14 L-10 6 M10 -15 L10 6'), null, 1.6); ctx.restore();
+    eyes(0, -30, 13, 7); shape(path('M-12 -12 Q0 -20 12 -12 Q6 4 0 6 Q-6 4 -12 -12Z'), '#F1F2EF', 3);
+    shape(path('M-30 -64 Q0 -78 30 -64 L26 -54 Q0 -66 -26 -54Z'), '#F1F2EF', 3);
+    dot(0, 10, 72, 15, S.warm ? '#8ADAD0' : '#7DB6D6', 4);
+    shape(path('M-74 10 Q-70 50 -46 52 H46 Q70 50 74 10 Q40 28 0 26 Q-40 28 -74 10Z'), '#6E7F86');
+  },
+  valve() {
+    shape(path('M-8 40 V-6 H8 V40Z'), '#6E7F86');
+    for (const [x, c] of [[-18, '#FF7B6B'], [18, '#5CC8EE']]) { dot(x, -18, 16, 16, c, 4); shape(path(`M${x - 9} -18 H${x + 9} M${x} -27 V-9`), null, 3); }
+  },
+  crack() {
+    shape(path('M-34 42 L-36 -20 L-16 -44 L18 -42 L36 -16 L34 42Z'), '#6E5763');
+    shape(path('M-4 42 L-12 10 L2 -8 L-6 -30 L14 -6 L6 14 L12 42Z'), '#1F151B', 3);
+    if (S.warm && !S.sheetB) shape(path('M-4 22 L8 18 L9 30 L-2 32Z'), '#FFF7DF', 2);
+    if (!S.warm) for (let i = 0; i < 3; i++) { const u = ((calm ? i / 3 : time * 0.7 + i / 3) % 1); ctx.globalAlpha = 0.6 * (1 - u); dot(Math.sin(u * 7 + i) * 8, -20 - u * 70, 8 + u * 12, 8 + u * 10, '#F1F2EF'); ctx.globalAlpha = 1; }
+  },
+  lens() {
+    shape(path('M-50 50 L-36 6 L36 6 L50 50Z'), '#6E7F86');
+    ctx.save(); ctx.translate(0, -14); ctx.rotate(-0.5); shape(path('M-40 -13 L34 -20 V20 L-40 13Z'), '#C9A873'); dot(35, 0, 8, 20, '#9BE1F2', 4); ctx.restore();
+  },
+  urchin() {
+    ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.beginPath();
+    for (let i = 0; i < 13; i++) { const a = Math.PI * (1 + i / 12); ctx.moveTo(0, 12); ctx.lineTo(Math.cos(a) * 29, 12 + Math.sin(a) * 32); }
+    ctx.stroke(); shape(path('M-19 16 A19 19 0 0 1 19 16Z'), '#6B5B95'); eyes(0, 7, 6, 4);
+  },
+  sky() {
+    shape(path('M-70 -46 L60 -54 L70 40 L-62 52Z'), '#5E7079');
+    const q = ([x, y]) => [(x - 50) * 1.16, (y - 37) * 1.16];
+    ctx.lineWidth = 3.5; ctx.strokeStyle = '#FFD166'; ctx.beginPath();
+    FIGURES[S.figure].line.forEach((n, i) => { i ? ctx.lineTo(...q(SKY[n])) : ctx.moveTo(...q(SKY[n])); }); ctx.stroke();
+    for (const k of SKY) dot(...q(k), 5, 5, '#F1F2EF', 2);
+  }
+};
+function drawGate(dy) {
+  // 바닥 가운데를 기준으로 그린다
+  ctx.save(); ctx.translate(0, -dy);
+  shape(path('M-102 2 L-96 -168 L-60 -196 L62 -192 L98 -164 L102 2Z'), '#6E7F86');
+  ctx.fillStyle = '#10212A'; ctx.fillRect(-68, -156, 136, 156);
+  ctx.save(); ctx.beginPath(); ctx.rect(-68, -156, 136, 157); ctx.clip();
+  const lift = S.open ? Math.min(1, doorT / 1.2) * 150 : 0;
+  ctx.translate(0, -lift);
+  ctx.fillStyle = '#9AA6A9'; ctx.fillRect(-68, -156, 136, 156);
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeRect(-68, -156, 136, 156);
+  for (let i = 0; i < 4; i++) {
+    ctx.save(); ctx.translate((i - 1.5) * 32, -84);
+    dot(0, 0, 14, 17, '#C7CDCB', 3); ctx.scale(0.55, 0.55); shape(SIGNS[S.dials[i]].path, null, 3.5); ctx.restore();
+    for (let k = 0; k <= i; k++) dot((i - 1.5) * 32 + (k - i / 2) * 6, -58, 2, 2, INK);
+  }
+  ctx.restore();
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeRect(-68, -156, 136, 156);
+  ctx.restore();
+}
+function drawEgg() {
+  ctx.save();
+  if (mode === 'ending' && endT < 2.3 && !calm) ctx.rotate(Math.sin(endT * 24) * 0.07 * Math.min(1, endT));
+  if (mode === 'ending' && endHatched) {
+    const up = Math.min(1, (endT - 2.3) * 2.5);
+    ctx.save(); ctx.translate(0, 4 - up * 20); ctx.scale(0.42, 0.42); drawFishFront(); ctx.restore();
+    shape(P.eggLow, '#F1F2EF');
+  } else {
+    shape(P.egg, '#F1F2EF');
+    if (mode === 'ending' && endCracked) shape(P.zig, null, 3);
+  }
+  ctx.restore();
+}
+function drawJelly(s) {
+  ctx.save(); ctx.scale(s, s);
+  const g = ctx.createRadialGradient(0, -10, 10, 0, -10, 75);
+  g.addColorStop(0, 'rgba(255,244,176,.55)'); g.addColorStop(1, 'rgba(255,244,176,0)');
+  ctx.fillStyle = g; ctx.fillRect(-80, -90, 160, 160);
+  ctx.lineWidth = 4; ctx.strokeStyle = '#F6C6E3';
+  for (let i = -2; i <= 2; i++) { const w = calm ? 0 : Math.sin(time * 3 + i) * 6; ctx.beginPath(); ctx.moveTo(i * 11, 0); ctx.quadraticCurveTo(i * 11 + w, 20, i * 11 - w, 42); ctx.stroke(); }
+  shape(path('M-32 2 C-34 -48 34 -48 32 2 Q24 10 16 2 Q8 10 0 2 Q-8 10 -16 2 Q-24 10 -32 2Z'), '#FBE3F1');
+  dot(-9, -14, 3, 3, INK); dot(9, -14, 3, 3, INK);
+  ctx.restore();
+}
+
+/* ---------- 말풍선 ---------- */
+let reply = null;   // 해파리의 대답
+function answer(text, life) { reply = { text, life }; }
+function balloon(x, y, w, h, right = 8) {
+  // (x, y)는 꼬리 끝. 화면 밖으로 나가면 풍선만 안쪽으로 민다
+  const cx = clamp(x, w / 2 + 8, W - w / 2 - right), l = cx - w / 2, r = cx + w / 2, b = y - 14, t = b - h, k = 14;
+  const tip = clamp(x, l + 26, r - 26);
+  shape(path(`M${l + k} ${t} H${r - k} Q${r} ${t} ${r} ${t + k} V${b - k} Q${r} ${b} ${r - k} ${b} H${tip + 9} L${tip} ${y} L${tip - 9} ${b} H${l + k} Q${l} ${b} ${l} ${b - k} V${t + k} Q${l} ${t} ${l + k} ${t}Z`), '#F1F2EF');
+  return { x: cx, y: (t + b) / 2 };
+}
+const FONT = '"Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+function drawSpeech() {
+  const t = speech.id === 'saka' ? { x: fish.x, y: fish.y, h: 76 } : speech.id === 'cradle' ? { x: findThing('nest').x, y: findThing('nest').y - 44, h: 12 } : findThing(speech.id);
+  if (!t) return;
+  const size = Math.max(17, 15 / scale), max = size * 13, lines = [''];
+  ctx.font = `700 ${size}px ${FONT}`;
+  for (const word of speech.text.split(' ')) {
+    const next = (lines[lines.length - 1] + ' ' + word).trim();
+    if (ctx.measureText(next).width > max && lines[lines.length - 1]) lines.push(word); else lines[lines.length - 1] = next;
+  }
+  const w = Math.max(64, ...lines.map(l => ctx.measureText(l).width + 30)), row = size * 1.4;
+  const x = speech.id === 'ceph' ? t.x - 32 : speech.id === 'tri' ? t.x - 26 : t.x;
+  const y = t.y - t.h / 2 - 2, h = lines.length * row + 16;
+  // 오른쪽 이동 버튼과 높이가 겹치면 말풍선을 왼쪽으로 비킨다
+  const exit = document.querySelector('.exit.right');
+  const hit = exit && y - 14 - h < (exit.offsetTop + exit.offsetHeight) / scale + 6 && y > exit.offsetTop / scale;
+  const c = balloon(x, y, w, h, hit ? W - exit.offsetLeft / scale + 8 : 8);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
+  lines.forEach((l, i) => ctx.fillText(l, c.x, c.y + (i - (lines.length - 1) / 2) * row));
+}
+function drawBalloons() {
+  if (speech) drawSpeech();
+  if ($('pipeBox').open) {
+    const count = pipeSong().length;
+    const c = balloon(fish.x + fish.face * 16, fish.y - 38, count * 31 + 12, 42);
+    for (let i = 0; i < count; i++) {
+      const x = c.x + (i - (count - 1) / 2) * 31;
+      if (i >= played.length) { dot(x, c.y, 4, 4, '#A7ADB3'); continue; }
+      const n = NOTES[played[i]];
+      dot(x, c.y, 13, 13, n.color, 3);
+      ctx.save(); ctx.translate(x, c.y); ctx.scale(0.6, 0.6); shape(n.path, INK, 0); ctx.restore();
+    }
+  }
+  if (reply && mode === 'play') {
+    const j = S.jelly ? { x: jelly.x, y: jelly.y - 34 } : S.place === 'forest' ? { x: findThing('jelly').x, y: findThing('jelly').y - 46 } : null;
+    if (!j) return;
+    const c = balloon(j.x, j.y, 78, 40);
+    ctx.font = `700 24px ${FONT}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
+    ctx.fillText(reply.text, c.x, c.y);
+  }
+}
+
+/* ---------- 한 장면 그리기 ---------- */
+function draw() {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  drawBack();
+  for (const t of things()) if (t.id !== 'dark') drawThing(t);
+  for (const b of bubbles) { ctx.globalAlpha = Math.min(1, b.life * 2); dot(b.x, b.y, b.r, b.r, b.color, 2); }
+  ctx.globalAlpha = 1;
+  if (S.jelly) { ctx.save(); ctx.translate(jelly.x, jelly.y + bob() * 0.8); drawJelly(0.7); ctx.restore(); }
+  if (S.ch === 2 && mode !== 'ending') {
+    ctx.save(); ctx.translate(baby.x, baby.y + bob() * 1.3); ctx.scale(baby.face * 0.23, 0.23); drawFishSide(); ctx.restore();
+  }
+  if (mode === 'ending') {
+    const k = 0.42;
+    ctx.save(); ctx.translate(fish.x, fish.y + bob());
+    if (endT < 2.6) { ctx.scale(fish.face * 0.5, 0.5); drawFishSide(); } else { ctx.scale(k * 1.4, k * 1.4); drawFishFront(); }
+    ctx.restore();
+  } else atFish(drawFishSide);
+  if (S.place === 'cave') {
+    if (S.jelly) {
+      const g = ctx.createRadialGradient(jelly.x, jelly.y, 40, jelly.x, jelly.y, TUNE.light * 1.35);
+      g.addColorStop(0, 'rgba(6,14,20,0)'); g.addColorStop(0.55, 'rgba(6,14,20,.15)'); g.addColorStop(1, 'rgba(6,14,20,.96)');
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = '#060E14';
+    ctx.fillRect(0, 0, W, H);
+    if (!S.jelly) atFish(sideEyes);
+  }
+  drawBalloons();
+  if (mode === 'travel') {
+    const a = travel.moved ? 1 - travel.t / TUNE.fade : clamp((travel.t - 0.55 + TUNE.fade) / TUNE.fade, 0, 1);
+    ctx.fillStyle = `rgba(10,54,66,${clamp(a, 0, 1)})`; ctx.fillRect(0, 0, W, H);
+  }
+}
+
+/* ---------- 조작 ---------- */
+canvas.addEventListener('pointerdown', e => {
+  if (mode !== 'play') return;
+  const r = canvas.getBoundingClientRect();
+  swim((e.clientX - r.left) / scale, (e.clientY - r.top) / scale);
+});
+addEventListener('pointerdown', wakeAudio);
+addEventListener('keydown', e => {
+  wakeAudio();
+  if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+  if (dir) { e.preventDefault(); if (!e.repeat && exitsOf(S.place)[dir]) leave(dir); }
+  else if (/^[1-9]$/.test(e.key) && S.bag[e.key - 1]) hold(S.bag[e.key - 1]);
+  else if (e.key === 'h' || e.key === 'H') hint();
+});
+function showMute() { $('muteBtn').textContent = muted ? '소리 켬' : '소리 끔'; }
+$('muteBtn').onclick = () => { muted = !muted; store.set('saka-muted', muted ? '1' : '0'); if (master) master.gain.value = muted ? 0 : 1; showMute(); };
+$('hintBtn').onclick = hint;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (mode !== 'title') save(); if (audio) audio.suspend(); }
+  else if (audio) audio.resume();
+});
+addEventListener('pagehide', () => { if (mode !== 'title') save(); });
+
+/* ---------- 시작 ---------- */
+function begin(fresh, ch = 1) {
+  if (fresh) { S = ch === 2 ? freshState2() : freshState(); doorT = S.open ? 9 : 0; }
+  errand = null;
+  $('titleBox').close(); if ($('endBox').open) $('endBox').close();
+  held = reply = null; hintAt = 0; bubbles = []; mode = 'play';
+  fish.x = W * 0.5; fish.y = floorY() * 0.5; fish.vx = fish.vy = 0; fish.goal = fish.then = null;
+  jelly.x = fish.x - 70; jelly.y = fish.y - 40;
+  baby.x = fish.x - 66; baby.y = fish.y + 34;
+  save(); showBag(); buildSpots();
+  if (S.ch === 2) say(S.told || S.place !== 'home' ? '아기를 재우는 중이었다. 아기는 아직 안 잔다.' : '밤이 됐는데 아기가 안 잔다. 산호 언덕의 뿔조개 아저씨는 재우는 법을 알까? 아래쪽 유적 뒷문도 열렸다.');
+  else say(S.place === 'home' && !S.dug.some(Boolean) ? '알이 없어졌다. …큰일이다.' : '어디까지 했더라. 알을 찾는 중이었다.');
+}
+const saved = loadState();
+$('goBtn').textContent = saved ? `이어서 하기 (${saved.ch}장)` : '알 찾으러 가기';
+$('ch2Btn').hidden = !(Number(store.get(BEST)) > 0);   // 1장을 끝내면 열린다
+$('ch2Btn').onclick = () => begin(true, 2);
+$('nextBtn').onclick = () => begin(true, 2);
+$('newBtn').hidden = !saved;
+$('goBtn').onclick = () => begin(!saved);
+$('newBtn').onclick = () => begin(true);
+$('againBtn').onclick = () => begin(true, S.ch);
+// 시작 창과 끝 창은 Esc로 닫히지 않게 한다
+for (const id of ['titleBox', 'endBox']) {
+  $(id).addEventListener('cancel', e => e.preventDefault());
+  $(id).addEventListener('close', () => { if (id === 'titleBox' ? mode === 'title' : mode === 'ending' && S.done) $(id).showModal(); });
+}
+
+showMute(); showBag(); resize(); buildSpots();
+new ResizeObserver(resize).observe($('scene'));
+$('titleBox').showModal();
+let last = performance.now();
+function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 1 / 20);
+  last = now;
+  if (mode !== 'title') update(dt); else time += dt;
+  updateMusic();
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
