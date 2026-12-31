@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사카 목욕탕 - 사카밤바 오락실</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<style>
+  :root { --ink: #2B2A33; --foam: #F1F2EF; --sun: #FFD166; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3642; }
+  body { color: #fff; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; user-select: none; -webkit-user-select: none; }
+  button, a { font: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+  canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; -webkit-touch-callout: none; cursor: none; }
+  #hud { position: fixed; left: calc(14px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); width: min(46vw, 260px); pointer-events: none; }
+  #dayName { font-size: 18px; font-weight: 700; line-height: 1.3; text-shadow: 0 2px 0 var(--ink), 0 0 5px var(--ink); }
+  #bar { height: 16px; margin: 6px 0 4px; border: 3px solid var(--ink); border-radius: 9px; background: #0A3642; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: #B98A5E; }
+  #bar.warm i { background: #FF9F80; }
+  #bar.rinse i { background: #D8F3F8; }
+  #left { font-size: 15px; font-weight: 700; text-shadow: 0 2px 0 var(--ink), 0 0 5px var(--ink); }
+  #btns { position: fixed; z-index: 1; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); display: flex; gap: 8px; }
+  #btns button, #btns a { min-width: 60px; height: 44px; padding: 0 8px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ink); border-radius: 10px; background: var(--foam); color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer; }
+  #tools { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; padding: 0 10px; pointer-events: none; }
+  #tools button { pointer-events: auto; flex: 0 1 84px; min-width: 0; height: 76px; padding: 0; border: 4px solid var(--ink); border-radius: 16px; background: var(--foam); color: var(--ink); font-weight: 700; font-size: 15px; white-space: nowrap; cursor: pointer; }
+  #tools svg { display: block; width: 58px; height: 52px; margin: 0 auto; }
+  #tools #tubEnd { flex-basis: 104px; }
+  #tubEnd svg { width: 40px; height: 36px; }
+  #tools button[aria-pressed="true"] { background: var(--sun); }
+  #tools button.hint { animation: hint .7s ease-in-out infinite alternate; }
+  @keyframes hint { to { transform: translateY(-9px); } }
+  @media (prefers-reduced-motion: reduce) { #tools button.hint { animation: none; outline: 4px solid #fff; } }
+  @media (max-width: 460px) { #tools { gap: 5px; padding: 0 6px; } #tools button { border-width: 3px; } #tools svg { width: 48px; height: 44px; } #tubEnd svg { width: 38px; height: 34px; } }
+  @media (max-height: 480px) { #tools button { height: 56px; } #tools svg { width: 48px; height: 44px; } #tools #tubEnd { flex-basis: 130px; display: flex; align-items: center; justify-content: center; gap: 6px; } #tools #tubEnd svg { margin: 0; width: 32px; } }
+  #card { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,54,66,.7); }
+  #card > div { width: 100%; max-width: 360px; max-height: 100%; overflow: auto; padding: 20px; border: 4px solid var(--ink); border-radius: 16px; background: var(--foam); color: var(--ink); text-align: center; }
+  #card img { width: 110px; height: 96px; object-fit: contain; }
+  #card h1 { margin: 4px 0; font-size: 25px; }
+  #card p { margin: 0 0 16px; line-height: 1.6; white-space: pre-line; }
+  #go { min-height: 50px; width: 100%; border: 3px solid var(--ink); border-radius: 12px; background: var(--sun); color: var(--ink); font-weight: 700; font-size: 18px; cursor: pointer; }
+  #restart { min-height: 44px; margin-top: 6px; border: 0; background: none; color: #0F6478; font-size: 14px; text-decoration: underline; cursor: pointer; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<canvas id="game" role="img" aria-label="진흙 묻은 사카밤바스피스 씻기기. 비누로 문지르고 샤워기로 헹군 뒤 욕조에서 놀고 수건으로 닦습니다. 방향키로 움직이고 스페이스를 누르고 있으면 씻습니다. 숫자 키로 도구를 바꿉니다."></canvas>
+<div id="hud" hidden><div id="dayName"></div><div id="bar"><i id="fill"></i></div><div id="left"></div></div>
+<div id="btns"><a href="../../index.html">오락실</a><button id="muteBtn" type="button">소리 끔</button></div>
+<div id="tools" hidden>
+  <button id="toolSoap" aria-label="비누" type="button" aria-pressed="true"><svg viewBox="0 0 40 36" aria-hidden="true" stroke="#2B2A33" stroke-width="3"><rect x="4" y="13" width="32" height="18" rx="7" fill="#FF9F80"/><g fill="#fff" stroke-width="2"><circle cx="12" cy="11" r="6"/><circle cx="22" cy="8" r="6"/><circle cx="31" cy="12" r="4"/></g></svg></button>
+  <button id="toolHand" aria-label="손" type="button" aria-pressed="false"><svg viewBox="-3 -1 40 37" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" fill="none"><g stroke="#2B2A33" stroke-width="10"><path d="M13 21 V9 M20 20 V5 M27 21 V8 M9 25 L4 19"/></g><path d="M9 20 H31 V24 Q31 34 20 34 Q9 34 9 24Z" fill="#fff" stroke="#2B2A33" stroke-width="3"/><g stroke="#fff" stroke-width="5"><path d="M13 23 V9 M20 23 V5 M27 23 V8 M11 27 L4 19"/></g></svg></button>
+  <button id="toolGel" aria-label="바디워시" type="button" aria-pressed="false"><svg viewBox="0 0 40 36" aria-hidden="true" stroke="#2B2A33" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M20 12 V4 H9 V8" fill="none"/><path d="M11 34 V17 Q11 12 20 12 Q29 12 29 17 V34Z" fill="#B58CF0"/><path d="M15 21 H25 V28 H15Z" fill="#fff" stroke-width="2"/></svg></button>
+  <button id="toolWater" aria-label="샤워기" type="button" aria-pressed="false"><svg viewBox="0 0 40 36" aria-hidden="true" stroke="#2B2A33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M38 4 H26 V10" fill="none" stroke-width="5"/><path d="M12 18 Q14 8 25 8 Q36 8 38 18Z" fill="#C5CACE"/><path d="M15 23 L12 32 M25 23 V33 M35 23 L38 32" stroke="#1C8AA3"/></svg></button>
+  <button id="toolTowel" aria-label="수건" type="button" aria-pressed="false"><svg viewBox="0 0 40 36" aria-hidden="true" stroke="#2B2A33" stroke-width="3" stroke-linejoin="round"><path d="M6 6 H34 V31 H6Z" fill="#FFF4D6"/><path d="M6 21 H34 M6 26 H34" stroke="#F27D72"/><path d="M6 6 H34 V31 H6Z" fill="none"/></svg></button>
+  <button id="toolWand" aria-label="비눗방울" type="button" aria-pressed="false" hidden><svg viewBox="0 0 40 36" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M18 19 L6 33" stroke="#2B2A33" stroke-width="8"/><circle cx="23" cy="12" r="8" stroke="#2B2A33" stroke-width="8"/><path d="M18 19 L6 33" stroke="#F27D72" stroke-width="4"/><circle cx="23" cy="12" r="8" fill="#D8F3F8" stroke="#F27D72" stroke-width="4"/><circle cx="35" cy="26" r="3.5" fill="#fff" stroke="#2B2A33" stroke-width="2"/></svg></button>
+  <button id="tubEnd" type="button" hidden><svg viewBox="0 0 40 36" aria-hidden="true" stroke="#2B2A33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 H23 V33 H5Z" fill="#C9A873"/><path d="M17 18 H36 M29 11 L36 18 L29 25" fill="none" stroke-width="4"/></svg>그만하기</button>
+</div>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle"><div>
+  <img src="../../icon.svg" alt="">
+  <h1 id="cardTitle"></h1><p id="cardText"></p>
+  <button id="go" type="button"></button>
+  <button id="restart" type="button" hidden>첫날부터 다시 하기</button>
+</div></div>
+<div id="news" class="sr" aria-live="polite"></div>
+
+<script>
+'use strict';
+
+/* ---------- 조정하기 쉬운 값 ---------- */
+const TUNE = {
+  brush: 21,          // 비누와 물줄기가 닿는 크기 (클수록 쉬움)
+  rub: 0.022,         // 문지른 거리만큼 진흙이 지워지는 정도
+  rubDry: 0.05,       // 마른 진흙을 그냥 문지를 때의 힘 (1이면 젖은 진흙과 같음)
+  rubInk: 0.3,        // 먹물을 비누로 문지를 때의 힘 (바디워시가 훨씬 잘 듣는다)
+  gelEvery: 0.28,     // 바디워시를 짜는 간격(초)
+  gelTime: 1.5,       // 짠 바디워시가 거품으로 퍼지는 시간(초)
+  gelSize: 30,        // 바디워시 거품이 퍼지는 크기
+  gelPower: 1.1,      // 바디워시가 진흙과 먹물을 녹이는 빠르기
+  dry: 0.03,          // 수건이 물기를 닦는 정도
+  tubTime: 14,        // 욕조에서 몸이 따끈해지는 시간(초)
+  petEvery: 45,       // 이만큼 쓰다듬을 때마다 하트가 하나
+  blowSlow: 26,       // 막대를 가만히 누르고 있을 때 방울이 커지는 빠르기
+  blowMax: 44,        // 가장 큰 비눗방울
+  tubPlay: 0.05,      // 욕조에서 한 번 놀 때마다 더 따끈해지는 정도
+  lather: 0.03,       // 거품이 나는 정도
+  soak: 2.4,          // 샤워기가 마른 진흙을 적시는 빠르기
+  rinse: 4,           // 샤워기가 거품을 헹구는 빠르기
+  waterOnly: 0.3,     // 비누 없이 물로만 진흙이 지워지는 빠르기
+  leftover: 0.03,     // 이만큼만 남으면 저절로 깨끗해진다 (0.03 = 3%)
+  pull: 24,           // 붙은 것을 떼려면 당겨야 하는 거리
+  keySpeed: 150       // 방향키로 움직이는 빠르기
+};
+// cover: 진흙이 덮는 정도, dry: 마른 진흙 비율, ink: 먹물 비율, stuck: 한쪽 면에 붙은 것의 수
+const DAYS = [
+  { name: '말랑말랑 갯벌', cover: 0.42, dry: 0, ink: 0, stuck: 0, tip: '비누로 문질러요', done: '깨끗해졌어요. 본인은 아직 몰라요.' },
+  { name: '햇볕 드는 진흙 언덕', cover: 0.46, dry: 0.65, ink: 0, stuck: 0, tip: '마른 진흙은 물로 먼저 적셔요', done: '낮잠 자다가 진흙이 말랐대요.' },
+  { name: '조개 많은 진흙밭', cover: 0.48, dry: 0.2, ink: 0, stuck: 3, tip: '붙은 건 손으로 잡아당겨요', done: '손님이 많이 붙어 있었어요.' },
+  { name: '문어네 앞마당', cover: 0.5, dry: 0, ink: 0.65, stuck: 1, tip: '먹물에는 바디워시를 쭉 짜요', done: '문어가 놀라서 뿜었대요. 사카는 안 놀랐어요.' },
+  { name: '온천 옆 진흙탕', cover: 0.6, dry: 0.35, ink: 0.25, stuck: 3, tip: '오늘은 전부 묻었어요', done: '이쯤이면 진흙이 옷이에요.' }
+];
+const QUIPS = {
+  soap: ['거기 간지러워.', '…', '나 원래 이 색이야.', '거품은 무슨 맛이지.', '밤바!', '지느러미는 꼬리뿐이야.', '방금 웃은 거야.'],
+  gel: ['꽃 냄새가 나.', '차가워.', '먹는 거 아니지?', '쭉.'],
+  hand: ['…좋은데.', '거기.', '더 해도 돼.', '왜 쓰다듬어?', '나 착했어?', '손 따뜻하다.'],
+  wand: ['동그랗다.', '저 안에 들어가고 싶어.', '하나, 둘… 많다.', '잡으면 없어져.', '저것도 물고기야?'],
+  towel: ['보송보송.', '앞이 안 보여.', '수건이 웃고 있어.', '이제 안 놀 거야. 아마.'],
+  tub: ['따끈하다.', '바다인데 욕조가 있어.', '오리는 표정이 좋네.', '나 녹는 중이야.', '여기서 살까.'],
+  water: ['시원한 것 같기도 하고.', '비 와?', '물속인데 물이 나와.', '사카.', '눈에 들어갔어. 괜찮아.'],
+  mud: ['안 묻었는데?', '누가 그랬지.', '진흙이 먼저 왔어.', '…묻었어?', '나는 가만히 있었어.']
+};
+const THINGS = [ // 몸에 붙어 오는 것. 처음 떼면 선반에 놓인다
+  { id: 'shell', name: '조개' }, { id: 'star', name: '불가사리' }, { id: 'weed', name: '해초' },
+  { id: 'trilobite', name: '삼엽충' }, { id: 'snail', name: '고둥' }, { id: 'boot', name: '누군가의 장화' }
+];
+
+const INK = '#2B2A33';
+const FONT = '"Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+const MUD = '#7A5238', DRY = '#B98A5E', OCTO = '#4B3F6B';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* 저장이 막힌 환경 */ } }
+};
+
+/* ---------- 저장 ---------- */
+const save = { day: 0, found: [] }; // day: 지금까지 끝낸 목욕 수
+try {
+  const s = JSON.parse(store.get('saka-wash-save'));
+  if (s) {
+    if (Number.isInteger(s.day) && s.day >= 0) save.day = s.day;
+    if (Array.isArray(s.found)) save.found = THINGS.map(t => t.id).filter(id => s.found.includes(id));
+  }
+} catch { /* 저장된 내용이 망가졌으면 처음부터 */ }
+const keep = () => store.set('saka-wash-save', JSON.stringify(save));
+
+/* ---------- 소리 ---------- */
+let audio = null, noiseBuf = null, spray = null;
+let muted = store.get('saka-muted') === '1';
+function wakeAudio() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    if (!noiseBuf) {
+      noiseBuf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (!spray) { // 샤워기 소리는 계속 틀어 두고 크기만 바꾼다
+      const src = audio.createBufferSource(), f = audio.createBiquadFilter();
+      spray = audio.createGain();
+      src.buffer = noiseBuf; src.loop = true;
+      f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.5;
+      spray.gain.value = 0;
+      src.connect(f).connect(spray).connect(audio.destination);
+      src.start();
+    }
+  } catch { audio = null; }
+}
+function tone(from, to, len, type = 'sine', vol = 0.12, delay = 0) {
+  if (muted || !audio) return;
+  const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + len + 0.01);
+}
+function hiss(freq, len, vol) {
+  if (muted || !audio || !noiseBuf) return;
+  const t = audio.currentTime, s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = noiseBuf;
+  f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.4;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + len * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(audio.destination);
+  s.start(t, Math.random() * 0.7, len + 0.02);
+}
+const sfx = {
+  rub: () => { hiss(rand(900, 1300), 0.13, 0.16); if (Math.random() < 0.3) tone(rand(500, 900), rand(900, 1400), 0.06, 'sine', 0.05); },
+  scrape: () => hiss(rand(350, 480), 0.12, 0.22),
+  squeak: () => tone(rand(900, 1100), rand(1500, 1800), 0.1, 'sine', 0.07), // 깨끗한 곳은 뽀드득
+  knock: () => tone(240, 150, 0.12, 'triangle', 0.14),
+  squirt: () => { hiss(700, 0.16, 0.2); tone(300, 150, 0.14, 'sine', 0.14); },
+  pet: () => { tone(rand(140, 160), rand(175, 195), 0.22, 'triangle', 0.12); tone(rand(860, 940), rand(1100, 1200), 0.12, 'sine', 0.04, 0.05); },
+  blow: r => tone(900 - r * 11, 1250 - r * 13, 0.16, 'sine', 0.06),
+  plip: r => tone(1100 - r * 12, 1900 - r * 20, 0.06, 'sine', 0.1),
+  wipe: () => hiss(rand(1700, 2200), 0.16, 0.1),
+  splash: () => { hiss(rand(700, 1000), 0.28, 0.24); tone(rand(300, 420), 160, 0.16, 'sine', 0.1); },
+  quack: () => { tone(620, 940, 0.07, 'square', 0.05); tone(900, 520, 0.13, 'square', 0.05, 0.08); },
+  pop: () => { tone(260, 820, 0.12, 'sine', 0.22); tone(1200, 1600, 0.08, 'triangle', 0.08, 0.08); },
+  tug: () => tone(190, 230, 0.08, 'triangle', 0.12),
+  tool: () => tone(520, 660, 0.07, 'triangle', 0.1),
+  splat: () => { hiss(320, 0.35, 0.5); tone(170, 60, 0.3, 'sine', 0.25); },
+  shine: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.12, i * 0.08)),
+  done: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.26, 'triangle', 0.13, i * 0.12))
+};
+
+/* ---------- 배경음악 (오리지널 곡) ----------
+   한 마디는 8칸. 음 이름은 새 음, '-'는 쉼표. 8마디를 반복한다. */
+const SONG = {
+  volume: 0.55, // 음악 전체 크기
+  speed: 230,   // 1분에 지나가는 칸 수 (클수록 빠름)
+  melody: [
+    'G4 - B4 D5 - - B4 -', 'E5 - D5 - - A4 - -', 'C5 - E5 - G5 - E5 -', 'D5 - - B4 - - - -',
+    'E5 - - G5 - E5 D5 -', 'B4 - D5 - - - G4 -', 'A4 - C5 B4 - A4 - F#4', 'G4 - - - - - - -'
+  ].join(' ').split(' '),
+  chords: ['G', 'D', 'C', 'G', 'Em', 'G', 'D', 'G']
+};
+const CHORDS = { G: [43, 59, 62], D: [38, 57, 66], C: [48, 60, 64], Em: [40, 59, 64] };
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midi = n => SEMI[n[0]] + (n[1] === '#' ? 1 : 0) + (Number(n.slice(-1)) + 1) * 12;
+const music = { gain: null, level: 0, step: 0, next: 0 };
+function note(type, m, t, len, vol) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.value = 440 * 2 ** ((m - 69) / 12);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(music.gain);
+  o.start(t); o.stop(t + len + 0.02);
+}
+function updateMusic() {
+  if (!audio || audio.state !== 'running') return;
+  if (!music.gain) { music.gain = audio.createGain(); music.gain.gain.value = 0; music.gain.connect(audio.destination); }
+  const now = audio.currentTime, want = muted || document.hidden ? 0 : SONG.volume;
+  if (want !== music.level) {
+    music.level = want;
+    music.gain.gain.cancelScheduledValues(now);
+    music.gain.gain.setTargetAtTime(want, now, want ? 0.25 : 0.02);
+  }
+  spray.gain.setTargetAtTime(!muted && !document.hidden && washing && mode === 'bath' && tool === 'water' ? 0.13 : 0, now, 0.05);
+  if (!want) return;
+  if (music.next < now) music.next = now + 0.08;
+  while (music.next < now + 0.25) {
+    const len = 60 / SONG.speed, s = music.step % 8, [root, a, b] = CHORDS[SONG.chords[Math.floor(music.step / 8)]];
+    if (s === 0 || s === 4) note('triangle', root + (s ? 7 : 0), music.next, len * 3, 0.15);
+    if (s === 2 || s === 6) { note('sine', a, music.next, len * 1.2, 0.06); note('sine', b, music.next, len * 1.2, 0.06); }
+    const n = SONG.melody[music.step];
+    if (n !== '-') { note('triangle', midi(n), music.next, len * 2.4, 0.11); note('sine', midi(n) + 12, music.next, len * 1.2, 0.03); }
+    music.next += len;
+    music.step = (music.step + 1) % SONG.melody.length;
+  }
+}
+function showMute() { $('muteBtn').textContent = muted ? '소리 켬' : '소리 끔'; }
+function toggleMute() { muted = !muted; store.set('saka-muted', muted ? '1' : '0'); wakeAudio(); showMute(); updateMusic(); }
+
+/* ---------- 화면 크기 ---------- */
+const canvas = $('game'), ctx = canvas.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------- 사카 그림 (확정된 모습) ---------- */
+const P = {
+  tail: new Path2D('M-104 0 C-122 -8 -134 -30 -154 -32 C-147 -12 -147 12 -154 32 C-134 30 -122 8 -104 0Z'),
+  body: new Path2D('M-115 0 C-80 -40 -30 -58 15 -52 C60 -46 80 -20 80 4 C80 36 45 54 5 54 C-40 54 -85 30 -115 0Z'),
+  belly: new Path2D('M-113 1 C-60 18 0 26 79 12 C76 38 45 54 5 54 C-40 54 -85 30 -113 1Z'),
+  scales: new Path2D('M-44 -22 l-10 7 M-50 -4 l-10 7 M-70 -12 l-8 6'),
+  front: new Path2D('M-70 0 A70 58 0 1 1 70 0 A70 58 0 1 1 -70 0Z'),
+  frontBelly: new Path2D('M-69 10 Q0 32 69 10 C62 42 34 58 0 58 C-34 58 -62 42 -69 10Z')
+};
+function shape(path, fill, lw = 4, stroke = INK) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(path); }
+}
+function dot(x, y, rx, ry, fill, lw = 0) {
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill; ctx.fill();
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); }
+}
+function line(d, color, lw) { ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke(new Path2D(d)); }
+function mouth(x, y, w, h) {
+  ctx.beginPath();
+  ctx.moveTo(x - w, y); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h); ctx.closePath();
+  ctx.fillStyle = ctx.strokeStyle = '#111116';
+  ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+}
+function eyes(list, y, r, pupil, blink, shift = 0) {
+  for (const x of list) {
+    if (blink) { dot(x, y, r, r, '#C5CACE'); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.stroke(); }
+    else { dot(x, y, r, r, '#fff', 3); dot(x + shift, y, pupil, pupil, INK); }
+  }
+}
+// 몸을 먼저, 진흙을 그 위에, 얼굴을 맨 위에 그린다 (진흙투성이여도 두 눈이 보이게)
+const VIEWS = {
+  side: {
+    path: P.body, box: [-115, -58, 80, 56], midX: -37, w: 236, h: 116, skip: [[16, -12, 13], [62, -12, 13], [40, 20, 10]],
+    body() { shape(P.tail, '#A7ADB3'); shape(P.body, '#C5CACE', 0); shape(P.belly, '#F1F2EF', 0); shape(P.body, null); shape(P.scales, null, 3); },
+    face(blink) { eyes([16, 62], -12, 12, 5, blink, 2); dot(35, 0, 2.4, 3, INK); dot(45, 0, 2.4, 3, INK); mouth(40, 12, 12, 19); }
+  },
+  front: {
+    path: P.front, box: [-70, -58, 70, 58], midX: 0, w: 144, h: 120, skip: [[-40, -10, 16], [40, -10, 16], [0, 24, 13]],
+    body() { shape(P.front, '#C5CACE', 0); shape(P.frontBelly, '#F1F2EF', 0); shape(P.front, null); },
+    face(blink) { eyes([-40, 40], -10, 15, 6, blink); dot(-8, 0, 3, 4, INK); dot(8, 0, 3, 4, INK); mouth(0, 14, 18, 27); }
+  }
+};
+
+/* ---------- 진흙 만들기 ----------
+   몸을 작은 칸으로 나누고, 칸마다 진흙(mud), 마름(dry), 거품(foam)을 0~1로 적어 둔다 */
+const CELL = 5;
+const probe = document.createElement('canvas').getContext('2d');
+function makeSide(name, day) {
+  const v = VIEWS[name], cells = [];
+  const [x0, y0, x1, y1] = v.box;
+  for (let y = y0 + 2; y < y1; y += CELL) for (let x = x0 + 2; x < x1; x += CELL) {
+    if (!probe.isPointInPath(v.path, x, y) || v.skip.some(([a, b, r]) => Math.hypot(x - a, y - b) < r)) continue;
+    cells.push({ x: x + rand(-1, 1), y: y + rand(-1, 1), mud: 0, dry: 0, ink: false, foam: 0, wet: 0, j: rand(0.8, 1.3) });
+  }
+  const goal = cells.length * day.cover;
+  let count = 0;
+  for (let n = 0; count < goal && n < 200; n++) {
+    const c = pick(cells), r = rand(11, 25), roll = Math.random();
+    const ink = roll < day.ink, dry = !ink && roll < day.ink + day.dry, wob = rand(0, 6);
+    for (const q of cells) {
+      const a = Math.atan2(q.y - c.y, q.x - c.x);
+      if (Math.hypot(q.x - c.x, q.y - c.y) > r * (1 + 0.22 * Math.sin(a * 3 + wob) + 0.1 * Math.sin(a * 5 - wob))) continue;
+      if (!q.mud) count++;
+      q.mud = 1; q.ink = ink; q.dry = dry ? 1 : 0;
+    }
+  }
+  const things = [];
+  for (let n = 0; things.length < day.stuck && n < 300; n++) {
+    const c = pick(cells);
+    if (v.skip.some(([a, b, r]) => Math.hypot(c.x - a, c.y - b) < r + 13) || things.some(t => Math.hypot(c.x - t.x, c.y - t.y) < 30)) continue;
+    const fresh = THINGS.filter(t => !save.found.includes(t.id) && !things.some(o => o.id === t.id));
+    things.push({ id: (fresh.length && Math.random() < 0.7 ? pick(fresh) : pick(THINGS)).id, x: c.x, y: c.y, dx: 0, dy: 0, tilt: rand(-0.5, 0.5), taps: 0, shake: 0 });
+  }
+  return { name, v, cells, things, drops: [], start: count };
+}
+
+/* ---------- 놀이 상태 ---------- */
+const TOOLS = [['toolSoap', 'soap'], ['toolHand', 'hand'], ['toolGel', 'gel'], ['toolWater', 'water'], ['toolTowel', 'towel'], ['toolWand', 'wand']];
+const showTools = tub => { // 욕조에서는 손, 비눗방울, 그만하기만 보인다
+  for (const [id, name] of TOOLS) $(id).hidden = tub ? !['hand', 'wand'].includes(name) : name === 'wand';
+  $('tubEnd').hidden = !tub;
+  $('tubEnd').classList.remove('hint');
+  $('tools').hidden = false;
+};
+const hint = want => { for (const [id, name] of TOOLS) $(id).classList.toggle('hint', name === want && tool !== name); };
+let mode = 'title';  // title(시작 전), out(놀러 나감), bath(목욕), turn(돌아서기), tub(욕조), dry(수건), soak(욕조로 가는 사이), done(끝)
+let modeT = 0, time = 0;
+let day = DAYS[0], sides = [], sideNo = 0;
+let tool = 'soap', washing = false, grab = null;
+const ptr = { x: -200, y: -200, on: false, keys: false };
+let bathT = 0, rubbed = 0, blinkT = 0, wobble = 0, quipT = 4, bubble = null, tip = 0, tipText = '', splashed = false;
+let handHint = 0, warned = false, statusT = 0;
+const duck = { x: 0, y: 0, dx: 0, dy: 0, hop: 0, head: false, drag: false, swim: 0 }; // dx, dy: 끌고 있을 때 자리
+let floats = [], grow = null, blown = 0, petted = 0, love = 0, glow = 0;
+let gels = [], gelT = 0, warm = 0;
+const bits = [], bubbles = [], sparks = [];
+const cur = () => sides[sideNo];
+
+function startDay() {
+  const n = save.day, round = Math.floor(n / DAYS.length);
+  day = { ...DAYS[n % DAYS.length] };
+  day.cover = Math.min(0.78, day.cover + round * 0.05); // 한 바퀴 돌 때마다 조금 더 더러워진다
+  if (round) day.stuck = Math.min(4, day.stuck + 1);
+  sides = [makeSide('side', day), makeSide('front', day)];
+  sideNo = 0; bathT = 0; bubble = null; splashed = false; warned = false; tip = 0;
+  gels = []; floats = []; grow = null; love = 0; warm = 0; duck.head = duck.drag = false;
+  bits.length = bubbles.length = sparks.length = 0;
+  $('card').hidden = true; $('hud').hidden = true; $('tools').hidden = true;
+  $('dayName').textContent = `${n + 1}번째 목욕`;
+  setMode('out');
+  $('news').textContent = `사카가 ${day.name}에 놀러 갔어요.`;
+}
+function setMode(m) { mode = m; modeT = 0; stopWash(); }
+function startBath() {
+  setMode('bath');
+  setTool(day.dry > 0.5 ? 'water' : 'soap', true);
+  $('hud').hidden = false; showTools(false);
+  tipText = day.tip; tip = 5; quipT = 3;
+  say(pick(QUIPS.mud));
+  status();
+}
+function finishDay() {
+  save.day++; keep();
+  store.set('saka-wash-best', String(Math.max(save.day, Number(store.get('saka-wash-best')) || 0)));
+  setMode('done');
+  $('tools').hidden = true; $('hud').hidden = true;
+  sfx.done();
+}
+function showDone() {
+  const sec = Math.round(bathT), t = sec >= 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초` : `${sec}초`;
+  openCard('반짝반짝!', `${day.done}\n${save.day}번째 목욕 · ${t} 걸렸어요\n${love ? `쓰다듬어서 하트 ${love}개\n` : ''}선반에 모은 것 ${save.found.length}/${THINGS.length}`, '또 놀러 가기');
+}
+function openCard(title, text, go) {
+  $('cardTitle').textContent = title; $('cardText').textContent = text; $('go').textContent = go;
+  $('restart').hidden = !(mode === 'title' && save.day > 0);
+  $('card').hidden = false;
+  $('go').focus({ preventScroll: true });
+}
+function say(text) { bubble = { text, life: 2.6 }; }
+function setTool(t, quiet) {
+  if (tool !== t && !quiet) sfx.tool();
+  tool = t;
+  for (const [id, name] of TOOLS) $(id).setAttribute('aria-pressed', t === name);
+}
+
+/* ---------- 씻기 ---------- */
+function place() { // 사카를 그릴 자리와 크기
+  const v = cur().v, top = H < 480 ? 74 : 150, bottom = H < 480 ? 84 : 150;
+  const s = Math.min(W * 0.92 / v.w, (H - top - bottom) / v.h, 4.2);
+  const y = top + (H - top - bottom) / 2 + (calm ? 0 : Math.sin(time * 1.5) * 3);
+  return { s, x: W / 2 - v.midX * s, y };
+}
+const local = (px, py) => { const p = place(); return { x: (px - p.x) / p.s, y: (py - p.y) / p.s }; };
+
+function press(px, py, key = false) {
+  if (mode === 'out' && modeT > 0.4) { startBath(); return; }
+  if (!(mode === 'tub' && tool === 'wand') && nearDuck(px, py)) { quack(); if (mode === 'tub' && !key) { duck.drag = true; duck.head = false; duck.dx = px; duck.dy = py; } else if (mode === 'tub') duck.head = !duck.head; return; }
+  if (mode === 'tub') {
+    washing = true;
+    if (tool === 'wand') grow = { x: px, y: py, r: 5 };
+    else if (!popAt(px, py)) splash(px, py);
+    return;
+  }
+  if (mode === 'dry') { washing = true; return; }
+  if (mode !== 'bath') return;
+  const l = local(px, py);
+  let near = null, far = 17;
+  for (const t of cur().things) { const d = Math.hypot(t.x - l.x, t.y - l.y); if (d < far) { near = t; far = d; } }
+  if (near && tool !== 'hand') { // 붙은 것은 손으로만 뗀다. 다른 도구는 그대로 씻기만 한다
+    near.shake = 0.3; sfx.tug();
+    tipText = '붙은 건 손으로 떼요'; tip = 2.5; handHint = 2.5;
+  } else if (near) {
+    near.shake = 0.3;
+    near.taps++;
+    if (key || near.taps >= 3) { popThing(near, 0, -1); return; } // 세 번 눌러도 떨어진다
+    sfx.tug();
+    grab = { t: near, x: l.x, y: l.y };
+    return;
+  }
+  washing = true;
+}
+function moveTo(px, py) {
+  if (mode === 'tub' && washing) {
+    if (tool === 'wand') blow(px, py);
+    else {
+      popAt(px, py);
+      const t = tubSpot();
+      if (py < t.water && Math.hypot((px - t.x) / 70, (py - t.face) / 58) < t.s) pet(Math.hypot(px - ptr.x, py - ptr.y) / t.s, px, py);
+    }
+  }
+  if (duck.drag) { duck.dx = px; duck.dy = py; }
+  if (mode === 'bath' || mode === 'dry') {
+    const a = local(ptr.x, ptr.y), b = local(px, py);
+    if (grab) {
+      const t = grab.t;
+      t.dx = b.x - grab.x; t.dy = b.y - grab.y;
+      const d = Math.hypot(t.dx, t.dy);
+      if (d > TUNE.pull) popThing(t, t.dx / d, t.dy / d);
+    } else if (washing && tool === 'soap') rub(a, b);
+    else if (washing && tool === 'towel') wipe(a, b);
+    else if (washing && tool === 'hand' && cur().cells.some(c => Math.hypot(c.x - b.x, c.y - b.y) < 9)) pet(Math.hypot(b.x - a.x, b.y - a.y), px, py);
+  }
+  ptr.x = px; ptr.y = py;
+}
+function stopWash() {
+  if (grow) { if (grow.r > 9) letGo(grow); grow = null; }
+  if (grab) { grab.t.dx = grab.t.dy = 0; grab = null; }
+  washing = false;
+  if (duck.drag) { // 머리 근처에 놓으면 머리 위에 앉는다
+    duck.drag = false;
+    const t = tubSpot();
+    if (mode === 'tub' && Math.hypot(duck.dx - t.x, duck.dy - (t.face - 58 * t.s)) < 65 * t.s) { duck.head = true; sfx.pop(); say(pick(['무거워.', '모자야?', '높은 데가 좋대.'])); warm += TUNE.tubPlay * 2; }
+    else { duck.swim = clamp((duck.dx - t.x) / (62 * t.s), -1, 1); if (mode === 'tub') splash(duckSpot().x, t.water); } // 어디에 놓아도 물 위로 퐁당
+  }
+}
+/* ---------- 바디워시, 수건, 욕조, 오리 ---------- */
+function squirt() {
+  const l = local(ptr.x, ptr.y);
+  if (!cur().cells.some(c => Math.hypot(c.x - l.x, c.y - l.y) < 8)) return;
+  gels.push({ x: l.x + rand(-4, 4), y: l.y + rand(-4, 4), t: 0 });
+  sfx.squirt();
+}
+function spreadGels(dt) { // 짜 놓은 바디워시가 천천히 거품으로 퍼지며 때를 녹인다
+  for (const g of gels) {
+    g.t += dt;
+    const r = TUNE.gelSize * Math.min(1, g.t / TUNE.gelTime * 1.4);
+    for (const c of cur().cells) {
+      if (Math.hypot(c.x - g.x, c.y - g.y) > r) continue;
+      if (c.mud > 0) c.mud = Math.max(0, c.mud - TUNE.gelPower * dt * (c.dry > 0.5 ? TUNE.rubDry : 1));
+      if (c.dry <= 0.5 || !c.mud) c.foam = Math.min(1, c.foam + 1.3 * dt);
+    }
+  }
+  gels = gels.filter(g => g.t < TUNE.gelTime);
+}
+function wipe(a, b) {
+  const dist = Math.min(60, Math.hypot(b.x - a.x, b.y - a.y));
+  if (dist < 0.3) return;
+  if (mode === 'bath') { if (tip <= 0) { tipText = '수건은 욕조에서 나온 다음에 써요'; tip = 2; } return; }
+  const n = Math.ceil(dist / 8);
+  let hit = 0;
+  for (let i = 1; i <= n; i++) {
+    const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n;
+    for (const c of cur().cells) if (Math.hypot(c.x - x, c.y - y) < TUNE.brush * 1.2) { hit++; c.wet = Math.max(0, c.wet - TUNE.dry * dist / n); }
+  }
+  if (!hit) return;
+  wobble = Math.max(wobble, 0.35);
+  if (cur().v.skip.slice(0, 2).some(([x, y]) => Math.hypot(x - b.x, y - b.y) < 24)) blinkT = 0.12;
+  if ((rubbed += dist) > 28) { rubbed = 0; sfx.wipe(); }
+}
+/* ---------- 쓰다듬기, 비눗방울 ---------- */
+function pet(dist, x, y) {
+  petted += Math.min(dist, 40);
+  glow = Math.min(1, glow + dist * 0.004);
+  if (glow > 0.45) blinkT = 0.25; // 기분이 좋으면 눈만 감는다
+  if (petted < TUNE.petEvery) return;
+  petted = 0; love++;
+  if (mode === 'tub') warm += TUNE.tubPlay * 0.4;
+  sparks.push({ heart: true, x: x + rand(-14, 14), y: y - 24, r: rand(13, 20), life: 1.3, max: 1.3 });
+  sfx.pet();
+  if (love % 7 === 3) say(pick(QUIPS.hand));
+}
+function letGo(b) {
+  if (floats.length >= 45) floats.shift();
+  floats.push({ x: b.x, y: b.y, r: b.r, w: rand(0, 6), up: rand(16, 30) + 260 / b.r, life: rand(7, 13) });
+  sfx.blow(b.r);
+  warm += TUNE.tubPlay * 0.3;
+  if (++blown % 9 === 4) say(pick(QUIPS.wand));
+}
+function blow(px, py) { // 휘두르면 작은 방울이 줄줄이, 가만히 있으면 큰 방울 하나
+  if (!grow) grow = { x: px, y: py, r: 5 };
+  const d = Math.hypot(px - grow.x, py - grow.y);
+  if (d < 30) return;
+  letGo({ x: grow.x, y: grow.y, r: Math.max(grow.r, rand(8, 20)) });
+  grow = { x: px, y: py, r: 5 };
+}
+function popFloat(b) {
+  b.life = 0;
+  for (let i = 0; i < 5; i++) if (bits.length < 80) bits.push({ color: '#D8F3F8', x: b.x + rand(-b.r, b.r), y: b.y + rand(-b.r, b.r), vx: rand(-70, 70), vy: rand(-120, 10), r: rand(2, 4), life: 1 });
+  sfx.plip(b.r);
+}
+function popAt(x, y) {
+  const b = floats.find(f => f.life > 0 && Math.hypot(f.x - x, f.y - y) < f.r + 8);
+  if (b) { popFloat(b); warm += TUNE.tubPlay * 0.4; }
+  return !!b;
+}
+function moveFloats(dt) {
+  const t = mode === 'tub' ? tubSpot() : null;
+  floats = floats.filter(b => b.life > 0); // 방금 손으로 터뜨린 것은 먼저 뺀다
+  for (const b of floats) {
+    b.life -= dt;
+    b.y -= b.up * dt; b.x += Math.sin(time * 1.6 + b.w) * 16 * dt;
+    if (b.life <= 0) popFloat(b);
+    else if (t && b.y < t.water && Math.hypot((b.x - t.x) / (70 * t.s + b.r * 0.6), (b.y - t.face) / (58 * t.s + b.r * 0.6)) < 1) { // 얼굴에 닿으면 퐁
+      if ((b.touch = (b.touch || 0) + dt) > 0.35) { popFloat(b); blinkT = 0.18; if (Math.random() < 0.25) say(pick(['퐁.', '앞에서 터졌어.', '간지러워.'])); }
+    }
+    if (b.y < -b.r) b.life = 0;
+  }
+  floats = floats.filter(b => b.life > 0);
+}
+function startTub() {
+  setMode('tub');
+  setTool('hand', true);
+  hint('');
+  showTools(true);
+  duck.swim = 0.7; quipT = 2.5;
+  tipText = '비눗방울도 불고 쓰다듬어도 줘요'; tip = 5;
+  say('들어간다.');
+  sfx.splash();
+  $('news').textContent = '욕조에 들어갔어요. 쓰다듬고 비눗방울을 불어요. 다 놀면 그만하기를 눌러요.';
+}
+function startDry() {
+  setMode('dry');
+  for (const c of cur().cells) c.wet = 1;
+  const drops = cur().drops = [];
+  for (let n = 0; drops.length < 8 && n < 400; n++) { // 얼굴을 피해 서로 멀찍이
+    const c = pick(cur().cells);
+    if (Math.hypot(c.x / 70, c.y / 58) > 0.84 || Math.hypot(c.x, c.y) < 16 || cur().v.skip.some(([x, y, r]) => Math.hypot(c.x - x, c.y - y) < r + 9) || drops.some(o => Math.hypot(o.x - c.x, o.y - c.y) < 25)) continue;
+    c.size = rand(0.75, 1.05); drops.push(c);
+  }
+  setTool('towel', true);
+  showTools(false);
+  tipText = '수건으로 물기를 닦아요'; tip = 4; quipT = 3;
+  say('추워.');
+  $('news').textContent = '욕조에서 나왔어요. 수건으로 닦아요.';
+  status();
+}
+function tubSpot() { // 욕조와 물, 얼굴 자리
+  const top = H < 480 ? 58 : 170, low = H < 480 ? 80 : 108, s = Math.min(W * 0.94 / 270, (H - top - low) / 215, 3);
+  const base = H - low - Math.max(0, (H - top - low - 215 * s) * 0.4), water = base - 104 * s;
+  return { s, x: W / 2, base, water, face: water - 26 * s + (calm ? 0 : Math.sin(time * 1.4) * 2 * s) };
+}
+function duckSpot() {
+  if (duck.drag) return { x: duck.dx, y: duck.dy, s: tubSpot().s };
+  if (mode === 'tub') {
+    const t = tubSpot();
+    if (duck.head) return { x: t.x, y: t.face - 72 * t.s, s: t.s * 0.9 };
+    return { x: t.x + duck.swim * 92 * t.s, y: t.water - 8 * t.s + (calm ? 0 : Math.sin(time * 2.2) * 2 * t.s), s: t.s };
+  }
+  if (duck.head && cur().name === 'front') { const p = place(); return { x: p.x, y: p.y - 70 * p.s, s: p.s * 0.75 }; }
+  const s = H < 480 ? 1.1 : 1.6;
+  return { x: Math.max(38, W / 2 - 330), y: H - 62 - 12 * s - (H < 480 ? 0 : 42), s };
+}
+function nearDuck(px, py) {
+  if (!['bath', 'tub', 'dry'].includes(mode)) return false;
+  const d = duckSpot();
+  return Math.hypot(d.x - px, d.y - py) < Math.max(22, 20 * d.s);
+}
+function quack() {
+  duck.hop = 1; sfx.quack();
+  if (mode === 'tub') warm += TUNE.tubPlay;
+  if (Math.random() < 0.35) say(pick(['오리가 말했어.', '꽥?', '나보다 말이 많네.']));
+}
+function splash(px, py) {
+  const t = tubSpot();
+  if (Math.hypot(px - t.x, py - t.face) < 50 * t.s && py < t.water) { wobble = 1; blinkT = 0.15; sfx.tug(); if (Math.random() < 0.4) say(pick(['왜.', '밤바.', '…'])); }
+  else if (Math.abs(px - t.x) > 122 * t.s || py < t.water - 20 * t.s || py > t.base) return; // 욕조 밖에서는 아무 일도 없다
+  else if (py > t.water + 24 * t.s) { sfx.knock(); return; } // 욕조 겉은 통통 소리만
+  else {
+    for (let i = 0; i < 9; i++) if (bits.length < 80) bits.push({ color: '#9BE1F2', x: px, y: Math.min(py, t.water), vx: rand(-150, 150), vy: rand(-380, -130), r: rand(3, 7), life: 2 });
+    for (let i = 0; i < 2; i++) if (bubbles.length < 40) bubbles.push({ x: px + rand(-20, 20), y: t.water - 10, r: rand(6, 14), life: rand(1.4, 2.6), w: rand(0, 6) });
+    sfx.splash();
+  }
+  warm += TUNE.tubPlay;
+}
+function popThing(t, dx, dy) {
+  const s = cur(), p = place();
+  s.things.splice(s.things.indexOf(t), 1);
+  grab = null;
+  const x = p.x + (t.x + t.dx) * p.s, y = p.y + (t.y + t.dy) * p.s;
+  bits.push({ thing: t.id, x, y, vx: dx * 160 + rand(-40, 40), vy: dy * 120 - 260, r: p.s, a: 0, life: 3 });
+  for (let i = 0; i < 8; i++) spark(x, y);
+  sfx.pop();
+  wobble = 1;
+  const name = THINGS.find(o => o.id === t.id).name;
+  if (!save.found.includes(t.id)) { save.found.push(t.id); keep(); tipText = `${name} 발견! 선반에 올려 뒀어요`; tip = 3; }
+  else say(pick(['뽕.', '아.', '친구였는데.', '붙어 있었어?']));
+  status();
+}
+function rub(a, b) {
+  const dist = Math.min(60, Math.hypot(b.x - a.x, b.y - a.y));
+  if (dist < 0.3) return;
+  // 빠르게 움직여도 건너뛰지 않게 지나간 길을 잘게 나눈다
+  const n = Math.ceil(dist / 8);
+  let hard = 0, mud = 0, touch = 0;
+  for (let i = 1; i <= n; i++) {
+    const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n;
+    for (const c of cur().cells) {
+      const d = Math.hypot(c.x - x, c.y - y);
+      if (d > TUNE.brush) continue;
+      const k = (1.15 - d / TUNE.brush * 0.7) * dist / n;
+      touch++;
+      if (c.mud > 0) {
+        const power = c.dry > 0.5 ? TUNE.rubDry : c.ink ? TUNE.rubInk : 1;
+        c.mud = Math.max(0, c.mud - k * TUNE.rub * power);
+        if (c.dry > 0.5) { hard++; continue; }
+        mud++;
+      }
+      c.foam = Math.min(1, c.foam + k * TUNE.lather * (c.mud > 0 ? 1 : 0.6));
+    }
+  }
+  if (!touch) return;
+  rubbed += dist;
+  wobble = Math.max(wobble, 0.35);
+  const p = place(), sx = p.x + b.x * p.s, sy = p.y + b.y * p.s;
+  if (hard > touch * 0.35 && !warned) { warned = true; tipText = '딱딱해요! 샤워기로 먼저 적셔요'; tip = 4; }
+  if (rubbed > 26) {
+    rubbed = 0;
+    if (hard > touch * 0.35) sfx.scrape(); else if (mud) sfx.rub(); else sfx.squeak();
+    if (mud) drip(sx, sy, MUD);
+    if (bubbles.length < 40) bubbles.push({ x: sx + rand(-20, 20), y: sy - 10, r: rand(4, 11), life: rand(1.2, 2.4), w: rand(0, 6) });
+  }
+}
+function shower(dt) {
+  const l = local(ptr.x, ptr.y);
+  let touch = 0, foam = 0, mud = 0;
+  for (const c of cur().cells) {
+    const d = Math.hypot(c.x - l.x, c.y - l.y);
+    if (d > TUNE.brush * 1.15) continue;
+    touch++;
+    if (c.foam > 0) { foam++; c.foam = Math.max(0, c.foam - TUNE.rinse * dt); }
+    if (c.dry > 0) c.dry = Math.max(0, c.dry - TUNE.soak * dt);
+    else if (c.mud > 0) { mud++; c.mud = Math.max(0, c.mud - TUNE.waterOnly * dt); }
+  }
+  if (!touch) return;
+  if (cur().v.skip.slice(0, 2).some(([x, y]) => Math.hypot(x - l.x, y - l.y) < 24)) blinkT = 0.12;
+  if (Math.random() < dt * 22) drip(ptr.x + rand(-26, 26), ptr.y + rand(0, 20), foam > mud ? '#fff' : mud ? MUD : '#9BE1F2');
+}
+function drip(x, y, color) { if (bits.length < 80) bits.push({ color, x, y, vx: rand(-50, 50), vy: rand(-90, 10), r: rand(3, 6), life: 2 }); }
+function spark(x, y) { sparks.push({ x: x + rand(-20, 20), y: y + rand(-20, 20), r: rand(8, 17), life: rand(0.5, 1), max: 1 }); }
+
+function status() { // 얼마나 남았는지 세고, 다 되었으면 넘어간다
+  if (mode === 'dry') {
+    const cells = cur().cells;
+    let wet = 0;
+    for (const c of cells) wet += c.wet;
+    if (wet < cells.length * TUNE.leftover * 1.5) { for (const c of cells) c.wet = 0; hint(''); shineAll(); finishDay(); return; }
+    $('bar').className = 'rinse';
+    $('fill').style.width = wet / cells.length * 100 + '%';
+    $('left').textContent = `물기 ${Math.ceil(wet / cells.length * 100)}%`;
+    hint('towel');
+  }
+  if (mode === 'tub') {
+    $('bar').className = 'warm';
+    $('fill').style.width = Math.min(1, warm) * 100 + '%';
+    $('left').textContent = warm > 0.99 ? '노곤노곤' : `따끈따끈 ${Math.floor(warm * 100)}%`;
+  }
+  if (mode !== 'bath') return;
+  const s = cur();
+  let mud = 0, foam = 0, hard = 0, soft = 0, inky = 0;
+  for (const c of s.cells) { mud += c.mud; foam += c.foam; if (c.mud > 0) { if (c.dry > 0.5) hard += c.mud; else soft += c.mud; if (c.ink) inky += c.mud; } }
+  if (mud > 0 && mud < s.start * TUNE.leftover) { for (const c of s.cells) c.mud = 0; mud = hard = soft = 0; }
+  if (!mud && foam > 0 && foam < s.cells.length * TUNE.leftover) { for (const c of s.cells) c.foam = 0; foam = 0; }
+  const rinse = mud === 0, part = rinse ? foam / s.cells.length : mud / s.start;
+  $('bar').className = rinse ? 'rinse' : '';
+  $('fill').style.width = part * 100 + '%';
+  $('left').textContent = !rinse ? `진흙 ${Math.ceil(part * 100)}%` : foam ? '거품을 헹궈요' : s.things.length ? '손으로 떼요' : '깨끗!';
+  // 지금 필요한 도구가 다르면 그 단추가 통통 튄다
+  const busy = gels.length > 0; // 바디워시가 아직 퍼지는 중이면 기다린다
+  let want = tool;
+  if (handHint > 0 && s.things.length) want = 'hand';
+  else if (rinse) { if (foam && !busy) want = 'water'; else if (!foam && s.things.length) want = 'hand'; }
+  else if (soft > 0.5) { if (tool === 'towel' || tool === 'hand' || (tool === 'water' && hard <= soft)) want = inky > soft / 2 ? 'gel' : 'soap'; else if (tool === 'soap' && inky > soft * 0.7) want = 'gel'; }
+  else want = 'water';
+  hint(want);
+  if (rinse && !foam && !busy && !s.things.length) sideDone();
+}
+function shineAll() {
+  const p = place(), v = cur().v;
+  for (let i = 0; i < 16; i++) spark(p.x + (v.midX + rand(-0.5, 0.5) * v.w) * p.s, p.y + rand(-0.5, 0.5) * v.h * p.s);
+  sfx.shine();
+  wobble = 1; tip = 0;
+  hint('');
+}
+function sideDone() {
+  shineAll();
+  if (sideNo === 0) { setMode('turn'); say('이쪽도 있어.'); $('news').textContent = '옆모습이 깨끗해졌어요. 이제 얼굴을 씻겨요.'; }
+  else setMode('soak');
+}
+
+/* ---------- 매 순간 ---------- */
+const held = new Set();
+function update(dt) {
+  time += dt; modeT += dt;
+  wobble = Math.max(0, wobble - dt * 2);
+  blinkT = Math.max(0, blinkT - dt);
+  tip = Math.max(0, tip - dt);
+  handHint = Math.max(0, handHint - dt);
+  if (bubble && (bubble.life -= dt) <= 0) bubble = null;
+  if (mode === 'out') {
+    if (!splashed && modeT > 1.5) {
+      splashed = true; sfx.splat();
+      for (let i = 0; i < 26; i++) bits.push({ color: i % 4 ? MUD : INK, x: W / 2 + rand(-60, 60), y: H * 0.68, vx: rand(-260, 260), vy: rand(-520, -160), r: rand(4, 11), life: 2.5 });
+    }
+    if (modeT > 4.2) startBath();
+  }
+  if (mode === 'bath' || mode === 'tub' || mode === 'dry') {
+    const kx = held.has('ArrowRight') - held.has('ArrowLeft'), ky = held.has('ArrowDown') - held.has('ArrowUp');
+    if (kx || ky) {
+      if (!ptr.on || !ptr.keys) { if (!ptr.on) { ptr.x = W / 2; ptr.y = H / 2; } ptr.on = ptr.keys = true; }
+      const v = TUNE.keySpeed * place().s * dt;
+      moveTo(clamp(ptr.x + kx * v, 0, W), clamp(ptr.y + ky * v, 0, H));
+    }
+  }
+  if (mode === 'bath') {
+    bathT += dt;
+    if (washing && tool === 'water') shower(dt);
+    if (washing && tool === 'gel' && (gelT -= dt) <= 0) { gelT = TUNE.gelEvery; squirt(); }
+    if (!washing) gelT = 0;
+    spreadGels(dt);
+    for (const t of cur().things) t.shake = Math.max(0, t.shake - dt);
+    if ((quipT -= dt) < 0) { quipT = rand(6, 10); say(pick(washing ? QUIPS[tool] : QUIPS.mud)); }
+    if ((statusT -= dt) < 0) { statusT = 0.1; status(); }
+  }
+  if (mode === 'soak' && modeT > 1) startTub();
+  if (mode === 'tub') {
+    bathT += dt;
+    warm += dt / TUNE.tubTime;
+    if (!calm && !duck.drag) duck.swim = clamp(duck.swim + Math.sin(time * 0.5) * dt * 0.12, -1, 1);
+    if (Math.abs(duck.swim) < 0.72 && !duck.drag) duck.swim += (duck.swim < 0 ? -1 : 1) * dt * 0.5; // 얼굴을 가리지 않게 비켜난다
+    if ((quipT -= dt) < 0) { quipT = rand(4, 6); say(pick(QUIPS.tub)); }
+    if ((statusT -= dt) < 0) { statusT = 0.1; status(); }
+    if (grow && washing) grow.r += TUNE.blowSlow * dt;
+    if (grow && grow.r > TUNE.blowMax) { letGo(grow); grow = { x: ptr.x, y: ptr.y, r: 5 }; }
+    $('tubEnd').classList.toggle('hint', warm >= 1); // 충분히 따끈해지면 통통 튀어서 알려 준다
+  }
+  if (mode === 'dry') {
+    bathT += dt;
+    if ((quipT -= dt) < 0) { quipT = rand(5, 8); say(pick(QUIPS.towel)); }
+    if ((statusT -= dt) < 0) { statusT = 0.1; status(); }
+  }
+  moveFloats(dt);
+  glow = Math.max(0, glow - dt * 0.25);
+  duck.hop = Math.max(0, duck.hop - dt * 3);
+  if (mode === 'turn') {
+    if (modeT > 1 && sideNo === 0) { sideNo = 1; wobble = 1; }
+    if (modeT > 1.7) { setMode('bath'); setTool(day.dry > 0.5 ? 'water' : 'soap', true); tipText = '얼굴도 씻겨요'; tip = 2.5; status(); }
+  }
+  if (mode === 'done') {
+    if (Math.random() < dt * 6) spark(W / 2 + rand(-140, 140), H / 2 + rand(-110, 110));
+    if (modeT > 1.6 && $('card').hidden) showDone();
+  }
+  for (const b of bits) { b.life -= dt; b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.thing) b.a += dt * 5; if (b.y > H + 80) b.life = 0; }
+  for (const b of bubbles) { b.life -= dt; b.y -= (30 + b.r * 3) * dt; b.x += Math.sin(time * 3 + b.w) * 14 * dt; }
+  for (const s of sparks) { s.life -= dt; if (s.heart) { s.y -= 45 * dt; s.x += Math.sin(s.life * 6) * 18 * dt; } }
+  for (const list of [bits, bubbles, sparks]) for (let i = list.length - 1; i >= 0; i--) if (list[i].life <= 0) list.splice(i, 1);
+}
+
+/* ---------- 그리기 ---------- */
+function drawRoom() { // 바닷속 목욕탕
+  ctx.fillStyle = '#1C677A'; ctx.fillRect(0, 0, W, H);
+  const floor = H - 62, size = 58;
+  ctx.strokeStyle = '#175C6E'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let x = (W / 2) % size; x < W; x += size) { ctx.moveTo(x, 0); ctx.lineTo(x, floor); }
+  for (let y = floor % size; y < floor; y += size) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+  ctx.fillStyle = '#C9A873'; ctx.fillRect(0, floor, W, 64);
+  ctx.fillStyle = INK; ctx.fillRect(0, floor - 2, W, 4);
+  drawShelf();
+}
+function drawShelf() {
+  if (H < 480) return; // 가로로 눕힌 휴대폰에서는 자리가 좁다
+  const gap = Math.min(46, (W - 40) / 6), w = gap * 6, x = W >= 900 ? W - w - 24 : W / 2 - w / 2, y = 146; // 넓은 화면에서는 오른쪽 벽에
+  ctx.fillStyle = '#C9A873'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.fillRect(x, y, w, 9); ctx.strokeRect(x, y, w, 9);
+  THINGS.forEach((t, i) => {
+    ctx.save(); ctx.translate(x + gap * (i + 0.5), y - 16);
+    if (save.found.includes(t.id)) { ctx.scale(1.1, 1.1); drawThing(t.id); }
+    else { ctx.fillStyle = '#5FA8B5'; ctx.font = `700 20px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', 0, 2); }
+    ctx.restore();
+  });
+}
+function drawThing(id) { // 가운데가 0, 크기는 대략 24
+  ctx.lineJoin = ctx.lineCap = 'round';
+  if (id === 'shell') { shape(new Path2D('M0 11 L-13 -1 C-13 -15 13 -15 13 -1Z'), '#F6B8A8', 3); line('M0 9 L-6 -8 M0 9 V-10 M0 9 L6 -8', INK, 2); }
+  if (id === 'star') { shape(new Path2D('M0 -13 L4 -4 L13 -4 L6 2 L9 12 L0 6 L-9 12 L-6 2 L-13 -4 L-4 -4Z'), '#FF9F55', 3); dot(-3, 0, 1.4, 1.4, INK); dot(3, 0, 1.4, 1.4, INK); }
+  if (id === 'weed') for (const [c, w] of [[INK, 9], ['#6BAF7A', 4]]) line('M0 12 Q-9 4 -5 -3 T-7 -13 M0 12 Q9 6 5 -1 T8 -11', c, w);
+  if (id === 'trilobite') { shape(new Path2D('M0 -12 C10 -12 11 -2 9 5 C7 11 3 13 0 13 C-3 13 -7 11 -9 5 C-11 -2 -10 -12 0 -12Z'), '#D98C5F', 3); line('M-8 -2 H8 M-8 3 H8 M-6 8 H6', INK, 2); dot(-4, -7, 1.5, 1.5, INK); dot(4, -7, 1.5, 1.5, INK); }
+  if (id === 'snail') { shape(new Path2D('M-13 9 C-12 -4 -4 -13 5 -12 C14 -10 14 4 7 9Z'), '#B58CF0', 3); line('M5 9 C11 1 6 -6 1 -4 C-3 -2 0 3 3 1', INK, 2.5); }
+  if (id === 'boot') { shape(new Path2D('M-8 -13 H4 V2 C12 2 13 6 13 11 H-8Z'), '#FFD166', 3); line('M-8 -8 H4', INK, 2.5); }
+}
+function blobs(cells, size, grow) { // 겹친 동그라미들을 한 덩어리로
+  ctx.beginPath();
+  for (const c of cells) { const r = size(c) + grow; ctx.moveTo(c.x + r, c.y); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); }
+  ctx.fill();
+}
+function drawDirt(side) {
+  const mud = side.cells.filter(c => c.mud > 0.04), foam = side.cells.filter(c => c.foam > 0.12);
+  const mr = c => (1.4 + 3.4 * Math.sqrt(c.mud)) * c.j, fr = c => (1.5 + 4.2 * c.foam) * c.j;
+  ctx.fillStyle = INK; blobs(mud, mr, 2.2);
+  ctx.fillStyle = MUD; blobs(mud.filter(c => !c.ink && c.dry <= 0.5), mr, 0);
+  ctx.fillStyle = DRY; blobs(mud.filter(c => c.dry > 0.5), mr, 0);
+  ctx.fillStyle = OCTO; blobs(mud.filter(c => c.ink), mr, 0);
+  ctx.strokeStyle = '#7F5A3A'; ctx.lineWidth = 1.4; // 마른 진흙의 금
+  ctx.beginPath();
+  for (const c of mud) if (c.dry > 0.5 && c.j > 1.16) { ctx.moveTo(c.x - 4, c.y - 3); ctx.lineTo(c.x, c.y); ctx.lineTo(c.x + 4, c.y - 2); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + 1, c.y + 5); }
+  ctx.stroke();
+  ctx.fillStyle = '#7FB9C6'; blobs(foam, fr, 1.6);
+  ctx.fillStyle = '#fff'; blobs(foam, fr, 0);
+  ctx.fillStyle = '#D8F3F8'; blobs(foam.filter(c => c.j > 1.1), c => fr(c) * 0.45, 0);
+}
+function drawGels() {
+  for (const g of gels) {
+    const k = 1 - g.t / TUNE.gelTime, r = 5 + 5 * k;
+    dot(g.x, g.y, r * 1.3, r, '#B58CF0', 2.5); dot(g.x - 3, g.y - 3, 2, 1.6, '#fff');
+  }
+}
+const DROP = new Path2D('M0 -11 C5 -4 8 0 8 4 A8 8 0 0 1 -8 4 C-8 0 -5 -4 0 -11Z');
+function drawWet(side) { // 젖은 곳은 은은한 물빛, 물방울은 큼직하게 몇 개만 (작은 점이 촘촘하면 징그럽다)
+  const wet = side.cells.filter(c => c.wet > 0.08);
+  if (!wet.length) return;
+  ctx.save(); ctx.clip(side.v.path);
+  ctx.fillStyle = 'rgba(120,200,224,.42)';
+  blobs(wet, c => (2 + 3.6 * Math.min(1, c.wet * 1.5)) * c.j, 0);
+  ctx.restore();
+  shape(side.v.path, null);
+  for (const c of side.drops) {
+    if (c.wet <= 0.08) continue;
+    const k = c.size * Math.min(1, 0.4 + c.wet);
+    ctx.save(); ctx.translate(c.x, c.y + (calm ? 0 : Math.sin(time * 1.8 + c.x) * 1.2)); ctx.scale(k, k);
+    shape(DROP, '#BDEBF7', 2, '#4FA3BC'); dot(-3, 3, 1.8, 2.6, '#fff');
+    ctx.restore();
+  }
+}
+function drawDuck() {
+  if (mode === 'turn' || mode === 'soak' || mode === 'title') return;
+  if (duck.head && cur().name !== 'front') return;
+  const d = duckSpot();
+  ctx.save();
+  ctx.translate(d.x, d.y - Math.sin(duck.hop * Math.PI) * 12 * d.s); ctx.scale(d.s * (1 + duck.hop * 0.12), d.s * (1 - duck.hop * 0.12));
+  ctx.lineJoin = ctx.lineCap = 'round';
+  shape(new Path2D('M-20 -2 C-14 0 -8 -2 -4 -4 C-8 -18 12 -24 14 -9 C15 -5 13 -3 12 -1 C18 4 14 13 4 13 H-8 C-17 13 -20 5 -20 -2Z'), '#FFD166', 3);
+  shape(new Path2D('M13 -11 C20 -12 22 -7 13 -6Z'), '#FF8A4D', 2.5);
+  line('M-9 4 Q-3 10 3 4', INK, 2.5);
+  dot(6, -12, 1.9, 1.9, INK);
+  ctx.restore();
+}
+function blush(v) { if (v > 0.02) for (const x of [-56, 56]) dot(x, 11, 8, 4.5, `rgba(242,125,114,${Math.min(0.7, v)})`); }
+function drawTub() {
+  const t = tubSpot(), s = t.s, w = calm ? 0 : Math.sin(time * 26) * 0.025 * wobble;
+  ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.save(); ctx.translate(t.x, t.base); ctx.scale(s, s); // 수도꼭지와 욕조 안쪽
+  line('M112 -98 V-138 H88 V-128', INK, 13); line('M112 -98 V-138 H88 V-128', '#C5CACE', 6);
+  dot(0, -104, 122, 17, '#A9BFC4', 4);
+  ctx.beginPath(); ctx.ellipse(0, -102, 114, 12, 0, 0, 7); ctx.fillStyle = '#9BE1F2'; ctx.fill();
+  ctx.restore();
+  ctx.save(); // 물 위로 나온 얼굴
+  ctx.beginPath(); ctx.rect(0, 0, W, t.water + 8 * s); ctx.clip();
+  ctx.translate(t.x, t.face); ctx.scale(s * (1 + w), s * (1 - w));
+  ctx.lineJoin = 'round';
+  cur().v.body();
+  blush(Math.max(warm - 0.4, glow)); // 따끈해지면 볼만 발그레
+  cur().v.face(blinkT > 0 || time % 4 > 3.85);
+  ctx.restore();
+  if (!duck.drag && !duck.head) drawDuck();
+  ctx.save(); ctx.translate(t.x, t.base); ctx.scale(s, s);
+  for (const x of [-84, 84]) dot(x, -4, 11, 9, '#E9B44C', 4);
+  shape(new Path2D('M-122 -102 C-90 -84 90 -84 122 -102 C122 -40 106 -8 72 -8 H-72 C-106 -8 -122 -40 -122 -102Z'), '#F1F2EF');
+  shape(new Path2D('M-104 -76 C-102 -48 -92 -28 -74 -22'), null, 5, '#C5CACE');
+  for (const [x, y, r] of [[-108, -101, 10], [-93, -95, 12], [-74, -92, 10], [-56, -88, 8], [60, -89, 9], [78, -92, 12], [97, -96, 11], [111, -101, 8]]) dot(x, y + (calm ? 0 : Math.sin(time * 2 + x) * 1.2), r, r, '#fff', 2.5);
+  ctx.restore();
+  if (!calm) { // 김이 모락모락
+    ctx.strokeStyle = `rgba(255,255,255,${0.15 + Math.min(1, warm) * 0.4})`; ctx.lineWidth = 5; ctx.beginPath();
+    for (const i of [-1, -0.62, 0.62]) { const x = t.x + i * 100 * s, y = t.water - 30 * s - (time * 14 + i * 40) % 30; ctx.moveTo(x, y); ctx.bezierCurveTo(x - 14, y - 18, x + 14, y - 30, x, y - 50); }
+    ctx.stroke();
+  }
+  if (duck.drag || duck.head) drawDuck();
+}
+function drawSaka(side, dirty = true, blink = false) {
+  ctx.lineJoin = ctx.lineCap = 'round';
+  side.v.body();
+  if (dirty) { drawDirt(side); drawGels(); drawWet(side); }
+  if (dirty && side.name === 'front') blush(glow);
+  side.v.face(blink);
+  if (dirty) for (const t of side.things) {
+    ctx.save();
+    ctx.translate(t.x + t.dx * 0.6 + (t.shake ? Math.sin(time * 50) * 2 : 0), t.y + t.dy * 0.6);
+    ctx.rotate(t.tilt); drawThing(t.id); ctx.restore();
+  }
+}
+function drawBath() {
+  const s = cur(), p = place();
+  let sx = 1;
+  if (mode === 'turn') { // 얇아졌다가 다른 면이 나온다
+    const t = modeT - 1;
+    sx = t < 0 ? 1 - clamp((modeT - 0.7) / 0.3, 0, 0.95) : clamp(t / 0.3, 0.05, 1);
+  }
+  dot(W / 2, H - 38, Math.min(W * 0.36, 260), 13, '#A98955');
+  const w = calm ? 0 : Math.sin(time * 26) * 0.025 * wobble;
+  ctx.save();
+  ctx.translate(p.x + s.v.midX * p.s, p.y);
+  ctx.scale(p.s * sx * (1 + w), p.s * (1 - w));
+  ctx.translate(-s.v.midX, 0);
+  drawSaka(s, true, blinkT > 0 || (mode !== 'bath' && mode !== 'dry' && time % 3 > 2.86));
+  ctx.restore();
+}
+function drawOut() { // 놀러 나가서 진흙에 퐁당
+  ctx.fillStyle = '#0F4C5C'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#15596B'; ctx.fillRect(0, 0, W, H * 0.3);
+  const g = H * 0.7;
+  ctx.fillStyle = '#C9A873'; ctx.fillRect(0, g, W, H - g);
+  ctx.fillStyle = INK; ctx.fillRect(0, g - 2, W, 4);
+  const k = Math.min(W / 420, H / 520, 1.5), pw = 170 * k, color = day.ink > 0.5 ? OCTO : day.dry > 0.5 ? DRY : MUD;
+  dot(W / 2, g + 26 * k, pw, 30 * k, color, 4);
+  const t = modeT;
+  ctx.save();
+  if (t < 1.5) {
+    const q = t / 1.5, x = -120 * k + (W / 2 + 120 * k) * q, y = g - 60 * k - Math.sin(q * Math.PI) * H * 0.22 + q * q * 60 * k;
+    ctx.translate(x, y); ctx.rotate(-0.4 + q * 1.1); ctx.scale(0.75 * k, 0.75 * k);
+    drawSaka(sides[0], false);
+  } else { // 진흙에서 얼굴만 쑥
+    const up = clamp((t - 1.9) / 0.5, 0, 1);
+    ctx.beginPath(); ctx.rect(0, 0, W, g + 30 * k); ctx.clip();
+    ctx.translate(W / 2, g + 90 * k - up * 110 * k); ctx.scale(1.15 * k, 1.15 * k);
+    drawSaka(sides[1], true, t > 3 && t < 3.15);
+  }
+  ctx.restore();
+  if (t >= 1.5) { // 웅덩이 앞쪽 테두리
+    ctx.save(); ctx.beginPath(); ctx.rect(0, g + 26 * k, W, H); ctx.clip();
+    dot(W / 2, g + 26 * k, pw, 30 * k, color, 4); ctx.restore();
+  }
+  label(`${day.name}에서 놀아요`, W / 2, Math.max(112, H * 0.2), 24);
+  if (t > 2.6) label('…', W / 2 + 105 * k, g - 95 * k, 34);
+}
+function label(text, x, y, size) {
+  ctx.font = `700 ${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#fff'; ctx.fillText(text, x, y);
+}
+function drawBubble() {
+  if (!bubble || mode === 'done') return;
+  const p = place(), v = cur().v;
+  ctx.font = `700 17px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(bubble.text).width + 28;
+  const inTub = mode === 'tub', t = tubSpot();
+  const head = inTub ? t.x + 108 * t.s : p.x + (sideNo ? 34 : 40) * p.s, x = clamp(head, w / 2 + 10, W - w / 2 - 10);
+  const y = Math.max(H < 480 ? 82 : W >= 900 ? 120 : 184, inTub ? t.face - 62 * t.s : p.y - (duck.head && sideNo ? 88 : v.h / 2) * p.s - 34);
+  ctx.beginPath(); ctx.roundRect(x - w / 2, y - 18, w, 36, 14);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 7, y + 16); ctx.lineTo(x, y + 29); ctx.lineTo(x + 7, y + 16); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = INK; ctx.fillText(bubble.text, x, y);
+}
+const HEART = new Path2D('M0 11 C-17 -1 -12 -13 -5 -12 Q-1 -11 0 -6 Q1 -11 5 -12 C12 -13 17 -1 0 11Z');
+function drawFloat(b) { // 무지갯빛 비눗방울
+  const r = b.r * (calm ? 1 : 1 + Math.sin(time * 4 + b.w) * 0.03);
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 7);
+  ctx.fillStyle = 'rgba(216,243,248,.28)'; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.lineWidth = Math.max(2, r * 0.13);
+  for (const [c, a] of [['#F6A6C8', 0.3], ['#FFD166', 1.2], ['#8FE3C0', 2.1]]) { ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.78, a, a + 0.75); ctx.strokeStyle = c; ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.68, 3.6, 4.4); ctx.strokeStyle = '#fff'; ctx.stroke();
+}
+function drawTool() {
+  if (!ptr.on || grab || duck.drag) return;
+  if (mode === 'turn' || mode === 'soak') { dot(ptr.x, ptr.y, 9, 9, 'rgba(255,255,255,.7)', 3); return; }
+  if (!['bath', 'dry', 'tub'].includes(mode)) return;
+  const s = clamp(place().s, 1.4, 2.6) / 2;
+  ctx.save(); ctx.translate(ptr.x, ptr.y); ctx.lineJoin = ctx.lineCap = 'round';
+  if (tool === 'soap') {
+    ctx.scale(s, s); ctx.rotate(washing && !calm ? Math.sin(time * 18) * 0.12 : 0);
+    ctx.beginPath(); ctx.roundRect(-34, -20, 68, 40, 15); ctx.fillStyle = '#FF9F80'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+    for (const [x, y] of [[-18, -6], [2, 6], [18, -7], [-8, 9]]) dot(x, y, 3, 3, '#E57F62');
+    for (const [x, y, r] of [[-26, 18, 9], [-10, 23, 10], [8, 22, 9], [25, 18, 8]]) dot(x, y, r, r, '#fff', 2.5);
+  } else if (tool === 'hand') {
+    ctx.scale(s, s); ctx.rotate(-0.25 + (washing && !calm ? Math.sin(time * 9) * 0.12 : 0));
+    line('M-15 0 V-26 M-1 -2 V-34 M13 0 V-28 M-20 10 L-34 -3', INK, 19);
+    shape(new Path2D('M-23 -4 H22 V10 Q22 30 0 30 Q-23 30 -23 10Z'), '#fff');
+    line('M-15 4 V-26 M-1 4 V-34 M13 4 V-28 M-16 12 L-34 -3', '#fff', 11);
+  } else if (tool === 'wand') {
+    ctx.scale(s, s);
+    line('M16 19 L46 62', INK, 14); line('M16 19 L46 62', '#F27D72', 7);
+    for (const [c, w] of [[INK, 13], ['#F27D72', 6]]) { ctx.beginPath(); ctx.arc(0, 0, 23, 0, 7); ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(); }
+  } else if (tool === 'gel') {
+    ctx.scale(s, s); ctx.translate(16, -6 + (washing ? Math.sin(time * 22) * 2 : 0));
+    line('M10 -52 V-66 H-14 V-56', INK, 12); line('M10 -52 V-66 H-14 V-56', '#F1F2EF', 5);
+    shape(new Path2D('M-12 8 V-36 Q-12 -48 10 -48 Q32 -48 32 -36 V8Z'), '#B58CF0'); shape(new Path2D('M-5 -30 H25 V-8 H-5Z'), '#fff', 3);
+    line('M2 -20 q4 -6 8 0 t8 0', '#B58CF0', 4);
+  } else if (tool === 'towel') {
+    ctx.scale(s, s); ctx.rotate(washing && !calm ? Math.sin(time * 16) * 0.14 : 0);
+    shape(new Path2D('M-36 -26 Q0 -32 36 -26 Q40 0 35 28 Q18 23 0 29 Q-18 34 -35 28 Q-40 0 -36 -26Z'), '#FFF4D6'); line('M-34 10 Q0 6 35 10 M-34 17 Q0 13 34 17', '#F27D72', 4);
+    dot(-9, -9, 2.5, 2.5, INK); dot(9, -9, 2.5, 2.5, INK); line('M-6 -2 Q0 4 6 -2', INK, 2.5);
+  } else {
+    const up = 74 * s;
+    if (washing) {
+      ctx.strokeStyle = '#9BE1F2'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let i = -3; i <= 3; i++) for (let j = 0; j < 3; j++) {
+        const q = ((time * 3.2 + j / 3 + i * 0.17) % 1 + 1) % 1, y = -up + q * (up + 26 * s), x = i * (6 + q * 5) * s;
+        ctx.moveTo(x, y); ctx.lineTo(x + i * 0.8, y + 12 * s);
+      }
+      ctx.stroke();
+    } else { ctx.setLineDash([5, 8]); ctx.lineWidth = 3; ctx.strokeStyle = '#D8F3F8'; ctx.beginPath(); ctx.arc(0, 0, 22 * s, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.translate(0, -up); ctx.scale(s, s);
+    line('M6 -20 C10 -46 40 -44 56 -62', INK, 17); line('M6 -20 C10 -46 40 -44 56 -62', '#A7ADB3', 9);
+    shape(new Path2D('M-32 0 C-30 -26 30 -26 32 0Z'), '#C5CACE');
+  }
+  ctx.restore();
+}
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (mode === 'out') drawOut();
+  else { drawRoom(); if (mode === 'tub') drawTub(); else { drawBath(); drawDuck(); } }
+  for (const b of bits) {
+    if (b.thing) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.scale(b.r, b.r); drawThing(b.thing); ctx.restore(); }
+    else dot(b.x, b.y, b.r, b.r * 1.2, b.color, ['#9BE1F2', '#D8F3F8', '#fff'].includes(b.color) ? 0 : 2); // 물과 거품은 테두리 없이
+  }
+  for (const b of bubbles) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fillStyle = 'rgba(216,243,248,.55)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  if (mode !== 'out') {
+    for (const b of floats) drawFloat(b);
+    if (grow && washing) drawFloat({ x: grow.x, y: grow.y, r: grow.r, w: 0 });
+  }
+  for (const s of sparks) { // 하트와 네 갈래 반짝이
+    if (s.heart) { ctx.save(); ctx.globalAlpha = Math.min(1, s.life * 2); ctx.translate(s.x, s.y); ctx.scale(s.r / 13, s.r / 13); ctx.lineJoin = 'round'; shape(HEART, '#F27D72', 3); ctx.restore(); continue; }
+    const r = s.r * Math.sin(clamp(s.life / s.max, 0, 1) * Math.PI);
+    ctx.beginPath(); ctx.moveTo(s.x, s.y - r); ctx.quadraticCurveTo(s.x, s.y, s.x + r, s.y); ctx.quadraticCurveTo(s.x, s.y, s.x, s.y + r); ctx.quadraticCurveTo(s.x, s.y, s.x - r, s.y); ctx.quadraticCurveTo(s.x, s.y, s.x, s.y - r);
+    ctx.fillStyle = '#FFD166'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+  }
+  if (['bath', 'turn', 'soak', 'tub', 'dry'].includes(mode)) {
+    drawBubble();
+    if (tip > 0 && mode !== 'turn' && mode !== 'soak') label(tipText, W / 2 + (W < 560 && mode !== 'tub' ? 30 : 0), H - (H < 480 ? 84 : 122), Math.min(20, W / 19));
+  }
+  drawTool();
+}
+
+/* ---------- 조작 ---------- */
+let finger = null; // 여러 손가락이 닿으면 첫 손가락만 따른다
+canvas.addEventListener('pointerdown', e => {
+  if (finger !== null || e.button > 0) return;
+  finger = e.pointerId;
+  try { canvas.setPointerCapture(finger); } catch { /* 이미 뗀 손가락 */ }
+  wakeAudio();
+  ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true; ptr.keys = false;
+  press(ptr.x, ptr.y);
+});
+canvas.addEventListener('pointermove', e => {
+  if (finger !== null ? e.pointerId !== finger : e.pointerType !== 'mouse') return;
+  ptr.on = true; ptr.keys = false;
+  moveTo(e.clientX, e.clientY);
+});
+function lift(e) {
+  if (e.pointerId !== finger) return;
+  finger = null; stopWash();
+  if (e.pointerType !== 'mouse') ptr.on = false;
+}
+canvas.addEventListener('pointerup', lift);
+canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('pointerleave', e => { if (finger === null && e.pointerType === 'mouse') ptr.on = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyM' && !e.repeat) toggleMute();
+  if (!$('card').hidden) return;
+  const num = /^(?:Digit|Numpad)([1-6])$/.exec(e.code);
+  if (num && !$('tools').hidden && !$(TOOLS[num[1] - 1][0]).hidden) { stopWash(); setTool(TOOLS[num[1] - 1][1]); status(); }
+  if (e.code.startsWith('Arrow')) { held.add(e.code); e.preventDefault(); }
+  if (e.code === 'Space' && !(e.target.closest && e.target.closest('button, a'))) {
+    e.preventDefault();
+    if (e.repeat) return;
+    wakeAudio();
+    if (!ptr.on) { ptr.x = W / 2; ptr.y = H / 2; ptr.on = ptr.keys = true; }
+    press(ptr.x, ptr.y, true);
+  }
+});
+addEventListener('keyup', e => { held.delete(e.code); if (e.code === 'Space') stopWash(); });
+addEventListener('blur', () => { held.clear(); stopWash(); finger = null; });
+for (const [id, t] of TOOLS) $(id).addEventListener('click', () => { wakeAudio(); setTool(t); $(id).blur(); status(); });
+$('tubEnd').addEventListener('click', () => { wakeAudio(); $('tubEnd').blur(); if (mode === 'tub') startDry(); });
+$('muteBtn').addEventListener('click', () => { toggleMute(); $('muteBtn').blur(); });
+$('go').addEventListener('click', () => { wakeAudio(); $('go').blur(); startDay(); });
+$('restart').addEventListener('click', () => { save.day = 0; save.found = []; keep(); wakeAudio(); startDay(); });
+document.addEventListener('visibilitychange', updateMusic);
+setInterval(updateMusic, 60);
+
+/* ---------- 시작 ---------- */
+showMute();
+sides = [makeSide('side', DAYS[0]), makeSide('front', DAYS[0])];
+sideNo = 1;
+openCard('사카 목욕탕', save.day ? `벌써 ${save.day}번 씻었는데\n사카가 또 놀러 나간대요.` : '놀다 온 사카가 진흙투성이예요.\n깨끗이 씻기고, 욕조에서 놀고,\n수건으로 닦아 주세요.', save.day ? '이어서 하기' : '시작');
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
