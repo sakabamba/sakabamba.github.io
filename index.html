@@ -162,6 +162,32 @@
       </a>
     </li>
     <li>
+      <a class="game" href="games/dig/index.html">
+        <svg viewBox="0 0 320 170" aria-hidden="true">
+          <rect width="320" height="170" fill="#6B5563"/>
+          <path d="M0 0 H320 V30 Q280 40 240 30 T160 30 T80 30 T0 30Z" fill="#0F4C5C" stroke="#2B2A33" stroke-width="4"/>
+          <g fill="#574553"><ellipse cx="40" cy="70" rx="13" ry="7"/><ellipse cx="100" cy="150" rx="11" ry="6"/><ellipse cx="296" cy="64" rx="12" ry="7"/><ellipse cx="180" cy="52" rx="10" ry="5"/></g>
+          <path d="M226 46 L236 74 L264 56 L258 86 L294 90 L264 108 L284 138 L250 130 L240 160 L224 132 L194 146 L204 116 L176 100 L206 90 L194 62 L220 74Z" fill="#F27D72" stroke="#2B2A33" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M214 92 L226 80 H248 L260 92 L237 124Z M214 92 H260 M228 92 L237 122 L246 92" fill="#FFD166" stroke="#2B2A33" stroke-width="4" stroke-linejoin="round"/>
+          <g stroke="#2B2A33" stroke-width="3" stroke-linejoin="round"><path d="M34 132 L48 118 L62 132 L48 148Z M292 40 L302 50 L292 60 L282 50Z" fill="#5CCFDB"/><path d="M288 142 L300 152 L288 162 L276 152Z M172 146 L182 155 L172 164 L162 155Z" fill="#B58CF0"/></g>
+          <g transform="translate(122 92) rotate(14) scale(.56)" stroke="#2B2A33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M-104 0 C-122 -8 -134 -30 -154 -32 C-147 -12 -147 12 -154 32 C-134 30 -122 8 -104 0Z" fill="#A7ADB3"/>
+            <path d="M-115 0 C-80 -40 -30 -58 15 -52 C60 -46 80 -20 80 4 C80 36 45 54 5 54 C-40 54 -85 30 -115 0Z" fill="#C5CACE"/>
+            <path d="M-113 1 C-60 18 0 26 79 12 C76 38 45 54 5 54 C-40 54 -85 30 -113 1Z" fill="#F1F2EF" stroke="none"/>
+            <path d="M-115 0 C-80 -40 -30 -58 15 -52 C60 -46 80 -20 80 4 C80 36 45 54 5 54 C-40 54 -85 30 -115 0Z" fill="none"/>
+            <g fill="#fff" stroke-width="3"><circle cx="16" cy="-12" r="12"/><circle cx="62" cy="-12" r="12"/></g>
+            <g fill="#2B2A33" stroke="none"><circle cx="18" cy="-12" r="5"/><circle cx="64" cy="-12" r="5"/><ellipse cx="35" cy="0" rx="2.4" ry="3"/><ellipse cx="45" cy="0" rx="2.4" ry="3"/></g>
+            <path d="M28 12 H52 L40 31Z" fill="#111116" stroke="#111116" stroke-width="3"/>
+          </g>
+        </svg>
+        <div>
+          <h2>사카 대발굴</h2>
+          <p>하나씩 캐서 팔다 보면 어느새 전부 터져요.</p>
+          <p class="best" data-best="saka-dig-best" data-unit=" 밤바" data-short hidden></p>
+        </div>
+      </a>
+    </li>
+    <li>
       <div class="game soon">
         <svg viewBox="0 0 320 170" aria-hidden="true">
           <path d="M160 40 C124 40 100 66 100 98 C100 126 126 142 160 142 C194 142 220 126 220 98 C220 66 196 40 160 40Z" fill="#F1F2EF" stroke="#2B2A33" stroke-width="4"/>
@@ -181,10 +207,15 @@
 </footer>
 
 <script>
+const short = n => { // 큰 수는 짧게: 1,234,567 → 1.23M
+  if (n < 10000) return Math.floor(n).toLocaleString();
+  const i = Math.min(5, Math.floor(Math.log10(n) / 3 + 1e-9)), v = n / 1000 ** i, cut = v >= 100 ? 1 : v >= 10 ? 10 : 100;
+  return Math.floor(v * cut + 1e-6) / cut + ['', 'K', 'M', 'B', 'T', 'Q'][i];
+};
 for (const el of document.querySelectorAll('[data-best]')) {
   try {
     const n = Number(localStorage.getItem(el.dataset.best));
-    if (n > 0) { el.textContent = '내 최고 기록 ' + n.toLocaleString() + (el.dataset.unit || '점'); el.hidden = false; }
+    if (n > 0) { el.textContent = '내 최고 기록 ' + (el.dataset.short !== undefined ? short(n) : n.toLocaleString()) + (el.dataset.unit || '점'); el.hidden = false; }
   } catch { /* 저장이 막힌 환경 */ }
 }
 const lines = ['…', '콕 찌르지 마.', '사카?', '나는 멍한 게 아니야. 생각 중이야.', '밤바!', '지느러미는 꼬리뿐이야.', '무슨 게임 할까?'];
