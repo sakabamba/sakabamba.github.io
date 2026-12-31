@@ -29,6 +29,9 @@ const TUNE = {
   maxSpeed: 6000,      // 보통 최고 속도 (길 한 칸이 200)
   accel: 3000,         // 속도가 붙는 힘
   steer: 1.45,         // 좌우로 움직이는 빠르기 (길 절반 폭이 1)
+  touchSteer: 1.4,     // 손가락으로 할 때 좌우 움직임을 몇 배로 할지
+  touchWait: 0.32,     // 손가락으로 할 때 드리프트가 시작되기까지 누르는 시간(초)
+  keyWait: 0.18,       // 키보드로 할 때 드리프트가 시작되기까지 누르는 시간(초)
   curvePush: 0.13,     // 굽은 길에서 바깥으로 밀리는 힘
   driftIn: 0.14,       // 드리프트 중 안쪽으로 파고드는 빠르기
   driftCurve: 1.5,     // 이만큼 굽은 길부터 드리프트가 된다
@@ -43,6 +46,7 @@ const TUNE = {
   waitUp: 0.9,         // 상대가 많이 앞섰을 때 기다려 주는 정도 (작을수록 쉬움)
   catchUp: 1.15,       // 상대가 뒤처졌을 때 따라오는 정도 (클수록 어려움)
   zapTime: 2.4,        // 해파리에 쏘인 상대가 느려지는 시간(초)
+  volcanoBoost: 2,     // 화산 분출로 질주하는 시간(초)
   bigTime: 5,          // 왕사카로 지내는 시간(초)
   bigSize: 1.75,       // 왕사카 크기
   airTime: 1.4,        // 점프대에서 떠 있는 시간(초)
@@ -50,12 +54,12 @@ const TUNE = {
   airTurn: 0.85,       // 공중에서 누르고 있을 때 1초에 도는 바퀴 수
   landBoost: 1.5       // 정면 착지에 성공했을 때 질주 시간(초)
 };
-// 등수마다 아이템이 나오는 비율. 뒤처질수록 왕사카가 잘 나오고, none은 꽝
+// 등수마다 아이템이 나오는 비율 (none은 꽝). 바로 전에 나온 것은 연달아 나오지 않는다
 const LUCK = {
-  1: { shield: 5, big: 1, none: 4 },
-  2: { jelly: 5, shield: 4, big: 1, none: 1 },
-  3: { jelly: 4, shield: 2, big: 4 },
-  4: { jelly: 3, shield: 1, big: 6 }
+  1: { shield: 4, jelly: 3, big: 1, none: 2 },
+  2: { jelly: 4, volcano: 3, shield: 3, big: 1 },
+  3: { volcano: 4, jelly: 4, big: 3, shield: 2 },
+  4: { volcano: 4, big: 4, jelly: 3, shield: 1 }
 };
 // 놓는 자리: [칸, 좌우 위치]
 const RAMPS = [[190, 0.35], [540, -0.35], [990, 0.3], [1255, -0.3], [1725, 0]];
@@ -229,6 +233,7 @@ const sfx = {
   item: () => [784, 988, 1319].forEach((f, i) => tone(f, f, 0.1, 'triangle', 0.13, i * 0.06)),
   zap: () => { for (let i = 0; i < 4; i++) tone(1400 - i * 150, 500, 0.07, 'square', 0.05, 0.1 + i * 0.08); },
   big: () => { tone(110, 330, 0.5, 'triangle', 0.24); tone(165, 495, 0.5, 'square', 0.05, 0.08); },
+  volcano: () => { tone(70, 160, 0.6, 'square', 0.1); tone(50, 120, 0.7, 'triangle', 0.26); },
   pop: () => { tone(900, 200, 0.12, 'sine', 0.2); tone(1400, 500, 0.08, 'triangle', 0.1, 0.03); },
   smash: () => { tone(160, 40, 0.3, 'square', 0.12); tone(90, 40, 0.35, 'triangle', 0.25); },
   jump: () => tone(260, 900, 0.4, 'sine', 0.18),
@@ -292,9 +297,9 @@ function newGame() {
   const paces = [...PACES];
   for (let i = paces.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [paces[i], paces[j]] = [paces[j], paces[i]]; }
   G = {
-    me: { z: START_Z, x: -0.22, v: 0, lean: 0, hold: 0, dir: 0, drift: false, charge: 0, level: 0, boost: 0, spin: 0, inv: 0, yaw: 0, off: false, bump: 0, air: 0, y: 0, shield: false, big: 0, size: 1 },
+    me: { z: START_Z, x: -0.22, v: 0, lean: 0, hold: 0, dir: 0, drift: false, charge: 0, level: 0, boost: 0, spin: 0, inv: 0, yaw: 0, off: false, bump: 0, air: 0, y: 0, shield: false, big: 0, size: 1, volcano: 0 },
     rivals: RIVALS.map((r, i) => ({ ...r, speed: paces[i], z: START_Z + r.ahead, v: 0, lane: r.x, think: 3, done: 0, ph: r.x * 9, zap: 0, air: 0, y: 0 })),
-    clock: 0, rank: 4, passCool: 2, sky: 0, bits: [], word: null, shake: 0, count: 0, zone: 0, hints: 0, jumps: 0, taken: new Set(), broken: new Set(), order: null, newBest: false, quip: ''
+    clock: 0, rank: 4, passCool: 2, sky: 0, bits: [], word: null, shake: 0, count: 0, zone: 0, hints: 0, jumps: 0, lastItem: '', taken: new Set(), broken: new Set(), order: null, newBest: false, quip: ''
   };
 }
 newGame();
@@ -303,10 +308,11 @@ function start() { newGame(); music.step = 0; setMode('ready'); }
 function say(text, color = '#fff', life = 1.1) { G.word = { text, color, life, max: life }; }
 
 /* ---------- 입력: 마지막에 누른 쪽으로 움직인다 ---------- */
-const held = []; // { id, dir }
-function hold(id, dir) { letGo(id); held.push({ id, dir }); }
+const held = []; // { id, dir, touch }
+function hold(id, dir, touch = false) { letGo(id); held.push({ id, dir, touch }); }
 function letGo(id) { const i = held.findIndex(h => h.id === id); if (i >= 0) held.splice(i, 1); }
 const steerDir = () => held.length ? held[held.length - 1].dir : 0;
+const byTouch = () => held.length > 0 && held[held.length - 1].touch;
 function press() {
   wakeAudio();
   if (paused) { setPaused(false); return; }
@@ -314,7 +320,7 @@ function press() {
   else if (mode === 'over' && modeTime > 0.7) start();
 }
 const sideOf = e => e.clientX < innerWidth / 2 ? -1 : 1;
-canvas.addEventListener('pointerdown', e => { e.preventDefault(); press(); hold('p' + e.pointerId, sideOf(e)); });
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); press(); hold('p' + e.pointerId, sideOf(e), e.pointerType !== 'mouse'); });
 addEventListener('pointermove', e => { const h = held.find(q => q.id === 'p' + e.pointerId); if (h) h.dir = sideOf(e); });
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => letGo('p' + e.pointerId));
 canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -367,14 +373,18 @@ function endDrift(reward) {
 /* 물방울 아이템: 먹는 순간 바로 써진다 */
 function useItem() {
   const m = G.me, luck = { ...LUCK[G.rank] };
-  const ahead = G.rivals.filter(r => r.z > m.z && !r.done && r.zap <= 0).sort((a, b) => a.z - b.z)[0];
-  if (!ahead) delete luck.jelly;
+  // 해파리는 바로 앞 선수에게, 내가 1등이면 바로 뒤 선수에게 간다
+  const target = G.rivals.filter(r => !r.done && r.zap <= 0 && (G.rank === 1 || r.z > m.z)).sort((a, b) => Math.abs(a.z - m.z) - Math.abs(b.z - m.z))[0];
+  if (!target) delete luck.jelly;
   if (m.shield) delete luck.shield;
+  delete luck[G.lastItem];
   let n = Math.random() * Object.values(luck).reduce((a, b) => a + b, 0), kind = 'big';
   for (const k in luck) if ((n -= luck[k]) < 0) { kind = k; break; }
+  G.lastItem = kind;
   sfx.item();
   bubbles(12, '#D8F3F8', 1.4);
-  if (kind === 'jelly') { ahead.zap = TUNE.zapTime; sfx.zap(); say('해파리! ' + ahead.name + ' 찌릿', '#F4A6C6', 1.3); }
+  if (kind === 'jelly') { target.zap = TUNE.zapTime; sfx.zap(); say('해파리! ' + target.name + ' 찌릿', '#F4A6C6', 1.3); }
+  else if (kind === 'volcano') { m.volcano = TUNE.volcanoBoost; startBoost(TUNE.volcanoBoost, '#FF8A3D'); sfx.volcano(); G.shake = 0.3; say('화산 분출!!', '#FF8A3D', 1.3); }
   else if (kind === 'none') say('꽝. 그냥 물방울이었다.', '#fff', 1.2);
   else if (kind === 'shield') { m.shield = true; say('거품 방패!', '#9FF0F5'); }
   else { m.big = TUNE.bigTime; m.spin = 0; sfx.big(); say('왕사카!!', '#FFD166', 1.3); }
@@ -404,6 +414,8 @@ function updateMe(dt, dir) {
     m.yaw = m.spin > 0 ? (1 - m.spin / TUNE.spinTime) * 2 : 0; // 두 바퀴
     dir = 0;
   }
+  m.volcano = Math.max(0, m.volcano - dt);
+  if (m.volcano > 0 && Math.random() < dt * 45) bubbles(1, pick(['#FF8A3D', '#FFD166', '#E2683C']), 1.3);
   m.big = Math.max(0, m.big - dt);
   if (m.big > 0) m.inv = Math.max(m.inv, 0.8); // 작아진 직후에도 잠깐 안전하다
   m.size = lerp(m.size, m.big > 0 && !(m.big < 1 && Math.floor(m.big * 8) % 2) ? TUNE.bigSize : 1, Math.min(1, dt * 9));
@@ -416,14 +428,16 @@ function updateMe(dt, dir) {
   } else if (m.spin <= 0) m.yaw = lerp(m.yaw, Math.round(m.yaw), Math.min(1, dt * 7));
   if (dir !== m.dir) { endDrift(true); m.dir = dir; }
   const inCurve = dir * c > 0 && Math.abs(c) >= TUNE.driftCurve;
-  let side = dir * TUNE.steer * Math.min(1, pct * 1.6) - c * TUNE.curvePush * pct;
+  const touch = byTouch();
+  let side = dir * TUNE.steer * (touch ? TUNE.touchSteer : 1) * Math.min(1, pct * (touch ? 2.6 : 1.6)) - c * TUNE.curvePush * pct;
   if (flying) side *= 0.35;
   if (inCurve && !m.off && !flying && pct > 0.5) {
     m.hold += dt;
-    if (m.hold > 0.18) m.drift = true;
+    if (m.hold > (touch ? TUNE.touchWait : TUNE.keyWait)) m.drift = true;
   }
   if (m.drift) {
     side = dir * (inCurve ? TUNE.driftIn : 0.45);
+    if (dir * m.x > 0.92) side = 0; // 오래 눌러도 길 안쪽으로 벗어나지 않는다
     if (inCurve) m.charge += dt;
     const lv = m.charge >= TUNE.drift2 ? 2 : m.charge >= TUNE.drift1 ? 1 : 0;
     if (lv > m.level) {
@@ -467,7 +481,7 @@ function updateMe(dt, dir) {
     }
     if (s.rock !== null && Math.abs(s.rock - m.x) < 0.3 && m.inv <= 0) {
       endDrift(false);
-      m.spin = TUNE.spinTime; m.inv = TUNE.spinTime + 1; m.boost = 0;
+      m.spin = TUNE.spinTime; m.inv = TUNE.spinTime + 1; m.boost = 0; m.volcano = 0;
       G.shake = 0.35;
       sfx.bonk();
       bubbles(18, '#fff', 1.6);
@@ -525,7 +539,7 @@ const QUIPS = [
 function finish() {
   const m = G.me;
   endDrift(false);
-  m.spin = 0; m.boost = 0; m.big = 0; m.shield = false;
+  m.spin = 0; m.boost = 0; m.big = 0; m.shield = false; m.volcano = 0;
   G.rank = 1 + G.rivals.filter(r => r.done).length;
   const rest = [...G.rivals].sort((a, b) => (a.done || 1e9) - (b.done || 1e9) || b.z - a.z).map(r => ({ name: r.name, color: r.color }));
   rest.splice(G.rank - 1, 0, { name: '사카', color: '#C5CACE', me: true });
@@ -808,7 +822,8 @@ function quad(x1, y1, w1, x2, y2, w2, color) {
   ctx.beginPath(); ctx.moveTo(x1 - w1, y1); ctx.lineTo(x1 + w1, y1); ctx.lineTo(x2 + w2, y2); ctx.lineTo(x2 - w2, y2); ctx.fill();
 }
 function drawWorld() {
-  const m = G.me, camZ = m.z - CAM, camX = m.x * 0.62, camY = heightAt(m.z);
+  const m = G.me, camZ = m.z - CAM, camX = m.x * (W < H ? 0.42 : 0.62), // 세로 화면에서는 카메라가 덜 따라가야 움직임이 잘 보인다
+     camY = heightAt(m.z);
   const first = Math.floor(camZ / SEG), pct = camZ / SEG - first;
   const rows = [];
   let bend = 0, turn = -(segs[first].curve * pct) * 0.0005;
@@ -884,6 +899,13 @@ function drawMe() {
   if (m.boost > 0) ctx.scale(0.94, 1.04);
   if (!(m.inv > 0 && m.big <= 0 && m.spin <= 0 && Math.floor(time * 10) % 2)) drawSaka(m.yaw, Math.sin(time * (5 + fast * 9)) * 0.75 - m.lean * 0.45);
   ctx.restore();
+  if (m.volcano > 0) {
+    // 꼬리 뒤에 매달린 작은 화산
+    const f = calm ? 0 : Math.sin(time * 40) * 7;
+    poly([[-26, 28], [-40, -8 + f], [-14, 4], [0, -26 - f], [14, 4], [40, -8 - f], [26, 28]], '#FF8A3D', 4);
+    poly([[-48, 76], [-24, 26], [24, 26], [48, 76]], '#5B4B52', 5);
+    poly([[-24, 26], [24, 26], [16, 42], [4, 34], [-6, 48], [-16, 36]], '#FFD166', 4);
+  }
   if (m.shield) {
     ctx.save(); ctx.globalAlpha = 0.28; dot(0, 0, 88, 84, '#9FF0F5'); ctx.restore();
     dot(0, 0, 88, 84, null, 4);
@@ -996,9 +1018,10 @@ function draw() {
 
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.04, (now - last) / 1000);
+  let left = Math.min(0.12, (now - last) / 1000);
   last = now;
-  if (!paused) update(dt);
+  // 느린 휴대폰에서도 게임이 느려지지 않게 나눠서 계산한다
+  while (left > 0 && !paused) { const dt = Math.min(0.034, left); update(dt); left -= dt; }
   updateMusic();
   draw();
   requestAnimationFrame(frame);
