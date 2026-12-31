@@ -193,7 +193,7 @@ const TUNE = {
   fossilWait: 1,       // 이만큼 연달아 못 찾으면 다음 판에는 꼭 나온다
   fossilHits: 9,       // 화석을 캐려면 적어도 이만큼 부딪쳐야 한다. 클수록 단단하다
   fossilGap: 0.22,     // 화석에 금이 가는 가장 짧은 간격(초). 힘이 아주 세져도 한 번에 부서지지 않는다
-  chainPay: [[300, 2], [100, 1.7], [30, 1.4], [8, 1.2]], // 연쇄 보너스: [폭발이 이만큼 이어지면, 나오는 조각이 이만큼 곱해진다]
+  chainPay: [[2000, 10], [1000, 6], [400, 3.5], [100, 2], [30, 1.4], [8, 1.2]], // 연쇄 보너스: [폭발이 이만큼 이어지면, 나오는 조각이 이만큼 곱해진다]
   oxygen: 25,          // 처음 기운. 한 판의 길이(초)와 같다. 든든한 밥, 소라 나팔, 간식 주머니를 다 모아도 42초쯤이다
   snack: 2,            // 간식 주머니 화석이 별 하나마다 한 판에 늘려 주는 기운(초)
   digEvery: 0.5,       // 처음 몸통박치기 간격(초). 작을수록 빠르다
@@ -202,6 +202,8 @@ const TUNE = {
   follow: 9,           // 사카가 손가락을 따라오는 빠르기
   ores: 15,            // 처음 화면에 깔리는 광물 수
   refill: 0.35,        // 빈자리가 1초에 다시 채워지는 비율
+  bornTime: 0.35,      // 새 광물이 솟아나는 시간(초)
+  bornChain: 100,      // 폭발이 이만큼 이어지는 동안 솟는 광물은 다 솟을 때까지 깨지지 않는다. 그래야 생기는 모습이 보인다
   growStep: 0.25,      // '광물 빨리'의 세기 1마다 빨라지는 비율
   critChance: 0.04,    // 처음 급소 확률
   critPower: 3,        // 급소를 맞혔을 때의 힘
@@ -210,6 +212,7 @@ const TUNE = {
   bombPower: 4,        // 폭탄 조개의 힘
   comboTime: 1.6,      // 이 시간(초) 안에 또 캐면 콤보가 이어진다
   goldTimes: 8,        // 황금 광물의 값
+  luckyTimes: 10,      // 대박 조각이 나오면 조각이 이만큼 곱해진다
   goldMax: 3,          // 황금으로 올라가는 "나오는 조각"의 최대 배수
   bambaTime: 11,       // 밤바! 가 저절로 울리는 간격(초)
   weakPower: 3,        // 큰 바위의 빛나는 약점을 맞혔을 때의 힘
@@ -222,6 +225,8 @@ const TUNE = {
   sellSpeed: [1, 3, 8, 25, 100, 300], // 팔기 시작할 때 1초에 팔리는 조각 수 ('파는 속도' 0~5단계)
   sellTime: [20, 12, 7, 4, 2, 1], // 아무리 많아도 이 시간(초) 안에 다 판다 ('파는 속도' 0~5단계)
   sellDouble: 2.5,     // 팔기 시작하면 이 시간(초)마다 파는 빠르기가 2배가 된다
+  giftMoney: 1e8,      // 엔딩을 보면 왕할아버지가 주는 밤바
+  giftTimes: 2,        // 엔딩을 본 뒤로 모든 조각 값에 곱해지는 수
   leftShare: 0.5       // 끝날 때 못 주운 조각을 쳐주는 비율
 };
 
@@ -254,7 +259,13 @@ const ORES = {
    중요한 스킬은 1과 2(part)로 나뉘고, 각각 5단계라 합쳐서 10단계다 */
 const UPS = [
   { id: 'power', at: [0, 0], name: '묵직한 몸통 1', part: 1, stage: 0, cost: [5, 20, 120, 1500, 24000], steps: [1, 3, 7, 14, 25], desc: '몸통박치기가 더 세져요. 부딪칠 때 불꽃 색도 바뀌어요.', show: l => '힘 ' + (1 + l) },
-  { id: 'value', at: [1, 90], name: '비싸게 팔기', from: 'power', stage: 0, cost: [80, 430, 11000, 900000], steps: [2, 5, 9, 15], desc: '시장에서 더 비싸게 팔려요.', show: l => '값 +' + l * 20 + '%' },
+  { id: 'value', at: [1, 90], name: '비싸게 팔기 1', part: 1, from: 'power', stage: 0, cost: [55, 400, 8000, 900000], steps: [2, 5, 9, 15], desc: '시장에서 더 비싸게 팔려요.', show: l => '값 +' + l * 20 + '%' },
+  { id: 'value2', at: [3, 68], name: '비싸게 팔기 2', part: 2, from: 'value', stage: 1, cost: [900, 4500, 50000, 2000000, 90000000], steps: [1, 2, 3, 4, 5], desc: '단골손님이 생겨서 모든 조각이 훨씬 더 비싸게 팔려요.', show: l => '모든 값 ×' + (1 + l * 0.25) },
+  // 다듬기: 그 지역에서 나오는 조각만 몇 배로 비싸진다. pay = 지역 번호, steps = 값에 곱하는 수
+  { id: 'pay1', at: [2, 48], pay: 0, name: '조개 닦기', from: 'value', stage: 0, cost: [28, 80, 190], steps: [1.5, 2, 3], desc: '모래밭 조각을 반짝반짝 닦아서 팔아요.', show: l => '모래밭 조각 값 ×' + (l || 1) },
+  { id: 'pay2', at: [2, 122], pay: 1, name: '보석 깎기', from: 'value', stage: 1, cost: [420, 1700, 6500], steps: [1.5, 2, 3], desc: '산호 동굴 조각을 예쁘게 깎아서 팔아요.', show: l => '산호 동굴 조각 값 ×' + (l || 1) },
+  { id: 'pay3', at: [3, 120], pay: 2, name: '화석 손질', from: 'pay2', stage: 2, cost: [150000, 3000000, 80000000], steps: [1.3, 1.6, 2], desc: '화석 지층 조각을 박물관에 둘 만큼 멋지게 손질해요.', show: l => '화석 지층 조각 값 ×' + (l || 1) },
+  { id: 'lucky', at: [4, 90], name: '대박 조각', from: 'gold', stage: 1, cost: [9000, 700000, 60000000], steps: [2, 4, 6], desc: `가끔 대박이 터져서 조각이 ${TUNE.luckyTimes}배로 나와요!`, show: l => l + '% 확률' },
   { id: 'trade', at: [2, 90], name: '파는 속도', from: 'value', stage: 0, cost: [35, 420, 5400, 54000, 720000], steps: [1, 2, 3, 4, 5], desc: '소라게가 훨씬 더 빨리 팔아요. 끝까지 올리면 한 번에 몽땅 팔아요.', show: l => `길어도 ${TUNE.sellTime[l]}초` },
   { id: 'range', at: [1, -150], name: '넓은 몸통 1', part: 1, from: 'power', stage: 0, cost: [20, 50, 100, 210, 450], steps: [1, 2, 3, 4, 5], desc: '한 번에 캐는 범위가 넓어져요.', show: l => '범위 ' + (26 + l * 5) },
   { id: 'range2', at: [2, -150], name: '넓은 몸통 2', part: 2, from: 'range', stage: 1, cost: [1400, 3100, 19000, 29000, 130000], steps: [1, 2, 4, 5, 7], desc: '훨씬 더 넓게 캐요.', show: l => '범위 +' + l * 5 },
@@ -269,7 +280,7 @@ const UPS = [
   { id: 'ore1', ore: 1, name: '모래밭 광물', stage: 0, cost: [9, 35, 95, 210], steps: [1, 2, 3, 4], desc: '모래밭에서 나오는 광물이 좋아져요.', next: ['소라가 나와요!', '진주조개가 나와요!', '진주조개가 30%로!', '진주조개가 절반이에요!'] },
   { id: 'ore2', ore: 1, name: '산호 동굴 광물', stage: 1, cost: [720, 2700, 9600, 30000], steps: [1, 2, 3, 4], desc: '산호 동굴에서 나오는 광물이 좋아져요.', next: ['자수정이 나와요!', '바다 보석이 나와요!', '보석이 30%로 늘어요!', '보석이 절반이에요!'] },
   { id: 'ore3', ore: 1, name: '화석 지층 광물', stage: 2, cost: [270000, 1000000, 5000000, 16000000, 45000000], steps: [1, 2, 3, 4, 5], desc: '화석 지층에서 나오는 광물이 좋아져요.', next: ['폭탄 조개가 나와요!', '삼엽충이 나와요!', '오래된 뼈가 나와요!', '뼈가 두 배로 늘어요!', '뼈가 거의 절반이에요!'] },
-  { id: 'magnet', at: [2, 150], name: '자석 비늘', from: 'oxygen', stage: 0, cost: [70, 540, 20000], steps: [2, 5, 9], desc: '멀리 있는 조각도 끌려와요.', show: l => '거리 ' + Math.round(40 * 1.35 ** l) },
+  { id: 'magnet', at: [2, 150], name: '자석 비늘', from: 'oxygen', stage: 0, cost: [70, 540, 20000], steps: [2, 4, 6], desc: '멀리 있는 조각도 끌려와요.', show: l => '거리 ' + Math.round(40 * 1.35 ** l) },
   { id: 'crit', at: [3, -77], name: '급소 찌르기', from: 'speed2', stage: 1, cost: [2900, 11000, 48000], steps: [2, 5, 10], desc: '가끔 3배로 세게 들이받아요.', show: l => 4 + l * 4 + '%' },
   { id: 'gold', at: [3, 90], name: '황금 코', from: 'trade', stage: 1, cost: [4800, 38000, 2000000], steps: [2, 5, 8], desc: '황금 광물이 나와요. 캐면 그 판에 나오는 조각이 한 배씩 늘어요!', show: l => (l * 0.4).toFixed(1) + '%' },
   { id: 'boom', at: [3, -150], name: '펑펑 광물 1', part: 1, from: 'range2', stage: 1, cost: [1100, 2500, 5300, 11000, 22000], steps: [1, 2, 3, 4, 5], desc: '캔 광물이 터져서 옆 광물도 깨요. 연쇄 폭발!', show: l => l * 5 + '%' },
@@ -291,11 +302,17 @@ const UPS = [
 ];
 for (const u of UPS) u.max = u.steps.length;
 const TREE = UPS.filter(u => !u.ore), oreUp = i => UPS.find(u => u.id === 'ore' + (i + 1)); // 단련소에 있는 것, i번째 던전의 광물
-const ICON_OF = { range2: 'range', speed2: 'speed', spawn2: 'spawn', boom2: 'boom', grow2: 'grow' };
+const ICON_OF = { range2: 'range', speed2: 'speed', spawn2: 'spawn', boom2: 'boom', grow2: 'grow', value2: 'value' };
+const PAY = {}; // 조각마다 값을 올려 주는 다듬기 스킬
+for (const u of UPS) if (u.pay !== undefined) for (const k of STAGES[u.pay].ores) PAY[k] = u.id;
 const might = (u, l) => l ? u.steps[l - 1] : 0; // l단계의 세기
 const ICON = {
   power: '<path d="M8 17L2 11v12z" fill="#A7ADB3"/><ellipse cx="15" cy="17" rx="9" ry="7" fill="#C5CACE"/><path d="M27 8l3-3M28 17h3M27 26l3 3" fill="none"/><circle cx="19" cy="15" r="1.200" fill="#2B2A33"/>',
   value: '<circle cx="16" cy="16" r="11" fill="#FFB057"/><path d="M10 12l3 9 3-8 3 8 3-9" fill="none"/>',
+  pay1: '<path d="M16 27C6 22 3 14 6 8c6-5 14-5 20 0 3 6 0 14-10 19zM16 27V5M16 27L9 7M16 27l7-20" fill="#FFB3A7"/><path d="M27 20v7M23.500 23.500h7" fill="none" stroke="#1C677A"/>',
+  pay2: '<path d="M4 12l6-7h12l6 7-12 16z" fill="#5CCFDB"/><path d="M4 12h24M11 12l5 16 5-16M10 5l1 7M22 5l-1 7" fill="none"/>',
+  pay3: '<circle cx="14" cy="17" r="11" fill="#E8C48A"/><path d="M25 17c-1-8-10-9-14-5s-2 11 3 11 7-6 3-7-4 2-3 3M23 9l6-6" fill="none"/>',
+  lucky: '<path d="M16 15C8 15 5 4 11 4c4 0 5 6 5 11zM16 15c8 0 11-11 5-11-4 0-5 6-5 11z" fill="#6BAF7A"/><path d="M5 15h22v13H5z" fill="#FFD166"/><path d="M16 15v13" fill="none"/>',
   range: '<circle cx="16" cy="16" r="12" fill="none" stroke-dasharray="5 4"/><circle cx="16" cy="16" r="5" fill="#F27D72"/>',
   speed: '<path d="M5 7l10 9-10 9zM16 7l10 9-10 9z" fill="#5CCFDB"/>',
   oxygen: '<path d="M16 4c3 0 5 2 7 6l5 10c2 5 0 8-5 8H9c-5 0-7-3-5-8l5-10c2-4 4-6 7-6z" fill="#fff"/><path d="M11 28v-9h10v9z" fill="#2B2A33"/>', // 주먹밥 (id는 예전 저장을 읽으려고 그대로 둔다)
@@ -380,13 +397,13 @@ const bam = n => won(n) + ' 밤바';
 const clock = s => (s >= 3600 ? Math.floor(s / 3600) + '시간 ' : '') + Math.floor(s / 60) % 60 + '분 ' + Math.floor(s % 60) + '초';
 
 /* ---------- 저장 ---------- */
-const fresh = () => ({ ver: 4, bag: {}, stall: {}, money: 0, up: Object.fromEntries(UPS.map(u => [u.id, 0])), open: 0, stage: 0, dug: [0, 0, 0], crack: [0, 0, 0], fossil: DEX.map(() => 0), miss: 0, time: 0, done: 0, dives: 0, gear: {}, goal: '' }); // gear = 만든 장비, goal = 재료를 모으는 중인 장비
+const fresh = () => ({ ver: 4, bag: {}, stall: {}, money: 0, up: Object.fromEntries(UPS.map(u => [u.id, 0])), open: 0, stage: 0, dug: [0, 0, 0], crack: [0, 0, 0], fossil: DEX.map(() => 0), miss: 0, time: 0, done: 0, dives: 0, gear: {}, goal: '', gift: 0 }); // gift = 엔딩 선물을 받았나, gear = 만든 장비, goal = 재료를 모으는 중인 장비
 function load() {
   const s = fresh();
   try {
     const d = JSON.parse(store.get('saka-dig-save')) || {};
     const num = (v, max = Infinity) => Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0;
-    for (const k of ['money', 'miss', 'time', 'done', 'dives']) s[k] = num(d[k]);
+    for (const k of ['money', 'miss', 'time', 'done', 'dives', 'gift']) s[k] = num(d[k]);
     s.open = Math.floor(num(d.open, STAGES.length - 1));
     s.stage = Math.floor(num(d.stage, s.open));
     for (const u of UPS) {
@@ -407,7 +424,7 @@ function load() {
 let S = load();
 /* 시장: 캔 것은 가방(S.bag)에 쌓인다. 팔기를 누르면 통째로 넘어가(S.stall) 천천히 팔리다가 점점 빨라진다.
    값은 늘 같고, 캐는 동안에도 계속 팔린다. */
-const priceOf = k => ORES[k].value * A.sale;
+const priceOf = k => ORES[k].value * A.sale * (A.s[PAY[k]] || 1);
 const count = box => Object.values(box).reduce((a, n) => a + Math.floor(n), 0);
 const worth = box => Object.keys(ORES).reduce((a, k) => a + Math.floor(box[k] || 0) * priceOf(k), 0);
 const lot = { time: 0, turn: 0, all: 0, sum: 0, done: 0 }; // 지금 팔고 있는 묶음. done = 방금 다 팔고 번 돈
@@ -465,7 +482,8 @@ function power() {
     oxygen: TUNE.oxygen + u.oxygen,
     ores: TUNE.ores + (u.spawn + u.spawn2) * 4,
     crit: TUNE.critChance + u.crit * 0.04,
-    sale: 1 + u.value * 0.2,
+    sale: (1 + u.value * 0.2) * (1 + u.value2 * 0.25) * (S.gift ? TUNE.giftTimes : 1),
+    lucky: u.lucky * 0.01,
     gold: u.gold * 0.004,
     boom: (u.boom + u.boom2) * 0.05,
     blast: 1 + u.blast * 0.09,
@@ -704,7 +722,7 @@ function addOre(first) {
   }
   const gold = kind !== 'bomb' && Math.random() < A.gold;
   const hp = t.hp * (gold ? 2 : 1);
-  R.ores.push({ kind, x, y, r: t.r, hp, max: hp, gold, hurt: 0, age: first ? 1 : 0, rot: rand(-0.4, 0.4) });
+  R.ores.push({ kind, x, y, r: t.r, hp, max: hp, gold, hurt: 0, age: first ? 1 : 0, safe: first ? 0 : TUNE.bornTime, hard: R.chain >= TUNE.bornChain, rot: rand(-0.4, 0.4) });
 }
 function puff(x, y, color, n, speed = 120) {
   if (calm) n = Math.ceil(n / 3);
@@ -721,13 +739,14 @@ function say(x, y, text, color = '#fff', size = 15, life = 0.8) {
 function hurt(o, dmg, crit, chain, bonus = 1) {
   if (o.hp <= 0) return;
   if (o.fossil !== undefined) return hurtFossil(o, dmg, chain, bonus);
+  if (o.safe > 0 && o.hard) return; // 아직 솟아나는 중
   o.hp -= o.lid ? dmg * A.lid : dmg; o.hurt = 1;
   if (o.hp <= 0) breakOre(o, chain, bonus);
   else if (crit) say(o.x, o.y - 16, '급소!', '#FFB057', 14, 0.5);
 }
 const chainPay = () => (TUNE.chainPay.find(c => R.chain >= c[0]) || [0, 1])[1];
 function gain(kind, n) { // 조각 n개를 가방에
-  R.got[kind] = (R.got[kind] || 0) + n; R.pieces += n; R.earned += n * ORES[kind].value * A.sale;
+  R.got[kind] = (R.got[kind] || 0) + n; R.pieces += n; R.earned += n * priceOf(kind);
 }
 function breakOre(o, chain, bonus = 1) {
   const t = ORES[o.kind];
@@ -742,10 +761,20 @@ function breakOre(o, chain, bonus = 1) {
     rings.push({ x: o.x, y: o.y, r: 10, to: 110, life: 0.5, max: 0.5, color: '#FFD166' });
     if (often('gold', 250)) sfx.gold();
   }
-  const value = (o.gold ? TUNE.goldTimes : o.lid ? 5 : 1) * A.piece * bonus * R.times * chainPay() * (1 + A.combo * Math.min(R.combo, 100) / 100);
+  const lucky = !o.lid && Math.random() < A.lucky; // 대박!
+  if (lucky) {
+    rings.push({ x: o.x, y: o.y, r: 8, to: 70, life: 0.45, max: 0.45, color: '#B8F26B' });
+    if (often('luckyText', 220)) say(o.x, o.y - 20, '대박! ×' + TUNE.luckyTimes, '#B8F26B', 20, 1);
+    if (often('lucky', 400)) sfx.gold();
+  }
+  const value = (lucky ? TUNE.luckyTimes : 1) * (o.gold ? TUNE.goldTimes : o.lid ? 5 : 1) * A.piece * bonus * R.times * chainPay() * (1 + A.combo * Math.min(R.combo, 100) / 100);
   const n = o.gold || o.lid ? 5 : 1; // 보통은 하나 캐면 조각 하나
   for (let i = 0; i < n; i++) {
-    if (R.drops.length > 110) { gain(o.kind, value / n); continue; }
+    if (R.drops.length > 110) { // 조각이 너무 많으면 떨어져 있는 같은 조각에 합친다. 그것을 주우면 함께 들어온다
+      const d = R.drops.findLast(d => d.kind === o.kind && !d.pull);
+      if (d) d.value += value / n; else gain(o.kind, value / n);
+      continue;
+    }
     R.drops.push({ x: o.x, y: o.y, vx: rand(-90, 90), vy: rand(-90, 90), kind: o.kind, value: value / n, gold: o.gold, turn: rand(0, 6.28), age: 0, pull: 0 });
   }
   onBreak(o);
@@ -908,7 +937,7 @@ function endDive() {
   let card = null;
   if (R.won) {
     if (st === STAGES.length - 1) {
-      if (!S.done) { S.done = S.time; card = ['거대 화석 발굴!', '여기까지 ' + clock(S.time) + ' 걸렸어요.\n사카는 별 감흥이 없어 보여요.\n\n아직 안 배운 궁극기가 있나요? 화석을 ★3까지 모으고 최고 기록에도 도전해 보세요.', '계속 캐기']; }
+      if (!S.done) S.done = S.time; // 마을로 나오면 엔딩이 시작된다 (updateHub)
     } else if (S.open === st) {
       S.open = S.stage = st + 1;
       card = [STAGES[st + 1].name + ' 열렸다!', st === 0 ? '광물이 단단하지만 훨씬 비싸요.\n단련소 바깥쪽에 새 업그레이드도 열렸어요.' : '처음에는 암모나이트만 나와요.\n마을의 굴 입구 옆에서 새 광물을 열어 보세요.\n건드리면 터지는 폭탄 조개도 있어요!', '좋아'];
@@ -937,6 +966,7 @@ function update(dt) {
   rings = rings.filter(r => r.life > 0);
   if (R && R.burst && (R.burst.life -= dt) <= 0) R.burst = null;
   if (mode === 'hub') updateHub(dt);
+  if (mode === 'end') updateEnd(dt);
   if (mode !== 'dive') return;
 
   const f = R.fish, before = f.x;
@@ -964,7 +994,7 @@ function update(dt) {
   R.waves = R.waves.filter(w => w.r < w.to);
   updateSkills(dt);
   R.ores = R.ores.filter(o => o.hp > 0);
-  for (const o of R.ores) { o.hurt = Math.max(0, o.hurt - dt * 7); o.age = Math.min(1, o.age + dt * 4); }
+  for (const o of R.ores) { o.hurt = Math.max(0, o.hurt - dt * 7); o.age = Math.min(1, o.age + dt * 4); if (o.safe > 0) o.safe -= dt; }
 
   R.refill += Math.max(A.grow, (A.ores - R.ores.length) * A.refill) * dt;
   while (R.refill >= 1) { R.refill--; if (R.ores.length < A.ores && !R.won) addOre(false); }
@@ -1172,13 +1202,13 @@ function placeName(id) {
   if (id === 'shop') return '몸통 단련소';
   if (id === 'museum') return '화석 박물관';
   if (id === 'forge') return '조각 대장간';
-  if (id === 'rock') return STAGES[S.open].rock;
+  if (id === 'rock') return S.done ? '왕할아버지' : STAGES[S.open].rock;
   if (isOre(id)) { const i = Number(id[3]), u = oreUp(i), l = S.up[u.id]; return u.name + `. 다음: ${u.next[l]} ${bam(costOf(u))}`; }
   const n = Number(id[4]);
   return n > S.open ? '???' : STAGES[n].name;
 }
 function blocked(id) { // 못 들어가면 그 까닭
-  if (id === 'rock' && rockLeft()) return `${STAGES[S.open].name}에서 ${rockLeft()}개 더 캐야 해요`;
+  if (id === 'rock' && !S.done && rockLeft()) return `${STAGES[S.open].name}에서 ${rockLeft()}개 더 캐야 해요`;
   if (id.startsWith('hole') && Number(id[4]) > S.open) return '큰 바위를 깨면 열려요';
   return '';
 }
@@ -1215,6 +1245,7 @@ function enter(p) {
 function arrive(id) {
   V.into = null;
   if (HOUSES.includes(id)) return openPanel(id);
+  if (id === 'rock' && S.done) return startEnd();
   if (id === 'rock') S.stage = S.open; else S.stage = Number(id[4]);
   startDive(id === 'rock');
 }
@@ -1240,6 +1271,7 @@ function wayTo(x, y) { // 다른 층으로 갈 때 길을 따라 조금 앞을 �
 }
 function updateHub(dt) {
   const f = V.fish;
+  if (S.done && !S.gift && $('card').hidden) return startEnd(); // 거대 화석을 깼는데 아직 엔딩을 안 봤다
   V.wait -= dt;
   V.cam += (camGoal() - V.cam) * (1 - Math.exp(-6 * dt));
   if (V.into) { // 쏙 들어간다
@@ -1308,6 +1340,7 @@ function aimAt(e) {
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); wakeAudio();
   if (mode === 'hub' && holding === null) { holding = e.pointerId; hubPoint(e, 'down'); }
+  if (mode === 'end') return endNext();
   if (mode !== 'dive') return;
   if (paused) paused = false;
   if (holding === null) { holding = e.pointerId; aimAt(e); }
@@ -1329,6 +1362,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !e.repeat) return toggleMute();
   if (!$('card').hidden) return;
   if (mode === 'base' && e.key === 'Escape') return leave();
+  if (mode === 'end') { if ((e.code === 'Space' || e.code === 'Enter' || e.key === 'Escape') && !e.repeat && !e.target.closest?.('#btns')) { e.preventDefault(); endNext(); } return; }
   if (mode === 'hub') {
     if (/^(Arrow|Key[WASD]$)/.test(e.code)) { keys.add(e.code); e.preventDefault(); }
     if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && !e.target.closest?.('#btns') && V.near) { e.preventDefault(); enter(places().find(p => p.id === V.near)); }
@@ -1617,6 +1651,110 @@ function drawFishSide() {
   ctx.beginPath(); ctx.moveTo(28, 12); ctx.lineTo(52, 12); ctx.lineTo(40, 31); ctx.closePath();
   ctx.fillStyle = ctx.strokeStyle = '#111116'; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
 }
+const OLD_RIBS = new Path2D('M-100 0 Q-40 -16 8 -6 M-84 -20 Q-78 2 -86 18 M-66 -32 Q-58 0 -68 34 M-46 -42 Q-37 0 -48 44 M-25 -48 Q-15 0 -27 48');
+function drawAncestor(awake) { // 돌이 된 왕할아버지. awake = 눈을 뜬 정도(0~1)
+  shape(P.tail, '#D9B981', 6); shape(P.body, '#E8C48A', 0); shape(P.belly, '#F4E3BF', 0); shape(P.body, null, 6);
+  ctx.lineWidth = 5; ctx.strokeStyle = '#A8864F'; ctx.stroke(OLD_RIBS);
+  for (const x of [16, 62]) { dot(x, -12, 12, 12, '#4A3B2E', 4); if (awake > 0) { dot(x, -12, 12, 12 * awake, '#fff', 4); dot(x - 2, -12, 5, 5 * awake, INK); } }
+  dot(35, 0, 2.4, 3, INK); dot(45, 0, 2.4, 3, INK);
+  ctx.beginPath(); ctx.moveTo(28, 12); ctx.lineTo(52, 12); ctx.lineTo(40, 31); ctx.closePath();
+  ctx.fillStyle = ctx.strokeStyle = '#111116'; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+}
+/* ---------- 엔딩 ----------
+   화석이 갈라진다 → 왕할아버지가 나온다 → 눈을 뜬다 → 기록. END_AT = 장면이 바뀌는 때(초). 누르면 다음 장면으로 넘어간다 */
+const END_AT = [0, 3.2, 7.4, 12];
+const E = { t: 0, part: 0, tapped: 0, cracks: 0 };
+function startEnd() {
+  mode = 'end'; Object.assign(E, { t: 0, part: 0, tapped: -1, cracks: 0 });
+  V.into = V.goal = V.near = V.tap = null; keys.clear();
+  bits = []; texts = []; rings = []; shake = 0;
+  $('near').textContent = '거대 화석이 갈라져요.'; sfx.angry();
+}
+function endNext() {
+  if (E.t - E.tapped < 0.6) return; // 실수로 한꺼번에 넘기지 않게
+  if (E.part === 3) return E.t > END_AT[3] + 1 ? finishEnd() : undefined;
+  E.t = E.tapped = END_AT[E.part + 1];
+}
+function finishEnd() {
+  const first = !S.gift;
+  if (first) { S.gift = 1; S.money += TUNE.giftMoney; power(); save(); }
+  openHub('rock');
+  if (!first) return;
+  sfx.sell();
+  ask('왕할아버지의 선물!', `${bam(TUNE.giftMoney)}를 받았어요!\n그리고 이제부터 모든 조각이 ${TUNE.giftTimes}배로 비싸게 팔려요.\n\n남은 스킬과 궁극기를 모두 배워 보세요!`, '고마워요');
+}
+function updateEnd(dt) {
+  E.t += dt;
+  const x = W / 2, y = H * 0.42;
+  if (E.part === 0) {
+    const n = Math.floor(E.t / 0.7);
+    if (n > E.cracks && n < 5) { E.cracks = n; shake = 5 + n * 2; sfx.thud(); puff(x + rand(-70, 70), y + rand(-60, 60), '#D8B98A', 12, 200); }
+  }
+  const part = END_AT.filter(a => E.t >= a).length - 1;
+  if (part === E.part) return;
+  E.part = part;
+  if (part === 1) {
+    for (const [c, n, v] of [['#D8B98A', 40, 420], ['#FFD166', 40, 520], ['#F1F2EF', 24, 340]]) puff(x, y, c, n, v);
+    [140, 260, 400].forEach((to, i) => rings.push({ x, y, r: 20, to, life: 0.7 + i * 0.2, max: 0.7 + i * 0.2, color: i % 2 ? '#fff' : '#FFD166' }));
+    shake = 16; sfx.win(); $('near').textContent = '돌 속에서 사카를 닮은 화석이 나왔어요.';
+  } else if (part === 2) { tone(130, 98, 0.5, 'triangle', 0.2); $('near').textContent = '사카의 왕할아버지였어요.'; }
+  else { sfx.dex(); $('near').textContent = '사카 대발굴 끝! 스페이스 키로 계속하기'; }
+}
+function bubble(x, y, text, size) { // 말풍선. (x, y)는 꼬리 끝
+  ctx.font = `700 ${size}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;
+  const w = ctx.measureText(text).width / 2 + 14, h = size + 16;
+  ctx.beginPath(); ctx.moveTo(x - 7, y - 13); ctx.lineTo(x, y); ctx.lineTo(x + 7, y - 13); ctx.lineTo(x + w, y - 13); ctx.lineTo(x + w, y - 13 - h); ctx.lineTo(x - w, y - 13 - h); ctx.lineTo(x - w, y - 13); ctx.closePath();
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(text, x, y - 13 - h / 2 + size * 0.36);
+}
+function drawEnd() {
+  const t = E.t, x = W / 2, y = H * 0.42, big = Math.min(W * 0.84 / 234, H * 0.3 / 116), size = Math.min(21, W / 18), since = t - END_AT[E.part];
+  const g = ctx.createRadialGradient(x, y, 30, x, y, Math.max(W, H) * 0.7); g.addColorStop(0, E.part ? '#8A6F62' : '#6B5563'); g.addColorStop(1, '#2A1F2B');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.save();
+  if (shake > 0 && !calm) ctx.translate(rand(-shake, shake) * 0.6, rand(-shake, shake) * 0.6);
+  const fy = y + big * 58 + 80, saka = (fx, look) => { ctx.save(); ctx.translate(fx, fy + (calm ? 0 : Math.sin(time * 2.4) * 4)); ctx.scale(look * 0.46, 0.46); ctx.translate(18, 0); drawFishSide(); ctx.restore(); };
+  if (E.part === 0) {
+    const k = Math.min(2.2, big * 1.6), shine = clamp((t - 1.4) / 1.8, 0, 1);
+    if (shine) drawRays(x, y, 300 * shine, 14, '255,209,102', 0.7 * shine);
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); shape(ROCK, '#D8B98A', 5);
+    ROCK_CRACKS.forEach((c, i) => { if (E.cracks > i) { shape(c, null, 8); ctx.lineWidth = 3; ctx.strokeStyle = '#FFD166'; ctx.stroke(c); } });
+    ctx.restore();
+    saka(x, 1);
+    word('거대 화석이 갈라져요…', x, fy + 72, size, '#fff');
+  } else {
+    const pop = E.part === 1 && !calm ? Math.min(1, since * 2.2) + Math.sin(Math.min(1, since * 1.6) * Math.PI) * 0.18 : 1, up = E.part === 3 ? clamp(since * 2, 0, 1) : 0;
+    const k = big * pop * (1 - up * 0.42), ay = y - up * H * 0.17;
+    drawRays(x, ay, Math.max(W, H) * 0.55, 16, '255,209,102', 0.55);
+    if (E.part === 3) for (let i = 0; i < 26; i++) { // 조각과 광물이 쏟아진다
+      const names = Object.keys(ORES), kind = names[i % names.length], q = calm ? i * 0.137 % 1 : (i * 0.137 + since * (0.12 + i % 5 * 0.03)) % 1;
+      ctx.save(); ctx.translate((i * 0.381 % 1) * W, q * (H + 60) - 30); ctx.rotate(i + (calm ? 0 : since)); ctx.globalAlpha = Math.min(1, since) * 0.8; shape(ORE_ART[kind][0], ORES[kind].color, 3); ctx.restore();
+    }
+    ctx.save(); ctx.translate(x, ay); ctx.scale(k, k);
+    ctx.save(); ctx.scale(2.15, 1.2); shape(ROCK, '#8A7560', 3); ctx.restore();
+    ctx.translate(36, 0); drawAncestor(E.part === 1 ? 0 : E.part === 2 ? clamp((since - 0.5) * 3, 0, 1) : 1); ctx.restore();
+    if (E.part < 3) {
+      saka(x - 40, 1);
+      word(E.part === 1 ? '돌 속에 누가 있어요!' : '사카의 왕할아버지였어요!', x, fy + 72, size * 1.1, '#FFD166');
+      if (E.part === 1) word('4억 6천만 년 동안 잠들어 있었대요', x, fy + 72 + size * 1.5, size * 0.8, '#fff');
+      if (E.part === 2 && since > 1.1) bubble(x + big * 70, ay - big * 46, '사카?', size);
+      if (E.part === 2 && since > 2.3) bubble(x - 24, fy - 30, '밤바.', size * 0.9);
+    } else {
+      const rows = [['걸린 시간', clock(S.done)], ['캐러 간 횟수', S.dives + '판'], ['캔 광물', won(S.dug.reduce((a, b) => a + b, 0)) + '개'], ['찾은 화석', S.fossil.filter(Boolean).length + ' / ' + DEX.length], ['한 판 최고', bam(best)]];
+      const w = Math.min(W * 0.84, 340), row = Math.min(34, H * 0.05), top = ay + big * 0.58 * 74 + 54;
+      word('사카 대발굴 끝!', x, top - 14, size * 1.5, '#FFD166');
+      ctx.fillStyle = 'rgba(20,14,22,.82)'; ctx.fillRect(x - w / 2, top, w, row * rows.length + 14);
+      rows.forEach(([name, value], i) => { if (since < 0.4 + i * 0.25) return; const ry = top + 7 + row * (i + 0.68); word(name, x - w / 2 + 14, ry, size * 0.8, '#fff', 'left'); word(value, x + w / 2 - 14, ry, size * 0.85, '#B8F26B', 'right'); });
+      if (since > 1.8) word(S.gift ? '누르면 마을로 가요' : '누르면 선물을 받아요', x, Math.min(H - 14, top + row * rows.length + 46), size * 0.85, '#fff');
+    }
+  }
+  for (const r of rings) { const p = 1 - r.life / r.max; ctx.globalAlpha = 1 - p; ctx.beginPath(); ctx.arc(r.x, r.y, r.r + (r.to - r.r) * p, 0, 7); ctx.lineWidth = 7; ctx.strokeStyle = r.color; ctx.stroke(); }
+  for (const b of bits) { ctx.globalAlpha = Math.min(1, b.life * 4); dot(b.x, b.y, b.r * 1.5, b.r * 1.5, b.color); }
+  ctx.globalAlpha = 1;
+  if (E.part === 1 && since < 0.5 && !calm) { ctx.fillStyle = `rgba(255,248,220,${(0.5 - since) * 1.6})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
+  ctx.restore();
+}
 const SLAM_COLOR = ['#FFFFFF', '#FFD9A0', '#FFD166', '#FFB057', '#5CCFDB', '#D9A8FF']; // 부딪칠 때 불꽃: 묵직한 몸통 1의 단계마다
 const FOSSIL_ART = DEX.map(d => [new Path2D(d[1].match(/ d="([^"]+)"/)[1]), d[1].match(/fill="([^"]+)"/)[1]]);
 const SLAB = new Path2D('M-19 -13 L-6 -21 L11 -19 L21 -7 L19 11 L6 21 L-12 18 L-22 5Z');
@@ -1656,7 +1794,13 @@ function drawBurst(b) { // 깨진 돌판에서 화석이 떠오른다
 function drawOre(o) {
   if (o.fossil !== undefined) return drawFossilOre(o);
   const t = ORES[o.kind], [body, line] = ORE_ART[o.kind];
-  const s = (o.lid ? o.r / 17 : 1) * (o.age < 1 ? 0.3 + o.age * 0.7 : 1) * (1 + o.hurt * 0.18);
+  const p = o.safe > 0 ? 1 - o.safe / TUNE.bornTime : 1, up = p < 1 && !calm; // 솟아나는 정도. 쑥 커졌다가 제 크기로 돌아온다
+  if (p < 1) {
+    ctx.globalAlpha = (1 - p) * 0.6; dot(o.x, o.y, 14 + p * 22, 14 + p * 22, o.gold ? '#FFD166' : '#fff'); // 뒤에서 반짝
+    ctx.globalAlpha = 1;
+    if (up) for (let i = 0; i < 6; i++) { const a = i * 1.047 + o.rot, d = 12 + p * 26; dot(o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, 4 * (1 - p), 4 * (1 - p), STAGES[R.stage].bg[2], 1.5); } // 흙이 튄다
+  }
+  const s = (o.lid ? o.r / 17 : 1) * (p < 1 ? Math.min(1, 0.2 + p * 2.6) + (up ? Math.sin(Math.min(1, p * 1.4) * Math.PI) * 0.35 : 0) : o.age < 1 ? 0.3 + o.age * 0.7 : 1) * (1 + o.hurt * 0.18);
   ctx.save();
   ctx.translate(o.x + (calm ? 0 : Math.sin(o.hurt * 20) * o.hurt * 3), o.y);
   ctx.rotate(o.rot); ctx.scale(s, s);
@@ -1772,6 +1916,7 @@ const SPECKS = Array.from({ length: 70 }, () => [Math.random(), Math.random(), r
 function draw() {
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   if (mode === 'hub') return drawHub();
+  if (mode === 'end') return drawEnd();
   if (mode !== 'dive') { ctx.fillStyle = '#0A3642'; ctx.fillRect(0, 0, W, H); return; }
   const bg = STAGES[R.stage].bg, line = padTop - 12;
   ctx.fillStyle = bg[1]; ctx.fillRect(0, 0, W, H);
@@ -1786,7 +1931,7 @@ function draw() {
   ctx.lineJoin = ctx.lineCap = 'round';
 
   if (R.boss && R.boss.hp > 0) drawBoss(R.boss);
-  for (const o of R.ores) if (o.fossil === undefined) drawOre(o);
+  for (const o of R.ores) if (o.fossil === undefined && !(o.safe > 0)) drawOre(o);
   for (const o of R.ores) if (o.fossil !== undefined) drawOre(o); // 화석은 다른 광물에 가리지 않는다
   if (R.dust.length) drawDust();
   for (const r of rings) {
@@ -1798,6 +1943,7 @@ function draw() {
   ctx.globalAlpha = 1;
   drawSkills();
   for (const w of R.waves) { ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 7); ctx.globalAlpha = 1 - w.r / w.to * 0.7; ctx.lineWidth = 12; ctx.strokeStyle = '#FFD166'; ctx.stroke(); ctx.globalAlpha = 1; }
+  for (const o of R.ores) if (o.safe > 0 && o.fossil === undefined) drawOre(o); // 솟아나는 광물은 폭발에 가리지 않게 위에 그린다
   for (const d of R.drops) { // 광물과 같은 색의 깨진 파편
     if (d.gold) { ctx.globalAlpha = 0.5; dot(d.x, d.y, 15, 15, '#FFD166'); ctx.globalAlpha = 1; }
     ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.turn);
@@ -1868,6 +2014,10 @@ function drawPlace(p) {
     }
     if (OWNER[p.id] && OWNER[p.id].complete) ctx.drawImage(OWNER[p.id], -66, 4 - (p.id === 'market' && count(S.stall) && !calm ? Math.abs(Math.sin(time * 12)) * 4 : 0), 46, 39); // 문 앞의 주인
     if (p.id === 'shop' ? TREE.some(canBuy) : p.id === 'forge' ? GEAR.some(canMake) : p.id === 'market' && count(forSale()) > 0) { const y = -50 - (calm ? 0 : Math.abs(Math.sin(time * 4)) * 6); dot(38, y + 12, 13, 13, '#FFD166', 3); ctx.fillStyle = INK; ctx.fillRect(36, y + 5, 4, 9); ctx.fillRect(36, y + 16, 4, 3); }
+  } else if (p.id === 'rock' && S.done) { // 깨고 나면 왕할아버지가 드러나 있다
+    drawRays(0, 0, 76, 10, '255,209,102', 0.45);
+    ctx.save(); ctx.scale(0.8, 0.62); shape(ROCK, '#8A7560', 5); ctx.restore();
+    ctx.save(); ctx.scale(0.36, 0.36); ctx.translate(36, 0); drawAncestor(0); ctx.restore();
   } else if (p.id === 'rock') {
     ctx.save(); ctx.scale(0.74, 0.74);
     shape(ROCK, no ? '#6E7F86' : ROCK_COLOR[S.open], 6);
@@ -2044,7 +2194,7 @@ function drawHub() {
     const size = 14 / Math.min(1.25, scale), color = V.near === p.id ? '#FFD166' : '#fff';
     if (p.id === 'rock') { // 바위 이름은 옆에 쓴다
       word(placeName(p.id), p.x + 58, p.y - 2, size, color, 'left');
-      word(rockLeft() ? rockLeft() + '개 더!' : '보스 도전!' + (S.crack[S.open] >= 0.01 && S.crack[S.open] < 1 ? ` ${Math.floor(S.crack[S.open] * 100)}%` : ''), p.x + 58, p.y + size * 1.2, size * 0.92, '#FFD166', 'left');
+      word(S.done ? '다시 만나기' : rockLeft() ? rockLeft() + '개 더!' : '보스 도전!' + (S.crack[S.open] >= 0.01 && S.crack[S.open] < 1 ? ` ${Math.floor(S.crack[S.open] * 100)}%` : ''), p.x + 58, p.y + size * 1.2, size * 0.92, '#FFD166', 'left');
       continue;
     }
     const far = onLedge(p.id) ? 88 : 60;
