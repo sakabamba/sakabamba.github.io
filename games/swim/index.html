@@ -33,7 +33,12 @@ const TUNE = {
   maxSink: 200,        // 최대 가라앉는 속도
   baseSpeed: 230,      // 시작 속도(px/초)
   speedPerMeter: 0.35, // 거리당 속도 증가
-  maxExtraSpeed: 220,
+  maxExtraSpeed: 220,  // 여기까지 빨라진 뒤(약 2배)에는 아래 값으로 천천히, 끝없이 빨라진다
+  lateSpeedPerMeter: 0.12,
+  tightFrom: 300,      // 이 거리(m)부터 장애물 사이가 좁아지기 시작해서
+  tightTo: 1500,       // 이 거리에서 가장 촘촘해진다
+  tightest: 0.7,       // 가장 촘촘할 때의 간격 (1이면 처음과 같음)
+  comboFrom: 500,      // 이 거리(m)부터 장애물이 섞여 나온다
   currentUp: 240,      // 상승 해류가 미는 속도
   currentDown: 160,    // 하강 해류가 미는 속도
   comboTime: 1.8,      // 콤보 유지 시간(초)
@@ -310,6 +315,8 @@ function addRock(x, w, h, top = false, vent = false) {
   ].map(([px, py]) => [px, base + d * py]);
   G.rocks.push({ x, w, pts, vent, tipX: w * k, tipY: base + d * h, smoke: 0, heat: 0 });
 }
+const tight = () => lerp(1, TUNE.tightest, clamp((G.meters - TUNE.tightFrom) / (TUNE.tightTo - TUNE.tightFrom), 0, 1));
+const addJelly = (x, base) => G.foes.push({ kind: 'jelly', x, y: 0, base, amp: 42, ph: rand(0, 6), vx: 0, vy: 0, tint: pick(['#F4A6C6', '#C9A7EB', '#A8D8F0']) });
 const chunks = {
   food() {
     const y = rand(H * 0.25, H * 0.7), amp = rand(20, 70);
@@ -321,7 +328,8 @@ const chunks = {
     return 400;
   },
   rock() {
-    const h = rand(0.28, 0.55) * floorY(), x = W + 130;
+    const x = W + 130;
+    const h = Math.min(rand(0.28, 0.55) * floorY(), floorY() - 60 - G.safeY + 170 * tight()); // 제때 떠오를 수 있는 높이까지만
     addRock(x, rand(90, 130), h);
     G.pathY = floorY() - h - 60;
     for (let i = -2; i <= 2; i++) addFood(x + i * 42, floorY() - h - 60 + i * i * 14, i === 0);
@@ -329,8 +337,8 @@ const chunks = {
   },
   gate() {
     const gap = Math.max(175, 240 - G.meters * 0.08), x = W + 130;
-    const lowest = Math.min(floorY() - gap / 2 - 50, G.safeY + 130); // 천천히 가라앉아도 닿을 수 있는 높이
-    const highest = Math.max(gap / 2 + 50, G.safeY - 170);          // 천천히 떠올라도 닿을 수 있는 높이
+    const lowest = Math.min(floorY() - gap / 2 - 50, G.safeY + 130 * tight()); // 천천히 가라앉아도 닿을 수 있는 높이
+    const highest = Math.max(gap / 2 + 50, G.safeY - 170 * tight());          // 천천히 떠올라도 닿을 수 있는 높이
     const mid = rand(highest, Math.max(highest + 10, lowest));
     G.pathY = mid;
     addRock(x, rand(85, 115), mid - gap / 2 + 5, true);
@@ -351,10 +359,19 @@ const chunks = {
     const n = pick([2, 3]), flip = pick([0, 1]);
     for (let i = 0; i < n; i++) {
       const up = (i + flip) % 2 === 0, x = W + 70 + i * 200;
-      G.foes.push({ kind: 'jelly', x, y: 0, base: floorY() * (up ? 0.3 : 0.7), amp: 42, ph: rand(0, 6), vx: 0, vy: 0, tint: pick(['#F4A6C6', '#C9A7EB', '#A8D8F0']) });
+      addJelly(x, floorY() * (up ? 0.3 : 0.7));
       for (let k = -1; k <= 1; k++) addFood(x + k * 42, floorY() * (up ? 0.72 : 0.26));
     }
     return n * 200 - 60;
+  },
+  // 바위와 해파리가 이어서 나온다. 가운데 높이는 항상 비어 있다
+  combo() {
+    const x = W + 130, next = x + 100 + G.cruise * 0.35, low = pick([true, false]);
+    addRock(x, rand(90, 120), rand(0.26, 0.36) * floorY(), !low);
+    addJelly(next, floorY() * (low ? 0.22 : 0.76));
+    G.pathY = floorY() * 0.5;
+    for (let fx = x - 40; fx < next + 40; fx += 42) addFood(fx, G.pathY);
+    return next - W + 60;
   },
   trilobite() {
     const n = Math.floor(rand(1, 4));
@@ -387,6 +404,7 @@ function spawnChunk() {
   if (m > 100) pool.push('cephalopod', 'cephalopod');
   if (m > 130) pool.push('current');
   if (m > 170) pool.push('scorpion', 'scorpion');
+  if (m > TUNE.comboFrom) pool.push('combo', 'combo', 'combo');
   let len;
   if (m >= G.nextItem) {
     G.items.push({ kind: G.fish.armor ? 'boost' : pick(['armor', 'boost']), x: W + 60, y: rand(H * 0.25, H * 0.7), ph: 0 });
@@ -401,7 +419,7 @@ function spawnChunk() {
     len = chunks[kind]();
     G.safeY = G.pathY;
   }
-  const gap = 90 + G.cruise * rand(0.75, 1.1);
+  const gap = 90 + G.cruise * rand(0.75, 1.1) * tight();
   for (let x = 50, i = 0; x < gap; x += 46, i++) addFood(W + len + x, G.safeY + Math.sin(i * 0.9) * 30); // 사이사이 먹이 길
   G.nextChunk = len + gap;
 }
@@ -504,7 +522,8 @@ function update(dt) {
   const f = G.fish;
   f.x = fishX();
   const boosting = f.boost > 0;
-  G.cruise = TUNE.baseSpeed + Math.min(TUNE.maxExtraSpeed, G.meters * TUNE.speedPerMeter);
+  const late = Math.max(0, G.meters - TUNE.maxExtraSpeed / TUNE.speedPerMeter);
+  G.cruise = TUNE.baseSpeed + Math.min(TUNE.maxExtraSpeed, G.meters * TUNE.speedPerMeter) + late * TUNE.lateSpeedPerMeter;
   G.speed = lerp(G.speed, G.cruise * (boosting ? TUNE.boostSpeed : 1), Math.min(1, dt * (boosting ? 8 : 4)));
   const move = G.speed * dt;
   G.px += move;
