@@ -75,6 +75,30 @@
       </a>
     </li>
     <li>
+      <a class="game" href="games/grow/index.html">
+        <svg viewBox="0 0 320 170" aria-hidden="true">
+          <rect width="320" height="170" fill="#0F4C5C"/>
+          <rect width="320" height="46" fill="#15596B"/>
+          <rect y="150" width="320" height="20" fill="#C9A873"/><rect y="148" width="320" height="4" fill="#2B2A33"/>
+          <path d="M52 108 C38 108 30 122 30 134 C30 146 39 153 52 153 C65 153 74 146 74 134 C74 122 66 108 52 108Z M31 130 L41 136 L50 128 L60 137 L73 129" fill="#F1F2EF" stroke="#2B2A33" stroke-width="4" stroke-linejoin="round"/>
+          <g id="saka-front" transform="translate(120 124) scale(.4)" stroke="#2B2A33">
+            <ellipse rx="70" ry="58" fill="#C5CACE"/>
+            <path d="M-69 10 Q0 32 69 10 C62 42 34 58 0 58 C-34 58 -62 42 -69 10Z" fill="#F1F2EF" stroke="none"/>
+            <ellipse rx="70" ry="58" fill="none" stroke-width="7"/>
+            <g fill="#fff" stroke-width="4"><circle cx="-40" cy="-10" r="15"/><circle cx="40" cy="-10" r="15"/></g>
+            <g fill="#2B2A33" stroke="none"><circle cx="-40" cy="-10" r="6"/><circle cx="40" cy="-10" r="6"/><ellipse cx="-8" rx="3" ry="4"/><ellipse cx="8" rx="3" ry="4"/></g>
+            <path d="M-18 14 H18 L0 41Z" fill="#111116" stroke="#111116" stroke-width="3" stroke-linejoin="round"/>
+          </g>
+          <use href="#saka-front" transform="translate(94 -58) scale(1.12)"/>
+        </svg>
+        <div>
+          <h2>사카 키우기</h2>
+          <p>톡톡 먹여서 알부터 지구만큼 키워요.</p>
+          <p class="best" data-best="saka-grow-best" data-unit="단계" hidden></p>
+        </div>
+      </a>
+    </li>
+    <li>
       <div class="game soon">
         <svg viewBox="0 0 320 170" aria-hidden="true">
           <path d="M160 40 C124 40 100 66 100 98 C100 126 126 142 160 142 C194 142 220 126 220 98 C220 66 196 40 160 40Z" fill="#F1F2EF" stroke="#2B2A33" stroke-width="4"/>
@@ -97,7 +121,7 @@
 for (const el of document.querySelectorAll('[data-best]')) {
   try {
     const n = Number(localStorage.getItem(el.dataset.best));
-    if (n > 0) { el.textContent = '내 최고 기록 ' + n.toLocaleString() + '점'; el.hidden = false; }
+    if (n > 0) { el.textContent = '내 최고 기록 ' + n.toLocaleString() + (el.dataset.unit || '점'); el.hidden = false; }
   } catch { /* 저장이 막힌 환경 */ }
 }
 const lines = ['…', '콕 찌르지 마.', '사카?', '나는 멍한 게 아니야. 생각 중이야.', '밤바!', '지느러미는 꼬리뿐이야.', '무슨 게임 할까?'];
