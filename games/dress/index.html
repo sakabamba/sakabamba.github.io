@@ -20,7 +20,13 @@
   #saka [data-slot] { cursor: grab; }
   #hud { position: absolute; left: calc(14px + env(safe-area-inset-left)); right: 14px; top: calc(12px + env(safe-area-inset-top)); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; pointer-events: none; }
   #hud > * { pointer-events: auto; }
-  #place { align-self: center; display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 6px 18px 6px 6px; border: 4px solid var(--ink); border-radius: 16px; background: var(--sun); color: var(--ink); pointer-events: none; } /* 오늘 갈 곳 팻말 */
+  #sign { align-self: center; display: flex; align-items: stretch; gap: 8px; max-width: 100%; }
+  #hud #sign { pointer-events: none; }
+  #roll { flex: none; width: 66px; padding: 2px 0; border: 4px solid var(--ink); border-radius: 16px; background: var(--foam); font-size: 13px; font-weight: 700; white-space: nowrap; pointer-events: auto; }
+  #roll svg { display: block; width: 36px; height: 36px; margin: 0 auto; }
+  #roll.spin svg { animation: dice .45s ease-out; }
+  @keyframes dice { from { transform: rotate(-360deg) scale(.6); } }
+  #place { min-width: 0; display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 6px 18px 6px 6px; border: 4px solid var(--ink); border-radius: 16px; background: var(--sun); color: var(--ink); pointer-events: none; } /* 오늘 갈 곳 팻말 */
   #place svg { flex: none; width: 84px; height: 63px; border: 3px solid var(--ink); border-radius: 10px; }
   #place small { display: block; font-size: 14px; font-weight: 700; }
   #place b { display: block; font-size: 25px; line-height: 1.25; }
@@ -38,13 +44,14 @@
   #tabs .has { position: relative; }
   #tabs .has::after { content: ''; position: absolute; top: -5px; right: -4px; width: 15px; height: 15px; border: 2px solid var(--ink); border-radius: 50%; background: #FF9F80; }
   #items { display: flex; gap: 8px; margin: 8px auto; padding: 4px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--sand) transparent; }
-  #items button { position: relative; flex: 0 0 88px; height: 96px; padding: 4px 2px; border: 3px solid var(--ink); border-radius: 14px; background: var(--foam); font-weight: 700; font-size: 13px; line-height: 1.2; touch-action: pan-x; }
+  #items button { position: relative; flex: 0 0 92px; height: 96px; padding: 4px 2px; border: 3px solid var(--ink); border-radius: 14px; background: var(--foam); font-weight: 700; font-size: 13px; line-height: 1.2; touch-action: pan-x; }
   #items button[aria-pressed="true"] { background: var(--sun); }
   #items svg { display: block; width: 100%; height: 62px; margin-bottom: 4px; pointer-events: none; }
   #items .lock { background: #96714F; color: #fff; cursor: default; }
   #items .lock b { display: block; height: 62px; font-size: 32px; line-height: 62px; }
   #items .new::after { content: '새 옷'; position: absolute; top: -5px; right: -5px; padding: 2px 6px; border: 2px solid var(--ink); border-radius: 8px; background: #FF9F80; font-size: 11px; }
   #acts button { flex: 1; min-width: 0; height: 50px; padding: 0 4px; border: 3px solid var(--ink); border-radius: 12px; background: var(--foam); font-weight: 700; font-size: 15px; white-space: nowrap; }
+  #acts #dye { flex: .7; background: linear-gradient(100deg, #FF9FC4, #FFD166 35%, #9BDE8B 65%, #8CC9F2); }
   #acts #main { flex: 1.5; background: #F27D72; color: var(--ink); font-size: 18px; }
   #ghost { position: fixed; z-index: 5; left: 0; top: 0; pointer-events: none; overflow: visible; }
   .over { position: fixed; z-index: 3; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; background: rgba(10,54,66,.86); }
@@ -107,6 +114,8 @@
   #saka[data-move="float"] { animation: float 1.5s ease-in-out; }
   #saka[data-move="buzz"] { animation: buzz .12s linear 6; }
   #saka[data-move="stomp"] { animation: stomp .7s ease-in; }
+  #saka[data-move="twirl"] { animation: twirl .9s ease-in-out; transform-origin: 50% 75%; }
+  @keyframes twirl { 25% { transform: translateY(-12px) scaleX(.1); } 50% { transform: translateY(-16px) scaleX(-1); } 75% { transform: translateY(-12px) scaleX(.1); } }
   #saka .tailG { transform-origin: -107px 0; transform-box: view-box; }
   #saka[data-move="wag"] .tailG { animation: wag .22s ease-in-out 4 alternate; }
   @keyframes nod { 35% { transform: translateY(9px) rotate(3deg) scale(1.03, .94); } 70% { transform: translateY(-3px); } }
@@ -126,20 +135,20 @@
   @keyframes walk { from { transform: translateX(-330px); } 50% { transform: translateX(-120px) translateY(-14px); } 75% { transform: translateX(-30px); } }
   @keyframes flash { from { opacity: 1; } }
   @media (min-width: 900px) { #items { justify-content: safe center; } }
-  @media (max-width: 420px) { #btns > * { min-width: 50px; font-size: 13px; padding: 0 5px; } #place b { font-size: 21px; } #place svg { width: 72px; height: 54px; } #acts button { font-size: 14px; } }
-  @media (max-height: 700px) and (orientation: portrait) { #hud { gap: 6px; } #place { padding: 2px 12px 2px 4px; gap: 8px; border-width: 3px; } #place svg { width: 48px; height: 36px; border-width: 2px; } #place small { font-size: 11px; line-height: 1.2; } #place b { font-size: 18px; } #say { padding: 4px 10px; font-size: 15px; } }
+  @media (max-width: 420px) { #btns > * { min-width: 50px; font-size: 13px; padding: 0 5px; } #place { gap: 8px; padding-right: 10px; } #place b { font-size: 20px; } #place svg { width: 60px; height: 45px; } #sign { gap: 6px; } #roll { width: 58px; font-size: 12px; } #roll svg { width: 30px; height: 30px; } #acts button { font-size: 14px; } }
+  @media (max-height: 700px) and (orientation: portrait) { #hud { gap: 6px; } #place { padding: 2px 12px 2px 4px; gap: 8px; border-width: 3px; } #place svg { width: 48px; height: 36px; border-width: 2px; } #place small { font-size: 11px; line-height: 1.2; } #place b { font-size: 17px; } #roll { width: 54px; padding: 0; border-width: 3px; font-size: 11px; } #roll svg { width: 24px; height: 24px; } #say { padding: 4px 10px; font-size: 15px; } }
   @media (max-height: 520px) and (orientation: landscape) { /* 눕힌 휴대폰: 옷장을 오른쪽에 둔다 */
     #app { flex-direction: row; }
     #closet { width: 46%; display: flex; flex-direction: column; border-top: 0; border-left: 4px solid var(--ink); padding: 62px calc(8px + env(safe-area-inset-right)) 8px 8px; }
-    #tabs, #acts { width: 100%; } #tabs button { height: 40px; } #acts button { height: 44px; }
+    #tabs, #acts { width: 100%; } #tabs button { height: 40px; } #acts button { height: 44px; font-size: 13px; }
     #items { flex: 1; min-height: 0; width: 100%; flex-wrap: wrap; justify-content: center; align-content: flex-start; overflow: hidden auto; margin: 6px 0; }
     #items button { touch-action: pan-y; flex-basis: 76px; }
-    #hud { flex-direction: row; align-items: center; right: 8px; left: calc(8px + env(safe-area-inset-left)); gap: 8px; } #place { flex: 1; min-width: 0; padding: 4px 8px; border-width: 3px; } #place svg { display: none; } #place b { font-size: 18px; } #place small { font-size: 12px; } #modes button { padding: 0 7px; font-size: 13px; }
+    #hud { flex-direction: row; align-items: center; right: 8px; left: calc(8px + env(safe-area-inset-left)); gap: 8px; } #sign { flex: 1; min-width: 0; gap: 5px; } #roll { width: 50px; padding: 0; border-width: 3px; font-size: 11px; } #roll svg { width: 26px; height: 26px; } #place { flex: 1; min-width: 0; padding: 4px 8px; border-width: 3px; } #place svg { display: none; } #place b { font-size: 15px; } #place small { font-size: 11px; } #modes button { padding: 0 7px; font-size: 13px; }
     #saka { padding: 84px 4px 4px; } #say { top: 78px; }
     #trip { flex-direction: row; } #trip .photo { width: min(52%, calc((100vh - 110px) * 1.33)); min-width: 0; } #trip .side { width: 40%; } #gift { flex-wrap: wrap; } #gift span { flex-basis: 100%; text-align: center; }
     #card svg { height: 104px; } #card > div { padding: 12px 20px; } #card p { margin-bottom: 10px; }
   }
-  @media (prefers-reduced-motion: reduce) { #saka[data-move], #saka .tailG { animation: none !important; } #saka .emo { display: none; } #saka .sakaG, #saka.fly .sakaG, #saka.fly .wind, #saka.pop, #place.pop, #trip.walk .sakaG, #trip .stamp, #flash.on { animation: none; } #trip .photo { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #saka[data-move], #saka .tailG { animation: none !important; } #saka .emo { display: none; } #saka .sakaG, #saka.fly .sakaG, #saka.fly .wind, #saka.pop, #roll.spin svg, #place.pop, #trip.walk .sakaG, #trip .stamp, #flash.on { animation: none; } #trip .photo { transition: none; } }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 </head>
@@ -147,18 +156,24 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <clipPath id="bodyClip"><path d="M-115 0 C-80 -40 -30 -58 15 -52 C60 -46 80 -20 80 4 C80 36 45 54 5 54 C-40 54 -85 30 -115 0Z"/></clipPath>
   <clipPath id="tailClip"><path d="M-104 0 C-122 -8 -134 -30 -154 -32 C-147 -12 -147 12 -154 32 C-134 30 -122 8 -104 0Z"/></clipPath>
+  <filter id="hue1" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="51"/></filter>
+  <filter id="hue2" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="102"/></filter>
+  <filter id="hue3" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="153"/></filter>
+  <filter id="hue4" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="204"/></filter>
+  <filter id="hue5" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="255"/></filter>
+  <filter id="hue6" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="306"/></filter>
 </defs></svg>
 <div id="app">
   <div id="stage">
     <svg id="room" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
     <svg id="saka" viewBox="-176 -122 292 222" preserveAspectRatio="xMidYMax meet" role="img" aria-label="사카밤바스피스"></svg>
-    <div id="hud"><div id="modes"><button id="modeTrip" type="button">외출</button><button id="modeFree" type="button">마음대로</button></div><div id="place"></div></div>
+    <div id="hud"><div id="modes"><button id="modeTrip" type="button">외출</button><button id="modeFree" type="button">마음대로</button></div><div id="sign"><div id="place"></div><button id="roll" type="button" aria-label="장소를 아무 데나 바꾸기"><svg viewBox="0 0 40 40" aria-hidden="true" stroke="#2B2A33" stroke-width="3"><rect x="6" y="6" width="28" height="28" rx="7" fill="#fff" transform="rotate(10 20 20)"/><g fill="#F2564B" stroke="none"><circle cx="14.5" cy="12.5" r="3"/><circle cx="20" cy="20" r="3"/><circle cx="25.5" cy="27.5" r="3"/><circle cx="27" cy="14.5" r="3"/><circle cx="13" cy="25.5" r="3"/></g></svg>다른 곳</button></div></div>
     <div id="say" aria-live="polite" hidden></div>
   </div>
   <div id="closet">
     <div id="tabs" role="tablist" aria-label="옷 종류"></div>
     <div id="items"></div>
-    <div id="acts"><button id="strip" type="button">다 벗기</button><button id="dice" type="button">아무거나</button><button id="bg" type="button" hidden>배경</button><button id="main" type="button">외출하기</button></div>
+    <div id="acts"><button id="strip" type="button">다 벗기</button><button id="dice" type="button">아무거나</button><button id="dye" type="button" aria-label="색 바꾸기">색</button><button id="bg" type="button" hidden>배경</button><button id="main" type="button">외출하기</button></div>
   </div>
 </div>
 <div id="btns"><a href="../../index.html">오락실</a><button id="albumBtn" type="button">사진첩</button><button id="muteBtn" type="button">소리 끔</button></div>
@@ -179,7 +194,7 @@
 
 /* ---------- 조정하기 쉬운 값 ---------- */
 const TUNE = {
-  startWith: ['straw', 'beanie', 'party', 'sun', 'mous', 'bow', 'scarf', 'stripe', 'knit', 'tux', 'ribbon', 'boot'], // 처음부터 있는 옷
+  startWith: ['straw', 'beanie', 'party', 'sun', 'mous', 'bow', 'scarf', 'stripe', 'knit', 'tux', 'ribbon', 'boot', 'tiara', 'bunny', 'heart', 'gem', 'princess', 'dotty', 'jean', 'kite'], // 처음부터 있는 옷
   giftMin: 1,        // 외출 한 번에 생기는 새 옷의 수 (적어도)
   giftMax: 3,        // (많아야)
   maxPhotos: 40,     // 사진첩에 남기는 사진 수 (넘으면 오래된 것부터 빠진다)
@@ -203,6 +218,9 @@ const bars = (xs, color, w) => xs.map(x => `<path d="M${x} -70 Q${x + 4} 0 ${x} 
 const along = (n, f) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1), q = 1 - t; return f(q * q * -2 + 2 * q * t * -20 + t * t * 4, q * q * -53 + t * t * 54, i); }).join(''); // 목둘레를 따라 놓기
 const daisy = (x, y, r, color) => `<g stroke-width="2.5">${[0, 1, 2, 3, 4].map(i => `<circle cx="${(x + Math.sin(i * 1.257) * r).toFixed(1)}" cy="${(y - Math.cos(i * 1.257) * r).toFixed(1)}" r="${r * 0.72}" fill="${color}"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r * 0.6}" fill="#FFD166"/></g>`;
 const star = (x, y, r, inner = 0.48) => 'M' + Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, k = i % 2 ? r * inner : r; return `${(x + Math.sin(a) * k).toFixed(1)} ${(y - Math.cos(a) * k).toFixed(1)}`; }).join('L') + 'Z';
+const cut = (d, color, extra = '') => `<g clip-path="url(#bodyClip)"><path d="${d}" fill="${color}"/>${extra}</g>`; // 몸통 일부만 덮는 옷
+const gown = (color, light, extra) => `<path d="M-40 -51 C-60 -56 -88 -70 -120 -72 Q-108 -52 -124 -36 Q-112 -18 -126 0 Q-112 18 -124 38 Q-108 54 -118 74 C-88 72 -60 60 -40 54 Q-52 0 -40 -51Z" fill="${light}"/><path d="M-40 -51 C-58 -55 -78 -62 -98 -63 Q-88 -42 -102 -26 Q-90 0 -102 28 Q-88 44 -96 65 C-78 64 -58 58 -40 54 Q-52 0 -40 -51Z" fill="${color}"/>${cut('M-44 -70 H-6 Q-22 0 -4 70 H-44 Q-56 0 -44 -70Z', color, '<path d="M-10 -70 Q-26 0 -8 70" fill="none" stroke="#fff" stroke-width="6"/>')}${extra}`; // 드레스: 꼬리 쪽으로 퍼지는 치마
+const tied = color => `<path d="M-107 -9 V9" fill="none" stroke-width="13"/><path d="M-107 -9 V9" fill="none" stroke="${color}" stroke-width="6"/>`; // 꼬리 이음매에 묶은 끈
 const ITEMS = {
   straw: { slot: 'hat', name: '밀짚모자', say: '그늘이 생겼어.', art: onHead('<ellipse rx="48" ry="11" fill="#F2D27A"/><path d="M-26 -3 C-26 -38 26 -38 26 -3 Q0 6 -26 -3Z" fill="#F2D27A"/><path d="M-24 -9 Q0 0 24 -9" fill="none" stroke="#F27D72" stroke-width="8"/>') },
   beanie: { slot: 'hat', name: '털모자', say: '귀가 없는데 귀가 따뜻해.', art: onHead('<path d="M-33 4 C-34 -46 34 -46 33 4Z" fill="#F27D72"/><path d="M-12 -4 V-30 M12 -4 V-30" fill="none" stroke="#C95C55" stroke-width="5"/><circle cy="-38" r="11" fill="#FFF4D6"/><rect x="-38" y="-6" width="76" height="16" rx="8" fill="#FFF4D6"/>') },
@@ -238,7 +256,7 @@ const ITEMS = {
   cape: { slot: 'body', name: '영웅 망토', say: '아무도 안 구했어.', back: '<path d="M0 -50 C-40 -92 -104 -66 -160 -88 C-150 -58 -172 -44 -156 -14 C-110 -22 -80 -12 -30 -20Z" fill="#F2564B"/>', art: `<path d="M-2 -52 Q-20 0 4 53" fill="none" stroke-width="16"/><path d="M-2 -52 Q-20 0 4 53" fill="none" stroke="#F2564B" stroke-width="9"/><path d="${star(-48, 6, 20)}" fill="#FFD166"/>` },
   dino: { slot: 'body', name: '공룡 옷', say: '어흥. 아니, 크앙.', back: '<path d="M-92 -18 L-96 -48 L-70 -32 L-66 -66 L-42 -44 L-32 -78 L-10 -48Z" fill="#FF9F80"/>', art: cloth('#8CCB6E', '<g fill="#6BAA50" stroke="none"><circle cx="-66" cy="-8" r="8"/><circle cx="-40" cy="-24" r="7"/><circle cx="-38" cy="10" r="9"/><circle cx="-62" cy="18" r="5"/></g><path d="M-90 42 Q-50 20 -4 40 V70 H-90Z" fill="#F4EBB0" stroke="none"/>') },
   bee: { slot: 'body', name: '꿀벌 옷', say: '윙. 됐지?', back: '<g fill="#D8F3F8"><ellipse cx="-62" cy="-64" rx="15" ry="30" transform="rotate(-24 -62 -64)"/><ellipse cx="-30" cy="-72" rx="15" ry="30" transform="rotate(12 -30 -72)"/></g>', art: cloth('#FFD166', bars([-74, -50, -26], '#2B2A33', 12)) },
-  tube: { slot: 'body', name: '수영 튜브', say: '끼었어.', art: '<path d="M-44 -50 Q-62 0 -44 56" fill="none" stroke-width="41"/><path d="M-44 -50 Q-62 0 -44 56" fill="none" stroke="#fff" stroke-width="33"/><path d="M-44 -50 Q-62 0 -44 56" fill="none" stroke="#F27D72" stroke-width="33" stroke-linecap="butt" stroke-dasharray="22 22"/>' },
+  tube: { slot: 'body', wide: true, name: '수영 튜브', say: '끼었어.', art: '<path d="M-44 -50 Q-62 0 -44 56" fill="none" stroke-width="41"/><path d="M-44 -50 Q-62 0 -44 56" fill="none" stroke="#fff" stroke-width="33"/><path d="M-44 -50 Q-62 0 -44 56" fill="none" stroke="#F27D72" stroke-width="33" stroke-linecap="butt" stroke-dasharray="22 22"/>' },
   pj: { slot: 'body', name: '별 잠옷', say: '벌써 졸려.', art: cloth('#8F86D6', [[-66, -10, 8], [-42, -30, 7], [-36, 2, 9], [-62, 18, 7], [-30, 34, 8]].map(([x, y, r]) => `<path d="${star(x, y, r)}" fill="#FFE9A8" stroke="none"/>`).join('') + bars([-20], '#fff', 4)) },
 
   ribbon: { slot: 'tail', top: true, name: '꼬리 리본', say: '뒤에 뭐 있어?', art: '<path d="M-107 0 L-125 -29 H-89Z M-107 0 L-125 29 H-89Z" fill="#FF9FC4"/><circle cx="-107" cy="0" r="8.5" fill="#FF9FC4"/>' },
@@ -246,7 +264,56 @@ const ITEMS = {
   sock: { slot: 'tail', top: true, name: '꼬리 양말', say: '꼬리가 안 시려.', art: '<path d="M-104 0 C-122 -8 -134 -30 -154 -32 C-147 -12 -147 12 -154 32 C-134 30 -122 8 -104 0Z" fill="#F27D72" stroke-width="7"/><g clip-path="url(#tailClip)" stroke="none" fill="#FFF4D6"><rect x="-120" y="-40" width="8" height="80"/><rect x="-134" y="-40" width="8" height="80"/><rect x="-148" y="-40" width="8" height="80"/></g><path d="M-107 -9 V9" fill="none" stroke-width="18"/><path d="M-107 -9 V9" fill="none" stroke="#FFF4D6" stroke-width="10"/>' },
   bell: { slot: 'tail', top: true, name: '방울', say: '딸랑. 나 여기 있어.', art: '<path d="M-107 -9 V9" fill="none" stroke-width="13"/><path d="M-107 -9 V9" fill="none" stroke="#F27D72" stroke-width="6"/><circle cx="-107" cy="26" r="15" fill="#FFD166"/><path d="M-121 26 H-93 M-107 30 V40" fill="none" stroke-width="3.5"/>' },
   balloon: { slot: 'tail', top: true, name: '풍선', say: '조금 가벼워졌어.', art: '<path d="M-107 -4 Q-114 -32 -107 -58" fill="none" stroke-width="3"/><path d="M-107 -58 C-133 -68 -133 -112 -107 -112 C-81 -112 -81 -68 -107 -58Z" fill="#F27D72"/><path d="M-117 -95 Q-114 -103 -107 -104" stroke="#fff" fill="none"/><path d="M-107 -9 V9" fill="none" stroke-width="13"/><path d="M-107 -9 V9" fill="none" stroke="#F27D72" stroke-width="6"/>' },
-  wheel: { slot: 'tail', top: true, name: '바람개비', say: '앞으로 가면 돌아.', art: '<g transform="translate(41 0)"><path d="M-148 4 V-62" fill="none" stroke-width="8"/><path d="M-148 4 V-62" fill="none" stroke="#FFF4D6" stroke-width="3"/><g stroke-width="3"><path d="M-148 -66 V-94 Q-128 -90 -148 -66Z" fill="#F27D72"/><path d="M-148 -66 H-120 Q-124 -46 -148 -66Z" fill="#FFD166"/><path d="M-148 -66 V-38 Q-168 -42 -148 -66Z" fill="#5CCFDB"/><path d="M-148 -66 H-174 Q-172 -86 -148 -66Z" fill="#B58CF0"/><circle cx="-148" cy="-66" r="4" fill="#fff"/></g></g><path d="M-107 -9 V9" fill="none" stroke-width="13"/><path d="M-107 -9 V9" fill="none" stroke="#5CCFDB" stroke-width="6"/>' }
+  wheel: { slot: 'tail', top: true, name: '바람개비', say: '앞으로 가면 돌아.', art: '<g transform="translate(41 0)"><path d="M-148 4 V-62" fill="none" stroke-width="8"/><path d="M-148 4 V-62" fill="none" stroke="#FFF4D6" stroke-width="3"/><g stroke-width="3"><path d="M-148 -66 V-94 Q-128 -90 -148 -66Z" fill="#F27D72"/><path d="M-148 -66 H-120 Q-124 -46 -148 -66Z" fill="#FFD166"/><path d="M-148 -66 V-38 Q-168 -42 -148 -66Z" fill="#5CCFDB"/><path d="M-148 -66 H-174 Q-172 -86 -148 -66Z" fill="#B58CF0"/><circle cx="-148" cy="-66" r="4" fill="#fff"/></g></g><path d="M-107 -9 V9" fill="none" stroke-width="13"/><path d="M-107 -9 V9" fill="none" stroke="#5CCFDB" stroke-width="6"/>' },
+  /* ---- 더 넣은 옷 ---- */
+  tiara: { slot: 'hat', name: '티아라', say: '공주라고 불러 줘.', art: onHead('<path d="M-31 3 Q0 13 31 3 L32 -9 Q22 -12 17 -22 Q10 -12 0 -38 Q-10 -12 -17 -22 Q-22 -12 -32 -9Z" fill="#DDF3FB"/><g stroke-width="2.5"><circle cy="-13" r="6" fill="#FF9FC4"/><circle cx="-18" cy="-6" r="3.5" fill="#B58CF0"/><circle cx="18" cy="-6" r="3.5" fill="#B58CF0"/></g>') },
+  wizard: { slot: 'hat', name: '마법사 모자', say: '수리수리 사카수리.', art: onHead(`<ellipse rx="46" ry="11" fill="#6A57BD"/><path d="M-26 -3 L-6 -48 L26 -68 L15 -42 L26 -3 Q0 6 -26 -3Z" fill="#6A57BD"/><path d="${star(-3, -22, 9)}" fill="#FFD166" stroke-width="2.5"/><path d="M-25 -7 Q0 2 25 -7" fill="none" stroke="#FFD166" stroke-width="5"/>`) },
+  pirate: { slot: 'hat', name: '해적 모자', say: '보물 내놔. 없으면 간식.', art: onHead('<path d="M-48 4 Q-44 -20 -24 -24 Q0 -54 24 -24 Q44 -20 48 4 Q0 -12 -48 4Z" fill="#4A4856"/><path d="M-12 -12 L12 -26 M12 -12 L-12 -26" stroke="#fff" stroke-width="5"/><circle cy="-22" r="8.5" fill="#fff" stroke-width="2.5"/><g fill="#2B2A33" stroke="none"><circle cx="-3" cy="-22" r="2"/><circle cx="3.5" cy="-22" r="2"/></g>') },
+  cap: { slot: 'hat', name: '야구 모자', say: '공은 안 보여.', art: onHead('<path d="M-29 3 C-32 -42 28 -42 29 3 Q0 10 -29 3Z" fill="#4E8FD6"/><path d="M0 -31 V-4" fill="none" stroke="#3A74B5" stroke-width="3"/><path d="M18 -2 Q52 -8 60 8 Q38 14 14 7Z" fill="#F27D72"/><circle cy="-32" r="4" fill="#F27D72"/>') },
+  gat: { slot: 'hat', name: '갓', say: '에헴. 이리 오너라.', art: onHead('<ellipse rx="54" ry="11" fill="#4A4856" fill-opacity=".85"/><path d="M-21 -2 L-17 -42 Q0 -37 17 -42 L21 -2 Q0 6 -21 -2Z" fill="#4A4856"/><path d="M-21 -7 Q0 1 21 -7" fill="none" stroke="#B58CF0" stroke-width="4"/>') },
+  bunny: { slot: 'hat', name: '토끼 귀', say: '깡충. 못 뛰어.', art: onHead('<g><ellipse cx="-14" cy="-36" rx="11" ry="32" transform="rotate(-12 -14 -36)" fill="#fff"/><ellipse cx="14" cy="-36" rx="11" ry="32" transform="rotate(14 14 -36)" fill="#fff"/><g stroke="none" fill="#FFB3CF"><ellipse cx="-14" cy="-34" rx="5" ry="20" transform="rotate(-12 -14 -36)"/><ellipse cx="14" cy="-34" rx="5" ry="20" transform="rotate(14 14 -36)"/></g></g><path d="M-30 4 Q0 -14 30 4" fill="none" stroke-width="11"/><path d="M-30 4 Q0 -14 30 4" fill="none" stroke="#FFB3CF" stroke-width="5"/>') },
+  santa: { slot: 'hat', name: '산타 모자', say: '착한 물고기 명단에 내가 없어.', art: onHead('<path d="M-31 0 C-28 -50 20 -58 46 -24 Q32 -26 30 0Z" fill="#F2564B"/><circle cx="48" cy="-20" r="10" fill="#fff"/><rect x="-37" y="-7" width="74" height="16" rx="8" fill="#fff"/>') },
+  perm: { slot: 'hat', name: '뽀글 머리', say: '머리카락이 생겼어!', art: (() => { const l = [[-26, -4, 13], [-30, -22, 14], [-14, -38, 15], [8, -42, 15], [26, -28, 15], [30, -8, 13], [0, -18, 24], [-8, -2, 12], [12, -3, 12]], c = (e, f) => l.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + e}" fill="${f}" stroke="none"/>`).join(''); return onHead(c(4, '#2B2A33') + c(0, '#A8613C') + '<path d="M-22 -20 q6 -7 11 0 M0 -32 q7 -7 12 0 M10 -14 q6 -7 11 0 M-10 -8 q5 -6 10 0" fill="none" stroke="#7F4527" stroke-width="3.5"/>'); })() },
+  halo: { slot: 'hat', name: '천사 고리', say: '나 착해. 아마.', art: onHead('<ellipse cy="-28" rx="32" ry="10" fill="none" stroke-width="13"/><ellipse cy="-28" rx="32" ry="10" fill="none" stroke="#FFE07A" stroke-width="6"/>') },
+  ufo: { slot: 'hat', name: '꼬마 비행접시', say: '나 지금 납치당하는 중이야?', art: onHead('<path d="M-15 -24 L-30 2 Q0 12 30 2 L15 -24Z" fill="#FFF4B0" fill-opacity=".65" stroke="none"/><path d="M-19 -36 C-18 -66 18 -66 19 -36Z" fill="#9BE1F2"/><ellipse cy="-32" rx="44" ry="12" fill="#A7ADB3"/><g fill="#FFD166" stroke-width="2.5"><circle cx="-25" cy="-31" r="4"/><circle cy="-27" r="4"/><circle cx="25" cy="-31" r="4"/></g>') },
+  pot: { slot: 'hat', name: '냄비', say: '라면 먹던 거 아니지?', art: onHead('<path d="M-36 -12 H-46 V-22 H-36 M36 -12 H46 V-22 H36" fill="none" stroke-width="6"/><path d="M-35 4 V-32 Q0 -42 35 -32 V4 Q0 13 -35 4Z" fill="#E8B23E"/><path d="M-35 -4 Q0 5 35 -4" fill="none"/><path d="M-22 -27 Q-10 -31 0 -31" fill="none" stroke="#fff"/>') },
+  cake: { slot: 'hat', name: '딸기 케이크', say: '한 입만. 아, 내 머리구나.', art: onHead('<path d="M-29 2 V-22 H29 V2 Q0 10 -29 2Z" fill="#FFF4D6"/><path d="M-31 -24 H31 V-14 Q25 -4 20 -13 Q14 -2 8 -13 Q1 -1 -6 -13 Q-13 -3 -18 -13 Q-26 -3 -31 -14Z" fill="#FF9FC4"/><path d="M0 -25 C-14 -33 -8 -43 0 -40 C8 -43 14 -33 0 -25Z" fill="#F2564B" stroke-width="3"/><path d="M-5 -42 L0 -38 L5 -42" fill="none" stroke="#5D9642" stroke-width="4"/>') },
+
+  heart: { slot: 'face', name: '하트 안경', say: '다 예뻐 보여. 너도.', art: '<path d="M-6 -16 L-20 -20 M36 -14 H42" fill="none"/>' + [16, 62].map(x => `<path fill-rule="evenodd" fill="#F2667F" d="M${x} 16 C${x - 40} -8 ${x - 24} -44 ${x} -28 C${x + 24} -44 ${x + 40} -8 ${x} 16Z M${x - 12} -12 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0Z"/>`).join('') },
+  ball: { slot: 'face', name: '무도회 가면', say: '내가 누군지 모르겠지?', art: '<path d="M80 -24 Q92 -58 76 -70 Q70 -46 68 -26Z" fill="#FFD166"/><path fill-rule="evenodd" fill="#8F5FC7" d="M-12 -30 Q39 -38 90 -30 Q88 4 64 7 Q47 7 39 -4 Q31 7 14 7 Q-10 4 -12 -30Z M4 -12 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0Z M50 -12 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0Z"/><path d="M34 -28 L39 -20 L44 -28" fill="none" stroke="#FFD166"/>' },
+  beard: { slot: 'face', name: '하얀 수염', say: '허허허. 나 백 살이야.', art: '<path fill-rule="evenodd" fill="#fff" d="M6 8 Q22 2 38 9 Q56 2 76 8 Q82 36 64 50 Q58 66 48 60 Q40 78 30 62 Q18 66 14 50 Q0 36 6 8Z M25 11 L40 36 L55 11Z"/>' },
+  blush: { slot: 'face', name: '볼 터치', say: '부끄러운 거 아니야. 그린 거야.', art: '<g fill="#FF8FA8" stroke="none"><ellipse cx="6" cy="12" rx="10" ry="7"/><ellipse cx="69" cy="12" rx="8.5" ry="7"/></g><path d="M1 10 l3 5 M8 10 l3 5 M65 10 l3 5 M71 10 l3 5" stroke="#D9304F" stroke-width="2.5"/>' },
+  three: { slot: 'face', name: '삼디 안경', say: '와, 네가 튀어나와 보여.', art: '<path d="M0 -17 L-20 -22 M33 -18 H45" fill="none"/><rect x="-3" y="-28" width="37" height="31" rx="5" fill="#F2564B" fill-opacity=".5" stroke-width="10"/><rect x="45" y="-28" width="37" height="31" rx="5" fill="#4E8FD6" fill-opacity=".5" stroke-width="10"/><g fill="none" stroke="#fff"><rect x="-3" y="-28" width="37" height="31" rx="5"/><rect x="45" y="-28" width="37" height="31" rx="5"/></g>' },
+
+  gem: { slot: 'neck', name: '보석 목걸이', say: '사탕 아니야. 핥아 봤어.', art: '<path d="M-2 -52 Q-20 0 8 52" fill="none" stroke-width="11"/><path d="M-2 -52 Q-20 0 8 52" fill="none" stroke="#FFD166" stroke-width="4"/><path d="M-10 56 L0 46 H22 L32 56 L11 82Z" fill="#5CCFDB"/><path d="M-10 56 H32 M4 56 L11 80 L18 56" fill="none" stroke-width="3"/>' },
+  ruff: { slot: 'neck', name: '주름 목장식', say: '옛날 그림에서 나왔어.', art: along(8, (x, y) => `<circle cx="${(x - 2).toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="#fff"/>`) + along(8, (x, y) => `<path d="M${(x - 9).toFixed(1)} ${y.toFixed(1)} h13" stroke="#A7ADB3" stroke-width="3"/>`) },
+  phones: { slot: 'neck', name: '헤드폰', say: '둠칫. 안 움직였어.', art: '<path d="M-2 -52 Q-22 0 4 53" fill="none" stroke-width="15"/><path d="M-2 -52 Q-22 0 4 53" fill="none" stroke="#5F7FD3" stroke-width="8"/><rect x="-25" y="-19" width="24" height="38" rx="11" fill="#F27D72"/><path d="M-13 -9 V9" stroke="#fff"/>' },
+  camera: { slot: 'neck', name: '카메라', say: '너도 찍어 줄까? 손이 없네.', art: '<path d="M-2 -52 Q-20 0 8 52" fill="none" stroke-width="6"/><path d="M-4 50 L0 43 H14 L18 50Z" fill="#6E7F86"/><rect x="-16" y="50" width="50" height="33" rx="6" fill="#6E7F86"/><circle cx="9" cy="66" r="11" fill="#9BE1F2"/><circle cx="27" cy="57" r="2.5" fill="#F2564B" stroke="none"/>' },
+  bib: { slot: 'neck', name: '턱받이', say: '맘마.', art: '<path d="M-2 42 Q36 58 66 34 Q70 82 36 88 Q0 86 -2 42Z" fill="#fff"/><path d="M6 76 Q34 88 60 72" fill="none" stroke="#9BE1F2"/><path d="M24 66 q9 -10 18 0 q-9 10 -18 0Z M24 66 l-7 -6 v12Z" fill="#FF9F80" stroke-width="2.5"/>' },
+
+  princess: { slot: 'body', name: '공주 드레스', wide: true, say: '오늘은 사카 공주야.', art: gown('#FF8FBC', '#FFC4DB', `<path d="${star(-76, -24, 8)}${star(-96, 8, 8)}${star(-72, 30, 8)}" fill="#fff" stroke="none"/><path d="M-44 0 L-62 -15 V15Z M-44 0 L-27 -15 V15Z" fill="#FFD166"/><circle cx="-44" cy="0" r="6" fill="#FFD166"/>`) },
+  ice: { slot: 'body', name: '얼음 드레스', wide: true, say: '시원해. 문은 안 닫을래.', art: gown('#7CC8EA', '#DDF5FD', [[-78, -28, 9], [-96, 6, 10], [-74, 34, 9]].map(([x, y, r]) => `<path d="M${x - r} ${y} H${x + r} M${x - r / 2} ${y - r} L${x + r / 2} ${y + r} M${x + r / 2} ${y - r} L${x - r / 2} ${y + r}" stroke="#fff" stroke-width="3"/>`).join('') + '<path d="M-44 -14 L-34 0 L-44 14 L-54 0Z" fill="#fff"/>') },
+  rose: { slot: 'body', name: '장미 드레스', wide: true, say: '가시는 뺐어.', art: gown('#D9304F', '#F2778B', daisy(-78, -26, 8, '#FFC4DB') + daisy(-94, 12, 8, '#FFC4DB') + daisy(-70, 34, 8, '#FFC4DB') + daisy(-44, 0, 9, '#fff')) },
+  night: { slot: 'body', name: '밤하늘 드레스', wide: true, say: '별은 내가 땄어. 떨어진 거.', art: gown('#3A3F7A', '#5C64B0', [[-76, -32, 7], [-98, -8, 8], [-72, 8, 6], [-92, 32, 7]].map(([x, y, r]) => `<path d="${star(x, y, r)}" fill="#FFE07A" stroke="none"/>`).join('') + '<path d="M-42 -12 a13 13 0 1 0 0 24 a10 10 0 0 1 0 -24Z" fill="#FFE07A" stroke-width="3"/>') },
+  tutu: { slot: 'body', name: '발레복', wide: true, say: '발끝으로 섰어. 발은 없지만.', art: '<ellipse cx="-58" cy="2" rx="24" ry="80" fill="#FFD9E8"/><ellipse cx="-52" cy="2" rx="17" ry="68" fill="#FFB3CF"/><path d="M-62 -62 V-34 M-64 64 V38 M-52 -58 V-38 M-52 62 V42" fill="none" stroke="#fff"/>' + cut('M-50 -70 H-6 Q-22 0 -4 70 H-50 Q-60 0 -50 -70Z', '#FF9FC4') },
+  dobok: { slot: 'body', name: '태권도복', say: '얍! 놀랐지? 나도.', art: cloth('#fff', bars([-11], '#2B2A33', 10) + bars([-56], '#2B2A33', 11)) + '<path d="M-54 4 L-64 30 L-54 32 L-48 8 L-38 30 L-30 24 L-44 0Z" fill="#4A4856"/>' },
+  armor: { slot: 'body', name: '기사 갑옷', say: '철컹. 무거워서 가라앉아.', art: cloth('#BCC6CC', bars([-70, -50, -30], '#7E8A92', 4) + '<g fill="#FFD166" stroke-width="2.5"><circle cx="-60" cy="-20" r="4"/><circle cx="-40" cy="-28" r="4"/><circle cx="-60" cy="20" r="4"/><circle cx="-40" cy="30" r="4"/></g><path d="M-56 -8 H-34 V4 Q-38 14 -45 17 Q-52 14 -56 4Z" fill="#F2564B" stroke-width="3"/>') },
+  aloha: { slot: 'body', name: '꽃무늬 셔츠', say: '휴가 냈어.', art: cloth('#F2564B', daisy(-70, -14, 8, '#fff') + daisy(-40, -30, 8, '#FFD166') + daisy(-36, 8, 8, '#fff') + daisy(-64, 18, 8, '#FFD166') + daisy(-28, 38, 8, '#fff')) },
+  dotty: { slot: 'body', name: '물방울 원피스', wide: true, say: '땡땡이 세다가 잠들었어.', art: '<path d="M-74 -40 Q-90 -50 -100 -44 Q-94 -26 -102 -12 Q-94 0 -102 14 Q-94 28 -100 44 Q-88 50 -72 42Z" fill="#fff"/>' + cut('M-76 -70 H-6 Q-22 0 -4 70 H-76 Q-86 0 -76 -70Z', '#F7C93E', [[-66, -20], [-44, -32], [-26, -44], [-34, -6], [-56, 4], [-66, 24], [-40, 22], [-24, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#fff" stroke="none"/>`).join('')) },
+  jean: { slot: 'body', name: '멜빵바지', say: '주머니에 조개 세 개 있어.', art: cloth('#FFF4D6', '<path d="M-100 -70 H-50 Q-58 0 -50 70 H-100Z" fill="#4E7FB8"/><path d="M-52 -20 H-6 M-52 20 H-6" stroke-width="15"/><path d="M-52 -20 H-6 M-52 20 H-6" stroke="#4E7FB8" stroke-width="8"/><g fill="#FFD166" stroke-width="2.5"><circle cx="-48" cy="-20" r="5"/><circle cx="-48" cy="20" r="5"/></g><path d="M-76 -9 H-62 V9 H-76Z" fill="#3D6797" stroke-width="3"/>') },
+  banana: { slot: 'body', name: '바나나 옷', say: '껍질 밟지 마.', back: '<path d="M-4 -46 Q-10 -86 -52 -82 Q-34 -66 -34 -46Z M-2 46 Q-10 90 -54 84 Q-34 68 -34 46Z" fill="#FFE07A"/>', art: cloth('#FFE07A', '<path d="M-90 -6 Q-50 -16 -14 -12 M-88 16 Q-50 18 -14 20" fill="none" stroke="#E0B93C"/>') },
+  fairy: { slot: 'body', name: '요정 날개', say: '소원 하나만. 내 소원이야.', back: '<g fill="#D9C7FA" fill-opacity=".9"><path d="M-40 -40 C-100 -60 -112 -112 -72 -112 C-40 -110 -30 -70 -30 -44Z"/><path d="M-34 -44 C-36 -84 -10 -116 14 -104 C30 -92 4 -60 -18 -46Z"/></g>', art: cloth('#B9E8A8', [[-64, -6, 6], [-40, 14, 7], [-42, -26, 5]].map(([x, y, r]) => `<path d="${star(x, y, r)}" fill="#fff" stroke="none"/>`).join('')) },
+  turtle: { slot: 'body', name: '거북 등딱지', say: '느린 건 원래 그래.', back: '<path d="M-98 -14 C-92 -88 -14 -100 -2 -46Z" fill="#5D9642"/><path d="M-76 -36 L-64 -66 L-36 -74 L-18 -52 M-64 -66 L-54 -42 M-36 -74 L-32 -50" fill="none" stroke="#3F7030"/>', art: '<path d="M-90 -18 Q-46 -30 -4 -50" fill="none" stroke-width="13"/><path d="M-90 -18 Q-46 -30 -4 -50" fill="none" stroke="#C9E08A" stroke-width="6"/><path d="M-26 -42 Q-38 4 -22 50" fill="none" stroke-width="9"/><path d="M-26 -42 Q-38 4 -22 50" fill="none" stroke="#C9E08A" stroke-width="3"/>' },
+  sailor: { slot: 'body', name: '세일러복', say: '바다의 이름으로 용서할게.', art: cloth('#fff', '<path d="M-4 -70 H-36 L-44 -14 L-16 6 L-34 70 H-2 Q-22 0 -4 -70Z" fill="#3E5FA8"/><path d="M-34 -50 L-38 -17 L-22 -4" fill="none" stroke="#fff" stroke-width="3"/>') + '<path d="M-16 8 L-40 -2 V20Z M-16 8 L-26 34 L-10 30Z" fill="#F2564B"/><circle cx="-16" cy="8" r="6" fill="#F2564B"/>' },
+  robot: { slot: 'body', name: '로봇 상자', wide: true, say: '삐. 나는. 사카. 봇.', art: '<rect x="-92" y="-62" width="84" height="122" rx="7" fill="#B9C4CA"/><rect x="-80" y="-46" width="60" height="32" rx="4" fill="#3A4A52"/><path d="M-74 -30 H-62 L-56 -40 L-48 -22 L-42 -30 H-26" fill="none" stroke="#7CF29A" stroke-width="3"/><g stroke-width="3"><circle cx="-70" cy="6" r="8" fill="#F2564B"/><circle cx="-50" cy="6" r="8" fill="#FFD166"/><circle cx="-30" cy="6" r="8" fill="#7CB85C"/></g><path d="M-78 30 H-22 M-78 42 H-22" />' },
+  melon: { slot: 'body', name: '수박 옷', say: '똑똑. 잘 익었어?', art: cloth('#F2667F', '<path d="M-90 -70 H-6 Q-14 -30 -18 -14 Q-50 -32 -100 -4Z" fill="#5D9642"/><path d="M-76 -40 L-72 -14 M-56 -56 L-52 -18 M-34 -62 L-32 -16" stroke="#2F5C24" stroke-width="7"/><g fill="#2B2A33" stroke="none"><ellipse cx="-66" cy="6" rx="3" ry="5"/><ellipse cx="-48" cy="22" rx="3" ry="5"/><ellipse cx="-34" cy="4" rx="3" ry="5"/><ellipse cx="-26" cy="32" rx="3" ry="5"/></g>') },
+  sushi: { slot: 'body', name: '초밥 옷', wide: true, say: '잠깐. 이 옷 이상해. 많이.', back: '<path d="M-96 18 C-112 86 60 92 58 30Z" fill="#fff"/><g stroke="#C5CACE" stroke-width="3"><path d="M-66 58 l8 4 M-20 68 l9 -3 M20 62 l8 -4 M-44 70 l7 1"/></g>', art: '<path d="M-38 -48 Q-54 8 -36 76" fill="none" stroke-width="33"/><path d="M-38 -48 Q-54 8 -36 76" fill="none" stroke="#2F4A3A" stroke-width="25"/>' },
+
+  rocket: { slot: 'tail', name: '로켓', top: true, say: '버튼 누르지 마. 누르지 말라니까.', art: '<path d="M-138 24 Q-158 16 -170 26 Q-158 28 -166 36 Q-150 38 -138 32Z" fill="#FF9F40"/><path d="M-138 16 L-146 8 H-126 M-138 40 L-146 48 H-126" fill="#F2564B"/><path d="M-138 15 H-96 Q-78 18 -72 28 Q-78 38 -96 41 H-138Z" fill="#F1F2EF"/><path d="M-96 15 Q-78 18 -72 28 Q-78 38 -96 41Z" fill="#F2564B"/><circle cx="-112" cy="28" r="6" fill="#9BE1F2" stroke-width="3"/>' + tied('#F2564B') },
+  kite: { slot: 'tail', name: '가오리연', top: true, say: '바람아, 불어라. 후.', art: '<path d="M-107 -4 Q-122 -30 -126 -56" fill="none" stroke-width="3"/><path d="M-126 -56 L-152 -82 L-126 -114 L-100 -82Z" fill="#F27D72"/><path d="M-126 -56 V-114 M-152 -82 H-100" stroke-width="3"/><g fill="#2B2A33" stroke="none"><circle cx="-134" cy="-88" r="3"/><circle cx="-118" cy="-88" r="3"/></g>' + tied('#FFD166') },
+  lamp: { slot: 'tail', name: '청사초롱', top: true, say: '밤길은 내가 밝힐게. 낮이네.', art: '<path d="M-107 4 V20" fill="none" stroke-width="3"/><path d="M-122 20 H-92 L-88 42 H-126Z" fill="#5FA8D3"/><path d="M-126 42 H-88 L-92 62 H-122Z" fill="#F2564B"/><path d="M-107 62 V74" stroke="#FFD166"/><path d="M-124 20 H-90 M-122 63 H-92" />' + tied('#5FA8D3') },
+  cans: { slot: 'tail', name: '깡통 줄', top: true, say: '달그락. 조용히 다닐 수가 없어.', art: '<path d="M-107 4 Q-116 30 -132 36 M-107 4 Q-104 30 -100 42" fill="none" stroke-width="3"/>' + [[-146, 34, '#7CB85C'], [-112, 42, '#F27D72']].map(([x, y, c]) => `<path d="M${x} ${y} V${y + 26} Q${x + 12} ${y + 32} ${x + 24} ${y + 26} V${y}Z" fill="${c}"/><ellipse cx="${x + 12}" cy="${y}" rx="12" ry="5" fill="#DDE5E8"/>`).join('') + tied('#A7ADB3') },
+  ring: { slot: 'tail', name: '꼬리 반지', top: true, say: '손가락이 없어서 꼬리에 꼈어.', art: '<path d="M-107 -12 V12" stroke-width="17"/><path d="M-107 -12 V12" stroke="#FFD166" stroke-width="9"/><path d="M-120 -32 L-113 -40 H-101 L-94 -32 L-107 -16Z" fill="#DDF5FD"/><path d="M-120 -32 H-94 M-111 -32 L-107 -18 L-103 -32" fill="none" stroke-width="2.5"/>' }
 };
 
 // 입힐 때 하는 말을 더 늘린 것. 위의 say와 섞어서, 방금 한 말은 빼고 고른다
@@ -289,7 +356,51 @@ const MORE = {
   sock: ['구멍 안 났지?', '꼬리에 발가락은 없어.', '짝이 없어도 괜찮아.', '꼬리 냄새는 맡지 마.'],
   bell: ['이제 숨바꼭질은 못 해.', '딸랑딸랑. 두 번 울렸다.', '고양이 오는 거 아니지?', '누르면 나가요. 아, 그 벨이 아니구나.'],
   balloon: ['놓치면 나도 날아가?', '꼬리가 들려.', '터지면 놀랄 거야. 표정은 그대로고.', '풍선이 나를 산책시키는 것 같아.'],
-  wheel: ['후, 불어 봐.', '돌면 어지러워. 안 볼래.', '내가 바람개비보다 빨라.', '전기가 만들어질지도 몰라.']
+  wheel: ['후, 불어 봐.', '돌면 어지러워. 안 볼래.', '내가 바람개비보다 빨라.', '전기가 만들어질지도 몰라.'],
+  tiara: ['반짝이는 건 티아라야, 나야?', '공주는 걷지 않아. 헤엄치지.', '왕자는 필요 없어. 간식은 필요해.'],
+  wizard: ['개구리로 변해라. 얍. 실패.', '마법은 내일부터.', '모자가 나보다 똑똑할지도 몰라.'],
+  pirate: ['이 배는 이제 내 거다. 배가 없네.', '보물 지도를 거꾸로 봤어.', '아르르르. 목이 간지러워.'],
+  cap: ['거꾸로 쓰면 더 빨라?', '홈런 치면 깨워 줘.', '응원가는 밤바밤바.'],
+  gat: ['양반은 뛰지 않는 법.', '부채는 어디 있느냐.', '바람 불면 내가 날아가겠구나.'],
+  bunny: ['당근보다 미역.', '귀가 생겼더니 네 말이 잘 들려.', '토끼와 거북이 중에 나는 물고기.'],
+  santa: ['굴뚝이 좁아. 배가 걸려.', '선물은 나중에. 까먹었거든.', '루돌프 대신 오리가 끌어 준대.'],
+  perm: ['미용실에서 졸았더니 이래.', '머리 안에 새가 살아도 몰라.', '빗이 안 들어가.'],
+  halo: ['날개는 배송 중이야.', '불 끄면 반짝일까?', '어제 간식은 내가 먹었어. 미안해.'],
+  ufo: ['외계인이 주차한 거래.', '찌릿찌릿해. 기분 좋아.', '우주에서 온 모자야. 세탁은 못 해.'],
+  pot: ['땡 하고 치지 마.', '안에서 말하면 울려. 려. 려.', '저녁에 돌려줘야 해.'],
+  cake: ['촛불 켜지 마. 머리야.', '딸기가 자꾸 나를 봐.', '파리가 오면 어떡하지?'],
+  heart: ['미역도 사랑스러워 보여.', '너 오늘 좀 반짝인다.', '눈에서 하트 나온다. 안경이야.'],
+  ball: ['누구게? 사카야. 아, 말했다.', '비밀 물고기.', '가면을 벗어도 표정은 똑같아.'],
+  beard: ['옛날 옛날 4억 6천만 년 전에.', '국 먹으면 수염이 먼저 먹어.', '손주야, 용돈 줄까? 없어.'],
+  blush: ['생기 있어 보이지?', '나 지금 설레는 얼굴이야.', '햇볕에 탄 거 아니야.'],
+  three: ['팝콘은 어디 있어?', '빨강이랑 파랑이 싸워.', '우아. 아무것도 안 나오는데?'],
+  gem: ['이거 팔면 미역 몇 개야?', '목이 비싸졌어.', '도둑아, 여기 아니야.'],
+  ruff: ['목에서 꽃이 폈어. 종이꽃.', '밥 흘려도 목까지 안 가.', '고개를 못 돌리겠어. 원래 못 돌려.'],
+  phones: ['지금 밤바 노래 듣는 중.', '뭐라고? 안 들려.', '소리가 안 나. 안 꽂았네.'],
+  camera: ['찍을게. 하나, 둘. 배터리가 없어.', '나를 찍는 나.', '기념사진은 삐뚤어야 제맛이야.'],
+  bib: ['흘린 거 아니야. 무늬야.', '맛있는 거 나와?', '아기 아니야. 4억 살이야.'],
+  princess: ['치마가 넓어서 아무도 못 다가와.', '유리 구두는 못 신어. 발이 없어.', '열두 시 전에 집에 가야 해? 졸려서.', '빙그르르. 어지러워.'],
+  ice: ['만지면 손 시려.', '눈사람 친구 구해요.', '녹기 전에 사진 찍어 줘.'],
+  rose: ['한 송이 물고기.', '벌이 오면 꿀벌 옷으로 갈아입을래.', '나한테서 꽃향기 나? 미역 향기?'],
+  night: ['불 끄면 나만 안 보여.', '소원은 내 등에 빌어.', '자정이 잘 어울리는 물고기.'],
+  tutu: ['백조의 호수. 나는 백조가 아니지만.', '우아하게 둥둥.', '한 바퀴 돌면 박수 쳐 줘.'],
+  dobok: ['검은 띠야. 그냥 검은색 띠.', '꼬리차기!', '인사부터. 꾸벅.'],
+  armor: ['용은 어디 있어? 없으면 낮잠.', '간지러운데 긁을 수가 없어.', '녹슬기 전에 나가자.'],
+  aloha: ['야자수 주스 하나요.', '내 등에 꽃밭이 있어.', '일은 내일 모레 할게.'],
+  dotty: ['점이 여덟 개. 아니, 아홉.', '무당벌레가 친구하재.', '빙글 돌면 점이 선이 돼.'],
+  jean: ['농장 일 도와줄게. 보기만.', '멜빵이 없으면 흘러내려. 다리가 없어서.', '튼튼해 보여?'],
+  banana: ['원숭이가 쫓아오면 말해 줘.', '나 한 송이 중에 하나야.', '우유에 넣지 마.'],
+  fairy: ['반짝 가루는 재채기 나.', '이 빠지면 나한테 줘.', '날개는 장식이야. 쉿.'],
+  turtle: ['집을 지고 다니니까 좋아.', '토끼야, 낮잠 자도 돼.', '뒤집히면 못 일어나.'],
+  sailor: ['선장님, 배가 가라앉아요. 여긴 바닷속이에요.', '뱃멀미 나.', '오른쪽으로 돌려. 왼쪽인가?'],
+  robot: ['충전이. 필요. 합니다.', '감정. 없음. 원래. 없음.', '종이 상자 아니야. 최신형이야.'],
+  melon: ['씨는 뱉어 줘.', '여름 한 통이요.', '화채 그릇은 저리 치워.'],
+  sushi: ['간장 들고 오지 마.', '회전하는 건 싫어.', '고추냉이 냄새가 나. 도망갈래.'],
+  rocket: ['십, 구, 팔… 나중에 세자.', '꼬리가 뜨끈뜨끈해.', '연료는 미역이야.'],
+  kite: ['줄 놓지 마. 나도 같이 날아가.', '연이 나보다 높이 있어서 부러워.', '꼬리가 하늘에 닿았어.'],
+  lamp: ['불났다. 아, 내 등불이네.', '따라와. 길은 나도 몰라.', '나방이 친구가 됐어.'],
+  cans: ['몰래 간식 먹긴 틀렸어.', '재활용하는 물고기.', '달그락 소리에 내가 놀랐어.'],
+  ring: ['결혼한 거 아니야. 예뻐서 꼈어.', '꼬리가 무거워졌어. 보석이 커서.', '안 빠지면 어떡하지?']
 };
 
 /* ---------- 갈 곳 ----------
@@ -297,28 +408,50 @@ const MORE = {
 const SKY = (top, floor, y = 236) => `<rect width="400" height="300" fill="${top}"/><rect y="${y}" width="400" height="${300 - y}" fill="${floor}"/><path d="M0 ${y} H400" />`;
 const blob = (x, y, k, color, hat = '') => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-40 50 Q-62 66 -58 40 M40 50 Q62 66 58 40 M-16 54 Q-22 74 -32 66 M16 54 Q22 74 32 66" fill="none" stroke-width="22"/><path d="M-40 50 Q-62 66 -58 40 M40 50 Q62 66 58 40 M-16 54 Q-22 74 -32 66 M16 54 Q22 74 32 66" fill="none" stroke="${color}" stroke-width="14"/><path d="M-44 50 C-76 -50 76 -50 44 50 Q0 66 -44 50Z" fill="${color}"/><circle cx="-16" cy="6" r="9" fill="#fff" stroke-width="3"/><circle cx="16" cy="6" r="9" fill="#fff" stroke-width="3"/><circle cx="-14" cy="6" r="4" fill="${INK}" stroke="none"/><circle cx="18" cy="6" r="4" fill="${INK}" stroke="none"/><path d="M-9 24 Q0 33 9 24" fill="none"/>${hat}</g>`;
 const PLACES = [
-  { name: '눈 오는 날 산책', fit: ['beanie', 'scarf', 'knit', 'sock'],
+  { name: '눈 오는 날 산책', fit: ['beanie', 'scarf', 'knit', 'sock', 'santa', 'beard', 'ice'],
     bg: SKY('#7FB6C9', '#F4FAFB') + '<path d="M0 236 Q70 176 150 236 M230 236 Q320 160 400 226" fill="#DCEEF2"/><path d="M340 236 L362 150 L384 236Z" fill="#4E9E8F"/><path d="M350 196 L362 150 L374 196 Q362 188 350 196Z" fill="#fff"/><circle cx="48" cy="222" r="30" fill="#fff"/><circle cx="48" cy="176" r="21" fill="#fff"/><path d="M48 176 L66 181 L48 184Z" fill="#FF8A4D" stroke-width="2.5"/><g fill="#2B2A33" stroke="none"><circle cx="42" cy="170" r="2.6"/><circle cx="55" cy="170" r="2.6"/><circle cx="48" cy="212" r="2.6"/><circle cx="48" cy="224" r="2.6"/></g>',
     fg: '<g fill="#fff" stroke="none">' + [[20, 40], [70, 90], [110, 30], [150, 70], [200, 24], [240, 60], [290, 36], [330, 90], [376, 50], [24, 120], [310, 130], [90, 140], [380, 190], [180, 110], [140, 262], [300, 270]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${3 + i % 3}"/>`).join('') + '</g>' },
-  { name: '문어네 생일잔치', fit: ['party', 'octo', 'bow', 'balloon', 'clown', 'stars'],
+  { name: '문어네 생일잔치', fit: ['party', 'octo', 'bow', 'balloon', 'clown', 'stars', 'cake', 'bunny', 'tutu', 'blush'],
     bg: SKY('#8A6BB0', '#C9A873') + '<path d="M0 30 Q100 74 200 34 T400 30" fill="none" stroke-width="3"/>' + [[30, 40], [78, 52], [126, 50], [178, 40], [232, 26], [286, 20], [340, 24]].map(([x, y], i) => `<path d="M${x - 12} ${y} H${x + 12} L${x} ${y + 24}Z" fill="${['#F27D72', '#FFD166', '#5CCFDB'][i % 3]}" stroke-width="3"/>`).join('') + blob(64, 160, 1, '#F08CA8', '<path d="M-14 -26 L0 -62 L14 -26Z" fill="#FFD166"/>') + '<path d="M316 236 V204 H388 V236Z" fill="#FF9FC4"/><path d="M328 204 V180 H376 V204Z" fill="#fff"/><path d="M352 180 V164" stroke-width="6"/><path d="M352 160 q-7 -8 0 -16 q7 8 0 16Z" fill="#FFD166" stroke-width="2.5"/>' },
-  { name: '햇볕 쨍쨍 바닷가', fit: ['straw', 'sun', 'snork', 'tube', 'lei', 'stripe'],
+  { name: '햇볕 쨍쨍 바닷가', fit: ['straw', 'sun', 'snork', 'tube', 'lei', 'stripe', 'aloha', 'melon', 'cap'],
     bg: SKY('#8ED6E4', '#F2D99B', 220) + '<rect y="160" width="400" height="60" fill="#3E9DB5"/><path d="M0 160 H400"/><circle cx="342" cy="56" r="30" fill="#FFD166"/><path d="M30 184 q10 -8 20 0 t20 0 M290 178 q10 -8 20 0 t20 0" fill="none" stroke="#fff"/><path d="M52 252 L76 112" stroke-width="8"/><path d="M14 124 C24 70 124 78 138 142 Q118 126 100 136 Q82 114 58 128 Q38 110 14 124Z" fill="#F27D72"/><path d="M58 128 Q64 96 80 84 Q100 106 100 136" fill="#fff"/>' },
-  { name: '비 오는 날 웅덩이', fit: ['rain', 'boot', 'duck', 'snork'],
+  { name: '비 오는 날 웅덩이', fit: ['rain', 'boot', 'duck', 'snork', 'turtle', 'pot', 'sailor'],
     bg: SKY('#5E7F8E', '#8C7A68') + '<ellipse cx="200" cy="268" rx="150" ry="20" fill="#9BC7D6"/><path d="M40 72 C10 72 14 34 46 40 C54 12 98 16 102 42 C132 38 134 72 106 72Z" fill="#DDE5E8"/><path d="M270 62 C244 62 246 30 274 34 C282 8 326 12 330 38 C360 34 362 62 336 62Z" fill="#DDE5E8"/>',
     fg: '<path d="M30 100 l-7 20 M80 90 l-7 20 M130 60 l-7 20 M176 36 l-7 20 M226 70 l-7 20 M290 84 l-7 20 M340 90 l-7 20 M380 50 l-7 20 M50 170 l-7 20 M360 160 l-7 20 M386 220 l-7 20 M20 224 l-7 20 M310 130 l-7 20 M110 128 l-7 20" stroke="#CFEFF7" stroke-width="4" fill="none"/>' },
-  { name: '해파리네 결혼식', fit: ['tux', 'top', 'bow', 'pearl', 'flower', 'ribbon', 'hanbok'],
+  { name: '해파리네 결혼식', fit: ['tux', 'top', 'bow', 'pearl', 'flower', 'ribbon', 'hanbok', 'rose', 'gem', 'ring', 'heart', 'blush', 'camera'],
     bg: SKY('#F3C9D3', '#E8DCC8') + '<path d="M160 300 L178 236 H262 L290 300Z" fill="#F27D72"/><path d="M92 236 V120 C92 20 348 20 348 120 V236" fill="none" stroke-width="20"/><path d="M92 236 V120 C92 20 348 20 348 120 V236" fill="none" stroke="#fff" stroke-width="12"/>' + [[92, 150], [98, 96], [136, 58], [196, 44], [250, 46], [306, 60], [342, 98], [348, 152]].map(([x, y], i) => daisy(x, y, 11, ['#FF9FC4', '#fff'][i % 2])).join('') + [[36, '#FBE3F1'], [378, '#C9E7F5']].map(([x, c]) => `<path d="M${x - 14} 192 q5 14 0 30 M${x} 192 q5 14 0 34 M${x + 14} 192 q5 14 0 30" fill="none"/><path d="M${x - 26} 194 C${x - 28} 144 ${x + 28} 144 ${x + 26} 194 Q${x} 204 ${x - 26} 194Z" fill="${c}"/><g fill="#2B2A33" stroke="none"><circle cx="${x - 7}" cy="178" r="3"/><circle cx="${x + 7}" cy="178" r="3"/></g>`).join('') },
-  { name: '산호 극장 공연', fit: ['stars', 'cape', 'top', 'mous', 'bee', 'wheel'],
+  { name: '산호 극장 공연', fit: ['stars', 'cape', 'top', 'mous', 'bee', 'wheel', 'tutu', 'ball', 'ruff', 'perm', 'wizard'],
     bg: SKY('#3A2F4D', '#A9774B') + '<path d="M200 0 L90 262 H320Z" fill="#FFF4B0" fill-opacity=".3" stroke="none"/><ellipse cx="205" cy="262" rx="130" ry="18" fill="#FFE9A8" stroke="none" opacity=".7"/><path d="M0 0 H76 Q70 130 30 236 H0Z M400 0 H324 Q330 130 370 236 H400Z" fill="#D9485F"/><path d="M26 0 Q28 120 10 236 M52 0 Q50 130 20 236 M374 0 Q372 120 390 236 M348 0 Q350 130 380 236" fill="none" stroke="#A8324A"/><path d="M0 0 H400 V22 Q375 46 350 22 Q325 46 300 22 Q275 46 250 22 Q225 46 200 22 Q175 46 150 22 Q125 46 100 22 Q75 46 50 22 Q25 46 0 22Z" fill="#F2564B"/><path d="M328 262 V186" stroke-width="6"/><rect x="318" y="160" width="20" height="30" rx="10" fill="#C5CACE"/>' },
-  { name: '달나라 소풍', fit: ['space', 'pj', 'stars', 'balloon', 'wheel'],
+  { name: '달나라 소풍', fit: ['space', 'pj', 'stars', 'balloon', 'wheel', 'ufo', 'rocket', 'robot', 'night'],
     bg: SKY('#22204A', '#D9D6C7', 230) + '<g fill="#FFE9A8" stroke="none">' + [[30, 40], [80, 90], [130, 26], [180, 64], [250, 30], [300, 110], [380, 90], [20, 150], [370, 180]].map(([x, y], i) => `<path d="${star(x, y, 5 + i % 3 * 2)}"/>`).join('') + '</g><circle cx="330" cy="54" r="32" fill="#4E9EC9"/><path d="M308 40 Q320 26 336 34 Q334 50 318 54Z M336 66 Q350 56 356 64 Q350 78 340 80Z" fill="#7CB85C" stroke="none"/><circle cx="330" cy="54" r="32" fill="none"/><g fill="#BDB9A8" stroke-width="3"><ellipse cx="60" cy="262" rx="30" ry="9"/><ellipse cx="350" cy="276" rx="24" ry="7"/><ellipse cx="190" cy="286" rx="20" ry="5"/></g><path d="M44 230 V176" stroke-width="5"/><path d="M46 178 H84 L74 191 L84 204 H46Z" fill="#F27D72"/>' },
-  { name: '임금님 새해 인사', fit: ['hanbok', 'crown', 'pearl', 'medal', 'bell', 'mous'],
+  { name: '임금님 새해 인사', fit: ['hanbok', 'crown', 'pearl', 'medal', 'bell', 'mous', 'gat', 'armor', 'tiara', 'princess', 'lamp', 'beard'],
     bg: SKY('#B8893F', '#9C4A3A') + '<path d="M170 300 L186 236 H256 L276 300Z" fill="#D9485F"/><g fill="#F2D27A"><rect x="18" y="30" width="34" height="206"/><rect x="348" y="30" width="34" height="206"/><rect x="8" y="14" width="54" height="18"/><rect x="338" y="14" width="54" height="18"/></g><path d="M150 236 V104 Q200 40 270 104 V236Z" fill="#8E3B52"/><path d="M164 236 V112 Q206 66 256 112 V236Z" fill="#C95C74"/>' + blob(92, 188, 0.66, '#8FC8B4', '<path d="M-26 -18 L-32 -56 L-12 -40 L0 -62 L12 -40 L32 -56 L26 -18Z" fill="#FFD166"/>') },
-  { name: '미역국 요리 대회', fit: ['chef', 'mous', 'medal', 'round', 'tie'],
+  { name: '미역국 요리 대회', fit: ['chef', 'mous', 'medal', 'round', 'tie', 'pot', 'bib', 'jean'],
     bg: SKY('#F2D9B0', '#8FB0A8') + '<path d="M0 40 H400 M0 90 H400 M0 140 H400 M0 190 H400 M70 0 V236 M170 0 V236 M270 0 V236 M370 0 V236" stroke="#E4C592"/><path d="M10 70 H130" stroke-width="9"/><path d="M26 66 V38 H50 V66Z" fill="#F27D72"/><path d="M62 66 V46 H82 V66Z" fill="#7CB85C"/><path d="M96 66 V34 H114 V66Z" fill="#5FA8D3"/><path d="M304 236 V192 H392 V236 Q348 250 304 236Z" fill="#A7ADB3"/><path d="M296 192 H400" stroke-width="8"/><path d="M330 176 q-8 -12 0 -24 M352 176 q-8 -12 0 -24 M374 176 q-8 -12 0 -24" stroke="#fff" stroke-width="5" fill="none"/><path d="M322 190 q4 -16 12 0 q6 -14 12 0" fill="#3F7A54" stroke-width="3"/>' },
-  { name: '조개네 잠옷 파티', fit: ['pj', 'egg', 'sock', 'dino', 'beanie'],
-    bg: SKY('#4B5A94', '#7C6A9E') + '<rect x="270" y="30" width="96" height="86" rx="6" fill="#1E2450"/><path d="M322 46 a24 24 0 1 0 22 36 a20 20 0 0 1 -22 -36Z" fill="#FFE9A8" stroke-width="3"/><path d="M318 30 V116 M270 74 H366" /><path d="M10 246 V176 Q10 160 26 160 H92 Q108 160 108 176 V246Z" fill="#F7C6D4"/><path d="M6 214 Q58 196 114 214 V252 H6Z" fill="#FF9F80"/><path d="M330 236 C300 232 300 196 340 190 C384 190 388 230 360 236Z" fill="#FFF4D6"/><path d="M322 232 Q330 204 340 192 M346 234 Q346 208 346 192 M364 232 Q362 206 352 194" fill="none" stroke-width="3"/>' }
+  { name: '조개네 잠옷 파티', fit: ['pj', 'egg', 'sock', 'dino', 'beanie', 'bunny', 'night', 'bib', 'halo'],
+    bg: SKY('#4B5A94', '#7C6A9E') + '<rect x="270" y="30" width="96" height="86" rx="6" fill="#1E2450"/><path d="M322 46 a24 24 0 1 0 22 36 a20 20 0 0 1 -22 -36Z" fill="#FFE9A8" stroke-width="3"/><path d="M318 30 V116 M270 74 H366" /><path d="M10 246 V176 Q10 160 26 160 H92 Q108 160 108 176 V246Z" fill="#F7C6D4"/><path d="M6 214 Q58 196 114 214 V252 H6Z" fill="#FF9F80"/><path d="M330 236 C300 232 300 196 340 190 C384 190 388 230 360 236Z" fill="#FFF4D6"/><path d="M322 232 Q330 204 340 192 M346 234 Q346 208 346 192 M364 232 Q362 206 352 194" fill="none" stroke-width="3"/>' },
+  { name: '달빛 무도회', fit: ['princess', 'ice', 'rose', 'night', 'tux', 'tiara', 'top', 'ball', 'gem', 'ruff', 'pearl', 'ring', 'ribbon'],
+    bg: SKY('#4A3F7E', '#E3CFA8') + '<path d="M126 196 V82 Q196 14 266 82 V196Z" fill="#1E2450"/><circle cx="222" cy="84" r="24" fill="#FFF4B0"/><path d="M196 46 V196 M126 128 H266" /><path d="M0 0 H62 Q72 110 26 236 H0Z M400 0 H338 Q328 110 374 236 H400Z" fill="#B0486E"/><path d="M200 0 V18" /><path d="M150 34 Q200 60 250 34" fill="none" stroke="#FFD166" stroke-width="7"/><g fill="#FFE9A8" stroke-width="3"><path d="M150 32 q-6 -8 0 -16 q6 8 0 16Z M200 42 q-6 -8 0 -16 q6 8 0 16Z M250 32 q-6 -8 0 -16 q6 8 0 16Z"/></g><g fill="#D1B883" stroke="none"><path d="M40 262 L70 246 L100 262 L70 278Z M170 286 L200 270 L230 286 L200 302Z M300 262 L330 246 L360 262 L330 278Z"/></g>' + blob(46, 196, 0.56, '#F08CA8', '<path d="M-20 -22 L-24 -48 L0 -36 L24 -48 L20 -22Z" fill="#FFD166"/>') },
+  { name: '고래 배 속 카페', fit: ['snork', 'tube', 'boot', 'duck', 'bow', 'sailor', 'lamp', 'pirate', 'camera'],
+    bg: SKY('#E8919C', '#C9606F', 240) + '<g fill="none"><path d="M-10 240 Q30 20 200 14 Q370 20 410 240" stroke-width="20"/><path d="M-10 240 Q30 20 200 14 Q370 20 410 240" stroke="#FFF4E8" stroke-width="12"/><path d="M62 240 Q86 62 200 56 Q314 62 338 240" stroke-width="18"/><path d="M62 240 Q86 62 200 56 Q314 62 338 240" stroke="#FFF4E8" stroke-width="10"/></g><path d="M200 0 V76" stroke-width="3"/><path d="M180 92 Q182 74 200 74 Q218 74 220 92Z" fill="#FFD166"/><path d="M352 236 V196 M326 196 H384 M336 236 H370" stroke-width="7"/><path d="M340 192 V176 H364 V192Z" fill="#fff"/><path d="M364 180 q9 2 0 9" fill="none"/><path d="M348 168 q-5 -8 0 -14 M357 168 q-5 -8 0 -14" stroke="#fff" fill="none"/>' + blob(36, 198, 0.56, '#8FC8B4') },
+  { name: '거꾸로 마을', fit: ['cape', 'balloon', 'stars', 'clown', 'kite', 'egg', 'banana', 'halo', 'fairy', 'three'],
+    bg: '<rect width="400" height="300" fill="#9ED9E8"/><path d="M0 0 H400 V44 H0Z" fill="#8CCB6E"/><path d="M0 44 H400"/><path d="M36 44 V100 H102 V44Z" fill="#FFF4D6"/><path d="M26 100 H112 L69 136Z" fill="#F27D72"/><path d="M60 44 V72 H78 V44Z" fill="#96714F"/><path d="M296 44 V112 H368 V44Z" fill="#FFD0E2"/><path d="M286 112 H378 L332 150Z" fill="#5F7FD3"/><path d="M312 66 H330 V86 H312Z M340 66 H356 V86 H340Z" fill="#9BE1F2"/><path d="M198 44 V84" stroke-width="13"/><path d="M198 44 V84" stroke="#96714F" stroke-width="6"/><circle cx="198" cy="100" r="28" fill="#5D9642"/><circle cx="46" cy="210" r="24" fill="#FFD166"/><path d="M-10 300 V262 Q20 232 56 250 Q86 224 130 246 Q176 224 220 248 Q262 226 306 248 Q350 228 410 256 V300Z" fill="#fff"/>' },
+  { name: '거인네 냉장고', fit: ['beanie', 'scarf', 'knit', 'sock', 'egg', 'santa', 'beard', 'ice', 'pot', 'melon', 'bib'],
+    bg: '<rect width="400" height="300" fill="#D9EEF4"/><path d="M0 92 H400 M0 242 H400" stroke="#9DBFCA" stroke-width="10"/><rect y="246" width="400" height="54" fill="#B9D9E3"/><path d="M164 0 H236 V16 H164Z" fill="#FFF4B0"/><path d="M14 242 V120 L30 96 H76 L92 120 V242Z" fill="#fff"/><path d="M14 150 H92 V196 H14Z" fill="#5FA8D3"/><path d="M44 164 Q53 182 62 164" fill="none" stroke="#fff"/><path d="M350 238 C310 238 308 160 350 146 C392 160 390 238 350 238Z" fill="#FFE3C4"/><path d="M120 86 L190 62 L186 86Z" fill="#FFD166"/><path d="M118 86 H192" /><circle cx="156" cy="79" r="4" fill="#E0B93C" stroke="none"/><path d="M262 86 Q246 52 276 52 Q306 52 292 86Z" fill="#F2564B"/><path d="M276 52 V40" stroke="#5D9642"/>', fg: '<g fill="#fff" stroke="none" opacity=".8"><circle cx="30" cy="40" r="4"/><circle cx="110" cy="30" r="3"/><circle cx="210" cy="116" r="3"/><circle cx="320" cy="110" r="4"/><circle cx="380" cy="60" r="3"/><circle cx="130" cy="140" r="3"/></g>' },
+  { name: '화산 속 노래방', fit: ['sun', 'straw', 'medal', 'bee', 'bell', 'stars', 'phones', 'perm', 'aloha', 'cap', 'rocket'],
+    bg: SKY('#6E2B34', '#4A3138') + '<path d="M0 0 H70 L40 60 L58 110 L0 170Z M400 0 H330 L366 54 L344 120 L400 176Z" fill="#4A3138"/><path d="M0 262 Q50 246 90 262 T190 284 T300 272 T400 264 V300 H0Z" fill="#FF8A4D"/><path d="M20 284 q10 -8 20 0 M330 286 q10 -8 20 0" stroke="#FFD166" fill="none"/><rect x="112" y="40" width="120" height="76" rx="6" fill="#22204A"/><text x="172" y="92" text-anchor="middle" font-size="42" font-weight="700" fill="#FFD166" stroke="none">100</text><path d="M290 0 V34" /><circle cx="290" cy="56" r="22" fill="#D8F3F8"/><path d="M269 50 H311 M269 63 H311 M282 36 V76 M298 36 V76" stroke-width="2.5"/><path d="M344 240 V176" stroke-width="6"/><rect x="334" y="150" width="20" height="30" rx="10" fill="#C5CACE"/>', fg: '<g fill="#FFD166" stroke="none"><circle cx="60" cy="200" r="4"/><circle cx="90" cy="130" r="3"/><circle cx="320" cy="140" r="4"/><circle cx="370" cy="210" r="3"/><circle cx="30" cy="230" r="3"/></g>' },
+  { name: '4억 6천만 년 전 고향', fit: ['egg', 'dino', 'pearl', 'mous', 'turtle', 'beard', 'flower', 'lei', 'fairy', 'sock'],
+    bg: SKY('#1F6F78', '#B79A6A') + '<path d="M0 0 H400 V40 Q300 60 200 40 T0 44Z" fill="#3A93A0" stroke="none"/><g fill="none"><path d="M40 238 Q28 170 44 110 M372 238 Q384 180 366 130" stroke-width="12"/><path d="M40 238 Q28 170 44 110 M372 238 Q384 180 366 130" stroke="#F2C48D" stroke-width="5"/></g><path d="M44 112 Q10 96 16 62 Q30 72 34 84 Q34 62 44 50 Q54 62 54 84 Q60 72 74 62 Q78 96 44 112Z" fill="#F27D72"/><path d="M366 132 Q336 116 342 86 Q354 94 358 104 Q358 84 366 74 Q374 84 374 104 Q380 94 392 86 Q396 116 366 132Z" fill="#B58CF0"/><path d="M118 92 L234 66 Q250 76 240 92Z" fill="#FFE3C4"/><path d="M150 85 L152 92 M178 79 L181 92 M206 73 L210 92" stroke-width="3"/><path d="M118 92 q-16 -8 -26 0 M118 92 q-14 4 -22 12" fill="none"/><path d="M58 268 C58 244 110 244 112 268 Q85 282 58 268Z" fill="#96714F"/><path d="M76 252 V274 M94 252 V274 M62 262 H110" stroke-width="3"/>' },
+  { name: '라면 국물 온천', fit: ['chef', 'duck', 'snork', 'tube', 'scarf', 'pot', 'bib', 'sushi', 'sock', 'round'],
+    bg: '<rect width="400" height="300" fill="#F7E3BE"/><path d="M-10 190 Q200 130 410 190 V300 H-10Z" fill="#E9A24F"/><path d="M-10 190 Q200 130 410 190" fill="none" stroke-width="22"/><path d="M-10 190 Q200 130 410 190" fill="none" stroke="#F2564B" stroke-width="14"/><g fill="none"><path d="M0 232 Q40 212 80 232 T160 232 T240 232 T320 232 T400 232 M0 262 Q40 242 80 262 T160 262 T240 262 T320 262 T400 262" stroke-width="14"/><path d="M0 232 Q40 212 80 232 T160 232 T240 232 T320 232 T400 232 M0 262 Q40 242 80 262 T160 262 T240 262 T320 262 T400 262" stroke="#FFE07A" stroke-width="7"/></g><ellipse cx="48" cy="206" rx="36" ry="24" fill="#fff"/><circle cx="48" cy="206" r="13" fill="#FF9F40"/><circle cx="356" cy="210" r="25" fill="#fff"/><path d="M356 210 q8 -8 12 2 q-2 14 -16 10 q-12 -8 -4 -22" fill="none" stroke="#FF8FA8" stroke-width="5"/><path d="M236 20 L396 96 M258 4 L400 74" stroke-width="13"/><path d="M236 20 L396 96 M258 4 L400 74" stroke="#96714F" stroke-width="6"/>', fg: '<g fill="none" stroke="#fff" stroke-width="7" opacity=".8"><path d="M90 130 q-12 -18 0 -36 q12 -18 0 -36 M160 110 q-12 -18 0 -36 q12 -18 0 -36 M310 150 q-12 -18 0 -36"/></g>' },
+  { name: '유령선 야시장', fit: ['octo', 'pirate', 'night', 'lamp', 'stars', 'medal', 'pj', 'halo', 'ball', 'cans', 'wizard'],
+    bg: SKY('#232B54', '#6B4A3A') + '<circle cx="330" cy="52" r="26" fill="#FFF4B0"/><path d="M0 236 V176 H400 V236Z" fill="#8A5F45"/><path d="M0 196 H400 M0 216 H400" stroke-width="3"/><path d="M196 176 V10" stroke-width="12"/><path d="M196 176 V10" stroke="#8A5F45" stroke-width="5"/><path d="M116 34 H276 Q262 84 282 128 L258 118 L238 136 L214 118 L190 138 L166 118 L142 134 L112 124 Q132 78 116 34Z" fill="#B9BED6"/><path d="M0 66 Q60 104 116 60 M282 60 Q340 110 400 78" fill="none" stroke-width="3"/>' + [[26, 82, '#F27D72'], [68, 88, '#FFD166'], [316, 92, '#5CCFDB'], [362, 96, '#F27D72']].map(([x, y, c]) => `<ellipse cx="${x}" cy="${y + 14}" rx="13" ry="16" fill="${c}"/>`).join('') + '<path d="M22 222 V176 C22 134 82 134 82 176 V222 L70 210 L60 222 L50 210 L38 222Z" fill="#F4F6FF" fill-opacity=".92"/><g fill="#2B2A33" stroke="none"><circle cx="43" cy="170" r="4.5"/><circle cx="62" cy="170" r="4.5"/><ellipse cx="52" cy="184" rx="5" ry="7"/></g><path d="M322 236 V190 H390 V236Z" fill="#C9A873"/><path d="M314 190 H398 L388 168 H324Z" fill="#F27D72"/>' },
+  { name: '인형 뽑기 기계 속', fit: ['party', 'clown', 'bow', 'bee', 'ribbon', 'dino', 'bunny', 'blush', 'heart', 'cake', 'robot'],
+    bg: '<rect width="400" height="300" fill="#FFC4DB"/><rect y="28" width="400" height="220" fill="#E4D6FB"/><path d="M40 60 L90 200 M310 50 L350 160" stroke="#fff" stroke-width="12" opacity=".7"/><path d="M0 28 H400" stroke-width="10"/><path d="M214 28 V70" stroke-width="10"/><path d="M198 70 H230 V86 H198Z" fill="#A7ADB3"/><path d="M200 86 Q176 104 190 126 M228 86 Q252 104 238 126" fill="none" stroke-width="9"/>' + [[24, 232, 30, '#F27D72'], [80, 250, 30, '#5CCFDB'], [140, 262, 28, '#FFD166'], [196, 268, 30, '#B58CF0'], [256, 262, 28, '#F27D72'], [316, 250, 30, '#7CB85C'], [376, 230, 30, '#FFD166'], [46, 284, 28, '#fff'], [110, 292, 26, '#FF9FC4'], [228, 296, 24, '#5CCFDB'], [290, 290, 26, '#fff'], [352, 284, 28, '#F08CA8']].map(([x, y, q, c]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${c}"/><path d="M${x - q} ${y} H${x + q}" stroke-width="3"/>`).join('') },
+  { name: '잃어버린 양말 나라', fit: ['sock', 'knit', 'stripe', 'scarf', 'boot', 'round', 'jean', 'crown', 'dotty'],
+    bg: '<rect width="400" height="300" fill="#CDE8C4"/><path d="M0 40 Q200 76 400 36" fill="none"/>' + [[34, 48, '#F27D72', '#fff'], [92, 54, '#5FA8D3', '#FFD166'], [152, 58, '#FFD166', '#F27D72'], [212, 58, '#B58CF0', '#fff'], [272, 55, '#7CB85C', '#FFF4D6'], [334, 48, '#FF9FC4', '#5FA8D3']].map(([x, y, a, b]) => `<path d="M${x} ${y} H${x + 22} V${y + 38} Q${x + 24} ${y + 52} ${x + 6} ${y + 52} H${x - 12} Q${x - 18} ${y + 38} ${x} ${y + 34}Z" fill="${a}"/><path d="M${x + 2} ${y + 9} H${x + 20} M${x + 2} ${y + 21} H${x + 20}" stroke="${b}" stroke-width="5"/>`).join('') + '<path d="M0 300 V230 Q40 190 90 222 Q150 190 200 226 Q260 192 310 224 Q360 192 400 226 V300Z" fill="#F7C6D4"/><path d="M0 250 Q40 212 90 244 Q150 212 200 248 Q260 214 310 246 Q360 214 400 248 M0 272 Q40 234 90 266 Q150 234 200 270 Q260 236 310 268 Q360 236 400 270" fill="none" stroke="#fff" stroke-width="8"/>' },
+  { name: '외계인 학교 입학식', fit: ['space', 'round', 'tie', 'wheel', 'ufo', 'robot', 'rocket', 'cap', 'sailor', 'camera'],
+    bg: SKY('#B6E3A1', '#8A7BC2') + '<rect x="112" y="40" width="180" height="104" rx="6" fill="#2F5C4E"/><path d="M130 64 l14 20 h-28Z M166 62 h20 v20 h-20Z M206 74 h22 M217 63 v22 M246 66 h22 M246 80 h22 M132 112 q12 -16 24 0 t24 0 M204 102 l16 20 M220 102 l-16 20 M244 112 h26 l-8 -8 M270 112 l-8 8" stroke="#fff" fill="none" stroke-width="3.5"/><ellipse cx="346" cy="52" rx="38" ry="11" fill="#A7ADB3"/><path d="M328 46 C330 22 362 22 364 46Z" fill="#9BE1F2"/>' + [[44, '#7CB85C'], [364, '#F2A65A']].map(([x, c]) => `<path d="M${x - 12} 150 L${x - 20} 126 M${x + 12} 150 L${x + 20} 126" /><circle cx="${x - 21}" cy="122" r="6" fill="${c}"/><circle cx="${x + 21}" cy="122" r="6" fill="${c}"/><path d="M${x - 30} 236 V176 C${x - 30} 136 ${x + 30} 136 ${x + 30} 176 V236Z" fill="${c}"/><g fill="#fff" stroke-width="3"><circle cx="${x - 15}" cy="172" r="8"/><circle cx="${x}" cy="164" r="8"/><circle cx="${x + 15}" cy="172" r="8"/></g><g fill="#2B2A33" stroke="none"><circle cx="${x - 14}" cy="172" r="3"/><circle cx="${x}" cy="164" r="3"/><circle cx="${x + 14}" cy="172" r="3"/></g><path d="M${x - 9} 192 Q${x} 202 ${x + 9} 192" fill="none"/>`).join('') }
 ];
 const ROOM = { name: '사카네 방', fit: [],
   bg: SKY('#1C677A', '#C9A873', 246) + '<path d="M50 0 V246 M110 0 V246 M170 0 V246 M230 0 V246 M290 0 V246 M350 0 V246" stroke="#175C6E"/><ellipse cx="205" cy="272" rx="130" ry="17" fill="#F27D72"/><ellipse cx="205" cy="272" rx="104" ry="11" fill="none" stroke="#FFF4D6"/><path d="M-20 246 V96 H46 V246Z" fill="#96714F"/><path d="M34 166 V184" stroke-width="5"/><ellipse cx="362" cy="150" rx="30" ry="58" fill="#E9B44C"/><ellipse cx="362" cy="150" rx="21" ry="48" fill="#BFE9F2"/><path d="M352 132 L366 118 M352 152 L374 130" stroke="#fff"/><path d="M350 208 L340 246 M374 208 L384 246"/>' };
@@ -326,9 +459,9 @@ const ROOM = { name: '사카네 방', fit: [],
    옷과 장소를 견주어 말한다. {옷} {은} {이} {을} 자리에 옷 이름이 들어간다 ("털모자는", "비옷이")
    yes: 어울릴 때, none: 아무것도 안 입었을 때, one: 그 옷만의 말, 나머지: 안 어울리는 옷의 종류(KIND)별 */
 const KIND = {
-  warm: ['beanie', 'scarf', 'knit', 'sock'], summer: ['straw', 'sun', 'tube', 'snork', 'lei', 'stripe'], wet: ['rain', 'boot', 'duck'],
-  fancy: ['top', 'crown', 'tux', 'pearl', 'bow', 'tie', 'medal', 'round', 'hanbok', 'ribbon'], party: ['party', 'clown', 'stars', 'balloon', 'wheel', 'bell', 'flower'],
-  odd: ['octo', 'egg', 'dino', 'bee', 'cape', 'mous', 'space', 'chef', 'pj']
+  warm: ['beanie', 'scarf', 'knit', 'sock', 'santa', 'beard'], summer: ['straw', 'sun', 'tube', 'snork', 'lei', 'stripe', 'aloha', 'melon', 'cap'], wet: ['rain', 'boot', 'duck'],
+  fancy: ['top', 'crown', 'tux', 'pearl', 'bow', 'tie', 'medal', 'round', 'hanbok', 'ribbon', 'tiara', 'gem', 'princess', 'ice', 'rose', 'night', 'heart', 'ruff', 'gat', 'ball', 'dotty', 'sailor', 'ring'], party: ['party', 'clown', 'stars', 'balloon', 'wheel', 'bell', 'flower', 'cake', 'perm', 'kite', 'three', 'blush', 'tutu', 'bunny'],
+  odd: ['octo', 'egg', 'dino', 'bee', 'cape', 'mous', 'space', 'chef', 'pj', 'wizard', 'pirate', 'halo', 'ufo', 'pot', 'banana', 'fairy', 'turtle', 'robot', 'sushi', 'rocket', 'cans', 'phones', 'camera', 'bib', 'lamp', 'dobok', 'armor', 'jean']
 };
 const TALK = [
   { yes: ['눈 오는 날엔 역시 {옷}. 나 똑똑해.', '{은} 따뜻해. 눈아, 더 와도 돼.', '{을} 했더니 눈사람이 형이라고 불러.'], none: ['눈 오는데 맨몸이야. 이상한 건 나야.', '추워서 회색이 된 거 아니야. 원래 이 색이야.'],
@@ -370,7 +503,40 @@ const TALK = [
   { yes: ['잠옷 파티엔 {옷}. 벌써 졸려.', '{을} 하니까 이불이 필요 없어.', '{을} 했더니 베개가 옆으로 비켜 줬어.'], none: ['나는 원래 이렇게 자. 눈 뜨고.', '이불이 내 옷이야. 아무도 벗기지 마.'],
     warm: ['{은} 포근해.', '{을} 했더니 이불이 섭섭하대.'], summer: ['자러 왔는데 {옷}? 꿈에서 바다 가려고.', '{을} 하고 자면 꿈에 파도가 쳐.'], wet: ['이불 속에서 {옷}? 이상해. 축축해.', '{을} 하고 누웠더니 이불에서 첨벙 소리가 나.'],
     fancy: ['자는데 {옷}? 꿈에서 중요한 약속이 있어.', '{을} 했으니까 차렷 자세로 잘 거야.'], party: ['{은} 너무 신나. 잠이 다 깼어.', '{을} 했더니 다들 안 자. 내 탓이야.'], odd: ['{을} 하고 자면 이상한 꿈 꿀 것 같아.', '{을} 하고 누웠더니 조개가 불을 안 꺼.'],
-    one: { sun: '선글라스 끼면 눈 뜨고 자도 아무도 몰라.', crown: '왕관을 쓰고 누웠더니 베개에 구멍 났어.', cape: '망토가 이불이야. 영웅도 자야지.', tie: '넥타이 매고 자면 꿈에서도 회사 가.', bell: '뒤척일 때마다 딸랑거려. 방울은 잘못 골랐어.', space: '헬멧 쓰고는 베개를 못 베. 이상해.' } }
+    one: { sun: '선글라스 끼면 눈 뜨고 자도 아무도 몰라.', crown: '왕관을 쓰고 누웠더니 베개에 구멍 났어.', cape: '망토가 이불이야. 영웅도 자야지.', tie: '넥타이 매고 자면 꿈에서도 회사 가.', bell: '뒤척일 때마다 딸랑거려. 방울은 잘못 골랐어.', space: '헬멧 쓰고는 베개를 못 베. 이상해.' } },
+  { yes: ['무도회에 {옷}. 나랑 춤출래? 발은 안 밟을게.', '{을} 했더니 음악이 저절로 바뀌었어.', '{이} 달빛에 반짝여. 오늘의 주인공은 나야.'], none: ['무도회에 맨몸으로 왔어. 가면도 없어서 다 들켰어.', '드레스 코드가 있었어? 나는 비늘 코드야.'],
+    warm: ['춤추기엔 {이} 너무 더워. 땀이 왈츠를 춰.'], summer: ['무도회에 {옷}? 혼자 훌라 춤을 춰야겠다.'], wet: ['{을} 하고 왔더니 바닥이 미끄러워졌어. 미안해.'], fancy: ['{이} 달빛이랑 잘 어울려.'], party: ['{은} 신나는데 왈츠는 좀 조용한 춤이래.'], odd: ['무도회에 {옷}? 다들 길을 비켜 주네.', '{을} 본 피아노가 음을 하나 틀렸어.'],
+    one: { boot: '유리 구두 대신 장화 한 짝을 두고 갈게.', princess: '열두 시가 되면 나는 그냥 사카로 돌아가. 지금도 사카지만.', pj: '무도회가 늦게 끝난대서 잠옷으로 왔어.', sushi: '무도회 뷔페에 누우면 안 돼. 진짜 큰일 나.' } },
+  { yes: ['고래 배 속엔 {옷}. 준비한 물고기가 이겨.', '{을} 했더니 고래가 딸꾹질을 멈췄어.', '{을} 보고 카페 주인이 미역차를 한 잔 더 줬어.'], none: ['고래 배 속에 맨몸으로 있으면 그냥 밥이야.', '나 손님이야. 간식 아니야.'],
+    warm: ['고래 배 속은 따뜻한데 {옷}까지 했어. 찜질방이야.'], summer: ['{을} 했는데 해가 안 들어와. 배 속이라서.'], wet: ['{은} 잘 챙겼어. 고래가 물을 자주 마시거든.'], fancy: ['{을} 했더니 고래가 천천히 숨 쉬어 줘.'], party: ['{이} 간지러워서 고래가 웃어. 흔들려!'], odd: ['{을} 삼킨 고래가 배탈 났대. 이상하긴 했나 봐.', '고래 배 속에 {옷}. 의사 선생님이 사진 보고 놀라겠다.'],
+    one: { sushi: '초밥 옷으로 고래 배 속에 왔어. 제 발로 온 도시락이야.', chef: '여기 주방은 고래 위장 옆이래.', rocket: '로켓으로 나가려고 했는데 고래가 재채기해서 나왔어.', lamp: '등불을 켰더니 옛날에 삼킨 우산이 보여.' } },
+  { yes: ['거꾸로 마을엔 {옷}. 거꾸로 봐도 멋있어.', '{을} 했더니 집들이 나보고 거꾸로래.', '{이} 여기선 제일 정상이야.'], none: ['거꾸로 서도 똑같이 생겼어. 편해.', '옷을 입으면 흘러내려. 아니, 흘러올라가.'],
+    warm: ['{을} 거꾸로 입으면 시원할까? 아니네.'], summer: ['해가 발밑에 있어서 {이} 소용없어.'], wet: ['비가 아래에서 위로 와. {은} 뒤집어야겠어.'], fancy: ['{이} 자꾸 하늘로 떨어지려고 해.'], party: ['{이} 땅으로 날아갔어. 땅이 위에 있거든.'], odd: ['{을} 했더니 거꾸로 이상해. 그러면 정상인가?', '{을} 본 마을 사람이 "요녕안" 하고 인사했어.'],
+    one: { top: '신사 모자에서 토끼가 위로 떨어졌어.', tie: '넥타이가 얼굴을 덮어. 앞이 안 보여.', pot: '냄비는 원래 거꾸로 쓰는 거 아니야?', princess: '드레스가 뒤집힐까 봐 치마를 꼭 잡았어. 손은 없지만.' } },
+  { yes: ['냉장고 속엔 {옷}이지. 유통 기한이 늘었어.', '{을} 했더니 우유가 부럽대.', '{을} 한 덕분에 신선 칸에 안 가도 돼.'], none: ['맨몸으로 냉장고에 있으면 생선이야. 저녁 반찬 아니야.', '거인이 문 열면 가만히 있을게. 늘 하던 대로.'],
+    warm: ['{이} 따뜻해서 옆에 있던 버터가 녹았어.'], summer: ['냉장고에 {옷}? 여기 피서지로 좋긴 해.'], wet: ['냉장고에서 {옷}? 물 샌 줄 알고 거인이 놀라겠다.'], fancy: ['{을} 했더니 제일 비싼 반찬 같아.'], party: ['{을} 본 달걀이 웃다가 금이 갔어.'], odd: ['냉장고에 {옷}? 거인이 안경을 다시 쓸걸.', '{을} 했더니 날짜가 지난 음식 같대.'],
+    one: { sushi: '초밥 옷으로 냉장고에 들어왔어. 나 지금 제일 위험해.', egg: '달걀 옆에 섰더니 가족사진 같아.', cake: '케이크를 쓰고 있으니까 오늘 밤에 없어질 것 같아.', robot: '냉장고가 나를 새 부품인 줄 알아.' } },
+  { yes: ['화산 노래방엔 {옷}. 노래도 뜨겁고 나도 뜨거워.', '{을} 했더니 반주가 먼저 나를 따라와.', '{을} 하고 불렀더니 백 점. 부른 건 밤바 한마디야.'], none: ['맨몸으로 화산에 왔더니 배가 노릇노릇해.', '노래는 못 해. 대신 뜨거워서 소리는 잘 질러.'],
+    warm: ['화산에서 {옷}이라니. 내가 용암보다 뜨거워.'], summer: ['{을} 했는데 해는 없고 용암만 있어.'], wet: ['{이} 칙 소리를 내면서 말랐어.'], fancy: ['{을} 하고 발라드를 불렀더니 화산이 울었어.'], party: ['{을} 했더니 용암이 박자를 맞춰.'], odd: ['{을} 하고 노래했더니 화산이 폭발을 미뤘어.', '화산에서 {옷}? 마이크가 웃다가 꺼졌어.'],
+    one: { ice: '얼음 드레스로 왔더니 이제 그냥 물 드레스야.', santa: '화산 굴뚝은 너무 뜨거워. 산타는 못 들어와.', dino: '공룡이랑 화산은 사이가 안 좋대. 빨리 부르고 가자.', banana: '나 지금 구운 바나나야. 맛있는 냄새나.' } },
+  { yes: ['고향에 {을} 하고 왔어. 엄마, 나 성공했어.', '{을} 본 삼엽충 할머니가 많이 컸대.', '{이} 여기선 4억 년 앞선 유행이야.'], none: ['고향에선 다 맨몸이야. 편하다.', '여기서는 나도 그냥 동네 물고기야.'],
+    warm: ['{을} 보고 친구가 털 난 물고기가 됐냐고 물어봐.'], summer: ['{은} 아직 발명 안 됐어. 쉿.'], wet: ['{을} 보고 다들 먹는 거냐고 물어봐.'], fancy: ['{을} 하고 왔더니 친척들이 월급을 물어봐.'], party: ['생일 축하 노래도 없던 때야. {은} 좀 일러.'], odd: ['{을} 본 조상님이 진화를 다시 생각해 보겠대.', '{은} 4억 년 뒤에나 나와. 역사가 바뀌면 어떡해.'],
+    one: { robot: '로봇 상자를 보고 삼엽충들이 절하기 시작했어.', camera: '가족사진 찍자. 다들 웃어. 아, 웃은 거래.', phones: '노래가 아직 없어서 헤드폰이 조용해.', turtle: '거북이는 아직 안 태어났대. 내가 먼저 해 봤어.' } },
+  { yes: ['라면 온천엔 {옷}. 국물이 시원하다.', '{을} 했더니 면이 길을 비켜 줘.', '{을} 하고 몸 담그니까 피로가 불었어.'], none: ['맨몸으로 국물에 들어갔더니 해물 라면이 됐어.', '나는 건더기 아니야. 손님이야.'],
+    warm: ['{이} 국물을 다 빨아들였어. 간이 배었어.'], summer: ['{을} 하고 들어왔더니 냉면인 줄 알아.'], wet: ['{은} 국물 튈 때 딱이야.'], fancy: ['{옷}에 국물 튀었어. 안 지워진대.'], party: ['{이} 고명인 줄 알고 젓가락이 집었어.'], odd: ['{을} 했더니 새로운 맛이 됐어. 이상한 맛.', '온천에서 {옷}? 달걀이 나보다 편하게 누워 있어.'],
+    one: { sushi: '초밥이 라면에 빠졌어. 세트 메뉴야.', duck: '오리랑 온천. 목욕탕이랑 비슷한데 더 짜.', tux: '국물이 튈까 봐 꼼짝 못 하겠어. 원래 안 움직여.', perm: '뽀글 머리를 면인 줄 알고 젓가락이 왔어.' } },
+  { yes: ['유령선엔 {옷}. 유령이 나를 보고 놀랐어.', '{을} 했더니 유령이 깎아 준대. 값을.', '{이} 으스스해서 좋아. 으으. 추운 거야.'], none: ['맨몸이 제일 무섭대. 왜?', '유령도 이불은 덮었는데 나만 맨몸이야.'],
+    warm: ['{을} 보고 추운 유령들이 줄을 섰어.'], summer: ['밤에 {옷}? 유령도 달빛에 안 타.'], wet: ['배에 물이 새서 {이} 도움이 됐어.'], fancy: ['{을} 했더니 유령 선장이 춤추재. 통과했어. 몸을.'], party: ['{을} 본 유령이 생일을 떠올렸어. 삼백 살이래.'], odd: ['{을} 했더니 유령이 "무서워요" 하고 갔어.', '유령선에서 {옷}? 여기선 내가 제일 이상해.'],
+    one: { bell: '딸랑 소리에 유령이 먼저 도망갔어.', santa: '유령이 선물로 몸을 달래. 그건 좀.', blush: '볼이 빨개서 살아 있는 거 다 들켰어.', princess: '유령이 공주님이라고 불러. 삼백 년 만의 손님이래.' } },
+  { yes: ['{을} 했더니 집게가 나만 노려봐. 인기 많아.', '뽑기 기계 속에 {옷}. 내가 제일 비싼 인형이야.', '{이} 귀여워서 천 원이 또 들어왔어.'], none: ['맨몸이라 미끄러워서 안 뽑혀.', '나 인형 아니야. 가만히 있는 거야.'],
+    warm: ['{을} 했더니 폭신한 인형인 줄 알고 자꾸 집어.'], summer: ['{을} 하고 누웠더니 다들 휴가 온 인형이래.'], wet: ['{이} 미끄러워서 집게가 놓쳤어. 아야.'], fancy: ['{을} 하니까 진열장으로 옮겨 준대.'], party: ['{을} 본 옆 인형이 자리를 바꾸재.'], odd: ['{을} 했더니 집게가 고민하다가 그냥 갔어.', '{을} 한 인형은 하나뿐이야. 불량품이래.'],
+    one: { rocket: '집게 말고 로켓으로 나갈래. 천장에 쿵.', crown: '집게가 왕관만 가져갔어. 돌려줘.', armor: '무거워서 집게가 부러졌어. 도망가자.', turtle: '등딱지 안에 숨으면 아무도 못 뽑아.' } },
+  { yes: ['양말 나라엔 {옷}. 여권 없이 통과했어.', '{을} 보고 짝 잃은 양말들이 손뼉 쳤어.', '{을} 했더니 양말 임금님이 부러워해.'], none: ['발이 없어서 왔는데 입장료가 양말이래.', '맨몸인데 양말들이 나를 발인 줄 알아.'],
+    warm: ['{은} 여기서 친척 대접을 받아.'], summer: ['{을} 보고 여름 양말이 반가워해.'], wet: ['{이} 젖어 있어서 양말들이 슬금슬금 피해.'], fancy: ['{을} 했더니 비단 양말이 말을 걸어.'], party: ['{을} 본 짝짝이 양말이 나보고 형이래.'], odd: ['{을} 했더니 양말들이 냄새를 맡아 보재.', '양말 나라에서 {옷}? 세탁기가 빙글빙글 웃어.'],
+    one: { sock: '꼬리 양말의 잃어버린 짝을 찾았어. 둘이 안 닮았어.', boot: '장화는 양말의 집이래. 벌써 세 켤레 들어갔어.', bunny: '토끼 귀를 긴 양말인 줄 알고 널려고 해.', santa: '양말마다 선물을 넣으래. 밤새야겠다.' } },
+  { yes: ['외계인 학교에 {옷}. 반장 후보야.', '{을} 본 선생님이 눈 세 개로 감동했어.', '{을} 했더니 지구 대표래. 책임이 무거워.'], none: ['입학식에 맨몸으로 왔어. 교복이 없대서.', '외계인은 다 옷을 안 입던데. 나 틀렸어?'],
+    warm: ['{을} 본 짝꿍이 지구는 춥냐고 물어봐.'], summer: ['{을} 했더니 첫날부터 방학인 줄 알아.'], wet: ['{을} 하고 왔더니 과학 시간에 나를 관찰한대.'], fancy: ['{을} 했더니 교장 선생님인 줄 알고 다 일어났어.'], party: ['{을} 했더니 쉬는 시간이 길어졌어.'], odd: ['{은} 지구에서 다 하는 거라고 거짓말했어.', '{을} 본 외계인이 받아 적었어. "지구인, 이상함."'],
+    one: { octo: '문어 모자를 보고 선생님이 "우리 아들!" 하셨어.', ufo: '머리에 학교 버스를 쓰고 왔어.', wizard: '마법 학교는 옆 행성이래.', bib: '급식은 언제 나와?' } }
 ];
 const ROOM_TALK = ['집에서 {옷}. 아무도 안 보니까 괜찮아.', '방에서 {을} 하고 있어. 나갈 걸 그랬나?', '{은} 집에서 하기엔 좀 아까워.', '{을} 했는데 갈 데가 없어. 거울 앞으로 갈게.', '집에서 {옷}. 옷장이 뿌듯해해.', '{을} 하고 집을 지키는 중이야. 도둑도 웃고 갈걸.'];
 const MIX = ['{은} 딱인데 [은] 좀 이상해.', '{은} 맞게 골랐어. [은] 누가 골랐어?', '[이] 이상하다고? {을} 봐. 그건 어울리잖아.', '{은} 합격. [은] 내일 다시 오세요.', '{이} 아까워. 옆에 [이] 있어서.', '반은 맞고 반은 이상해. 이상한 반은 바로 [옷].']; // {}는 어울리는 옷, []는 엉뚱한 옷
@@ -427,15 +593,17 @@ const store = {
 };
 const ids = Object.keys(ITEMS);
 const cleanWear = w => Object.fromEntries(SLOTS.map(([s]) => [s, w && ids.includes(w[s]) && ITEMS[w[s]].slot === s ? w[s] : null]));
-const save = { n: 0, have: [...TUNE.startWith], wear: cleanWear(), photos: [] }; // n: 지금까지 외출한 수
+const HUES = 7; // 옷 하나에 고를 수 있는 색의 수
+const cleanHue = h => Object.fromEntries(Object.entries(h || {}).filter(([id, n]) => ids.includes(id) && Number.isInteger(n) && n > 0 && n < HUES));
+const save = { n: 0, have: [...TUNE.startWith], wear: cleanWear(), photos: [], hue: {}, to: -1 }; // n: 지금까지 외출한 수
 try {
   const s = JSON.parse(store.get('saka-dress-save'));
   if (s) {
     if (Number.isInteger(s.n) && s.n >= 0) save.n = s.n;
     if (Array.isArray(s.have)) save.have = ids.filter(id => TUNE.startWith.includes(id) || s.have.includes(id));
-    save.wear = cleanWear(s.wear);
+    save.wear = cleanWear(s.wear); save.hue = cleanHue(s.hue); if (Number.isInteger(s.to) && s.to >= 0 && s.to < PLACES.length) save.to = s.to;
     for (const [slot] of SLOTS) if (!save.have.includes(save.wear[slot])) save.wear[slot] = null;
-    if (Array.isArray(s.photos)) save.photos = s.photos.filter(p => p && Number.isInteger(p.p) && p.p >= -1 && p.p < PLACES.length).map(p => ({ g: GRADES.includes(p.g) ? p.g : '', p: p.p, n: Number(p.n) || 0, t: String(p.t || ''), w: cleanWear(p.w) })).slice(-TUNE.maxPhotos);
+    if (Array.isArray(s.photos)) save.photos = s.photos.filter(p => p && Number.isInteger(p.p) && p.p >= -1 && p.p < PLACES.length).map(p => ({ g: GRADES.includes(p.g) ? p.g : '', p: p.p, n: Number(p.n) || 0, t: String(p.t || ''), w: cleanWear(p.w), h: cleanHue(p.h) })).slice(-TUNE.maxPhotos);
   }
 } catch { /* 저장된 내용이 망가졌으면 처음부터 */ }
 const keep = () => store.set('saka-dress-save', JSON.stringify(save));
@@ -553,21 +721,23 @@ function toggleMute() { muted = !muted; store.set('saka-muted', muted ? '1' : '0
 
 /* ---------- 사카 그림 (확정된 모습) ---------- */
 const BODY = 'M-115 0 C-80 -40 -30 -58 15 -52 C60 -46 80 -20 80 4 C80 36 45 54 5 54 C-40 54 -85 30 -115 0Z';
+const dye = (s, n) => n ? `<g filter="url(#hue${n})">${s}</g>` : s; // 옷 색을 돌린다
 const wrap = s => `<g stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${s}</g>`;
-function sakaArt(wear, skip) { // 뒤쪽 것부터 차례로 겹쳐 그린다
-  const on = slot => { const id = wear[slot]; return id && slot !== skip ? `<g data-slot="${slot}">${ITEMS[id].art}</g>` : ''; };
+function sakaArt(wear, skip, hue = save.hue) { // 뒤쪽 것부터 차례로 겹쳐 그린다
+  const on = slot => { const id = wear[slot]; return id && slot !== skip ? `<g data-slot="${slot}">${dye(ITEMS[id].art, hue[id])}</g>` : ''; };
+  const wide = wear.body && ITEMS[wear.body].wide; // 몸 밖으로 퍼지는 옷은 테두리 위에 그린다
   const over = wear.tail && ITEMS[wear.tail].top; // 꼬리 이음매에 다는 것은 몸 위에 그린다
   const body = wear.body && skip !== 'body' && ITEMS[wear.body].back;
-  return wrap((body ? `<g data-slot="body">${body}</g>` : '') +
+  return wrap((body ? `<g data-slot="body">${dye(body, hue[wear.body])}</g>` : '') +
     '<g class="tailG"><path d="M-104 0 C-122 -8 -134 -30 -154 -32 C-147 -12 -147 12 -154 32 C-134 30 -122 8 -104 0Z" fill="#A7ADB3"/>' + (over ? '' : on('tail')) + '</g>' +
     `<path d="${BODY}" fill="#C5CACE" stroke="none"/><path d="M-113 1 C-60 18 0 26 79 12 C76 38 45 54 5 54 C-40 54 -85 30 -113 1Z" fill="#F1F2EF" stroke="none"/><path d="M-44 -22 l-10 7 M-50 -4 l-10 7 M-70 -12 l-8 6" fill="none" stroke-width="3"/>` +
-    (wear.body === 'tube' ? '' : on('body')) + `<path d="${BODY}" fill="none"/>` + (wear.body === 'tube' ? on('body') : '') + (over ? `<g class="tailG">${on('tail')}</g>` : '') + on('neck') +
+    (wide ? '' : on('body')) + `<path d="${BODY}" fill="none"/>` + (wide ? on('body') : '') + (over ? `<g class="tailG">${on('tail')}</g>` : '') + on('neck') +
     '<g class="open"><g fill="#fff" stroke-width="3"><circle cx="16" cy="-12" r="12"/><circle cx="62" cy="-12" r="12"/></g><g fill="#2B2A33" stroke="none"><circle class="pupil" cx="18" cy="-12" r="5"/><circle class="pupil" cx="64" cy="-12" r="5"/></g></g><path class="shut" d="M4 -12 H28 M50 -12 H74" fill="none"/>' +
     '<g fill="#2B2A33" stroke="none"><ellipse cx="35" cy="0" rx="2.4" ry="3"/><ellipse cx="45" cy="0" rx="2.4" ry="3"/></g><path d="M28 12 H52 L40 31Z" fill="#111116" stroke="#111116" stroke-width="3"/>' +
     on('face') + on('hat'));
 }
 const placeOf = i => i < 0 ? ROOM : PLACES[i];
-const scene = (i, wear) => { const p = placeOf(i); return wrap(p.bg) + `<ellipse cx="203" cy="266" rx="92" ry="9" fill="#2B2A33" opacity=".22"/><g class="sakaG"><g transform="translate(228 200) scale(.95)">${sakaArt(wear)}</g></g>` + wrap(p.fg || ''); };
+const scene = (i, wear, hue) => { const p = placeOf(i); return wrap(p.bg) + `<ellipse cx="203" cy="266" rx="92" ry="9" fill="#2B2A33" opacity=".22"/><g class="sakaG"><g transform="translate(228 200) scale(.95)">${sakaArt(wear, '', hue)}</g></g>` + wrap(p.fg || ''); };
 
 // 옷장 단추에 넣을 그림 크기를 한 번 재 둔다
 const boxes = {};
@@ -578,16 +748,22 @@ const boxes = {};
   for (const id of ids) {
     const it = ITEMS[id];
     svg.innerHTML = `<g>${it.back || ''}${it.art}</g>`;
-    const b = it.art.includes('bodyClip') ? { x: -97, y: it.back ? -98 : -56, width: 97, height: it.back ? 152 : 134 - (id === 'hanbok' ? 0 : 24) } : svg.firstChild.getBBox();
+    const b = it.art.includes('bodyClip') && !it.wide ? { x: -97, y: it.back ? -110 : -56, width: 112, height: it.back ? 166 : 134 - (id === 'hanbok' ? 0 : 24) } : svg.firstChild.getBBox();
     boxes[id] = [b.x - 8, b.y - 8, b.width + 16, b.height + 16];
   }
   svg.remove();
 }
-const thumb = id => `<svg viewBox="${boxes[id].join(' ')}" aria-hidden="true">${wrap((ITEMS[id].back || '') + ITEMS[id].art)}</svg>`;
+for (const id of ['princess', 'ice', 'rose', 'night', 'dotty']) boxes[id] = [-132, -80, 134, 160];
+boxes.tutu = [-90, -86, 92, 176];
+boxes.banana = [-98, -92, 102, 186];
+boxes.fairy = [-112, -122, 132, 180];
+boxes.turtle = [-104, -96, 106, 156];
+const thumb = id => `<svg viewBox="${boxes[id].join(' ')}" aria-hidden="true">${wrap(dye((ITEMS[id].back || '') + ITEMS[id].art, save.hue[id]))}</svg>`;
 
 /* ---------- 옷 갈아입기 ---------- */
 let mode = 'trip', bgNo = -1, tab = 'hat', busy = false, sayT = 0, fresh = new Set(); // fresh: 아직 안 입어 본 새 옷
-const now = () => save.n % PLACES.length;
+const ORDER = PLACES.map((_, i) => i).sort((a, b) => (a < 10 ? a * 2 + 1 : (a - 10) * 2) - (b < 10 ? b * 2 + 1 : (b - 10) * 2)); // 새 장소와 원래 장소를 번갈아 간다
+const now = () => save.to >= 0 ? save.to : ORDER[save.n % ORDER.length]; // save.to: 주사위로 고른 곳
 function say(text) {
   $('say').textContent = text; $('say').hidden = false;
   const top = $('saka').getScreenCTM().f - 126 * $('saka').getScreenCTM().d - $('stage').getBoundingClientRect().top; // 머리 바로 위
@@ -613,7 +789,7 @@ function gazeTo(e) { gaze = e ? { x: e.clientX, y: e.clientY } : null; lookAt();
 /* ---------- 입힐 때의 작은 반응 ----------
    표정은 그대로 두고 몸짓과 둘레의 작은 그림으로만 보여 준다 */
 const MOVE = { hat: 'nod', face: 'shake', neck: 'stretch', body: 'jelly', tail: 'wag' }; // 입는 곳마다 기본 몸짓
-const MOVE_OWN = { duck: 'hop', party: 'hop', octo: 'jelly', cape: 'hop', medal: 'hop', tube: 'hop', space: 'float', balloon: 'float', bee: 'buzz', dino: 'stomp', crown: 'stretch', pj: 'float' };
+const MOVE_OWN = { duck: 'hop', party: 'hop', octo: 'jelly', cape: 'hop', medal: 'hop', tube: 'hop', space: 'float', balloon: 'float', bee: 'buzz', dino: 'stomp', crown: 'stretch', pj: 'float', princess: 'twirl', ice: 'twirl', rose: 'twirl', night: 'twirl', dotty: 'twirl', tutu: 'twirl', ufo: 'float', fairy: 'float', halo: 'float', rocket: 'buzz', robot: 'stomp', armor: 'stomp', bunny: 'hop', dobok: 'hop', sushi: 'shake' };
 const EMO = { // 옷 종류(KIND)마다 튀어나오는 그림
   warm: ['<path d="M0 8 C-13 -1 -9 -10 -4 -9 Q-1 -9 0 -4 Q1 -9 4 -9 C9 -10 13 -1 0 8Z" fill="#F27D72"/>'],
   summer: [`<path d="${star(0, 0, 10, 0.7)}" fill="#FFD166"/>`, '<circle r="6" fill="#9BE1F2"/>'],
@@ -657,9 +833,9 @@ function showTabs() {
 function showItems() {
   const list = ids.filter(id => ITEMS[id].slot === tab), box = $('items'), focus = document.activeElement && document.activeElement.dataset.id;
   const [x, y] = [box.scrollLeft, box.scrollTop];
-  box.innerHTML = [...list.filter(id => save.have.includes(id)), ...list.filter(id => !save.have.includes(id))].map(id => save.have.includes(id)
-    ? `<button type="button" data-id="${id}" aria-pressed="${save.wear[tab] === id}"${fresh.has(id) ? ' class="new"' : ''}>${thumb(id)}${ITEMS[id].name}</button>`
-    : '<button type="button" class="lock" aria-label="아직 없는 옷"><b>?</b>아직 없어요</button>').join('');
+  const mine = list.filter(id => save.have.includes(id)), left = list.length - mine.length;
+  box.innerHTML = [...mine.filter(id => fresh.has(id)), ...mine.filter(id => !fresh.has(id))].map(id => `<button type="button" data-id="${id}" aria-pressed="${save.wear[tab] === id}"${fresh.has(id) ? ' class="new"' : ''}>${thumb(id)}${ITEMS[id].name}</button>`).join('') +
+    (left ? `<button type="button" class="lock" aria-label="아직 없는 옷 ${left}벌"><b>?</b>${left}벌 더</button>` : '');
   box.scrollLeft = x; box.scrollTop = y;
   if (focus) { const b = box.querySelector(`[data-id="${focus}"]`); if (b) b.focus({ preventScroll: true }); }
 }
@@ -781,11 +957,11 @@ async function takePhoto() {
   setTimeout(sfx.stamp, 250);
   let gifts = [];
   if (!free) {
-    save.n++; gifts = giveGifts();
+    save.n++; save.to = -1; gifts = giveGifts();
     save.wear = cleanWear(); // 다녀오면 옷을 벗고 새로 고른다
     store.set('saka-dress-best', String(Math.max(save.n, Number(store.get('saka-dress-best')) || 0)));
   }
-  save.photos.push({ g: mark.g, p: no, n: free ? 0 : save.n, t: `“${text}”`, w: wear });
+  save.photos.push({ h: Object.fromEntries(Object.values(wear).filter(id => id && save.hue[id]).map(id => [id, save.hue[id]])), g: mark.g, p: no, n: free ? 0 : save.n, t: `“${text}”`, w: wear });
   save.photos = save.photos.slice(-TUNE.maxPhotos);
   keep();
   t.className = 'over snap';
@@ -806,7 +982,7 @@ function goHome() {
 function openAlbum() {
   if (busy) return;
   $('albumTitle').textContent = `사진첩 ${save.photos.length}장 · 옷 ${save.have.length}/${ids.length} · A+ ${save.photos.filter(p => p.g === 'A+').length}장`;
-  $('photos').innerHTML = save.photos.length ? [...save.photos].reverse().map(p => `<button type="button" class="photo"><svg viewBox="0 0 400 300" aria-hidden="true">${scene(p.p, p.w)}</svg>${p.g ? `<i class="stamp">${p.g}</i>` : ''}<b>${esc(p.t)}</b><span>${sub(p)}</span></button>`).join('') : '<p>아직 사진이 없어요. 옷을 입고 외출해 보세요.</p>';
+  $('photos').innerHTML = save.photos.length ? [...save.photos].reverse().map(p => `<button type="button" class="photo"><svg viewBox="0 0 400 300" aria-hidden="true">${scene(p.p, p.w, p.h || {})}</svg>${p.g ? `<i class="stamp">${p.g}</i>` : ''}<b>${esc(p.t)}</b><span>${sub(p)}</span></button>`).join('') : '<p>아직 사진이 없어요. 옷을 입고 외출해 보세요.</p>';
   $('reset').textContent = '옷과 사진을 모두 지우고 처음부터'; delete $('reset').dataset.sure;
   $('album').hidden = false; $('album').scrollTop = 0;
   $('albumClose').focus({ preventScroll: true });
@@ -822,8 +998,27 @@ $('strip').addEventListener('click', () => {
 });
 $('dice').addEventListener('click', () => {
   wakeAudio();
-  for (const [s] of SLOTS) { const l = save.have.filter(id => ITEMS[id].slot === s); save.wear[s] = Math.random() < 0.82 ? pick(l) : null; }
+  for (const [s] of SLOTS) { const l = save.have.filter(id => ITEMS[id].slot === s); save.wear[s] = Math.random() < 0.82 ? pick(l) : null; const id = save.wear[s]; if (id && Math.random() < 0.4) save.hue[id] = 1 + Math.floor(Math.random() * (HUES - 1)); }
   keep(); sfx.dice(); showSaka(); showItems(); pop(); say(pick(['누가 골랐어?', '이게 요즘 유행이야?', '마음에 들어. 아마.', '…']));
+});
+const DYED = ['색이 바뀌었어. 나는 그대로야.', '이 색 이름이 뭐야?', '무지개를 한 입 먹은 기분이야.', '더 튀어. 좋아.', '아까 색이 그리워질지도.', '카멜레온 사카.', '물 빠지는 거 아니지?'];
+$('dye').addEventListener('click', () => { // 지금 칸에서 입고 있는 옷의 색을 바꾼다
+  wakeAudio();
+  const id = save.wear[tab];
+  if (!id) { sfx.lock(); say('색을 바꿀 옷을 먼저 입혀 줘.'); return; }
+  save.hue[id] = ((save.hue[id] || 0) + 1) % HUES; if (!save.hue[id]) delete save.hue[id];
+  keep(); sfx.tab(); tone(420, 980, 0.2, 'sine', 0.1, 0.05); showSaka(); showItems(); pop(); say(heard.dye = pick(DYED.filter(t => t !== heard.dye)));
+});
+const WHERE = ['거기 어디야? 좋아.', '주사위가 그러래.', '방금 마음이 바뀌었어.', '길은 네가 알지?', '아무 데나 가자. 여기가 아무 데야.', '옷 다시 골라야겠다.', '나는 어디든 똑같은 얼굴이야.'];
+const went = []; // 최근에 나온 곳은 잠깐 빼고 뽑는다
+$('roll').addEventListener('click', () => {
+  wakeAudio();
+  const free = mode === 'free', here = free ? bgNo : now();
+  went.push(here); if (went.length > 8) went.shift();
+  const to = pick(PLACES.map((_, i) => i).filter(i => !went.includes(i)));
+  if (free) bgNo = to; else { save.to = to; keep(); }
+  sfx.dice(); showMode(); say(heard.where = pick(WHERE.filter(t => t !== heard.where)));
+  $('roll').classList.remove('spin'); void $('roll').offsetWidth; $('roll').classList.add('spin');
 });
 $('bg').addEventListener('click', () => { wakeAudio(); sfx.tab(); bgNo = bgNo + 1 >= PLACES.length ? -1 : bgNo + 1; showMode(); });
 $('main').addEventListener('click', () => { wakeAudio(); takePhoto(); });
@@ -835,7 +1030,7 @@ $('albumClose').addEventListener('click', closeAlbum);
 $('photos').addEventListener('click', e => { const b = e.target.closest('.photo'); if (!b) return; const was = b.classList.contains('wide'); for (const o of $('photos').children) o.classList.remove('wide'); b.classList.toggle('wide', !was); b.scrollIntoView({ block: 'nearest' }); });
 $('reset').addEventListener('click', () => { // 두 번 눌러야 지워진다
   if (!$('reset').dataset.sure) { $('reset').dataset.sure = '1'; $('reset').textContent = '정말 지울까요? 한 번 더 누르면 지워져요'; return; }
-  Object.assign(save, { n: 0, have: [...TUNE.startWith], wear: cleanWear(), photos: [] }); fresh.clear();
+  Object.assign(save, { n: 0, have: [...TUNE.startWith], wear: cleanWear(), photos: [], hue: {}, to: -1 }); fresh.clear();
   keep(); closeAlbum(); showSaka(); openTab('hat'); showMode();
 });
 $('go').addEventListener('click', () => { wakeAudio(); sfx.wear(); $('card').hidden = true; $('app').inert = false; say('나 어디 가?'); });
@@ -850,7 +1045,7 @@ setInterval(() => { $('saka').classList.add('blink'); setTimeout(() => $('saka')
 
 /* ---------- 시작 ---------- */
 showMute(); showSaka(); openTab('hat'); showMode();
-$('cardPic').innerHTML = sakaArt(save.photos.length ? save.photos[save.photos.length - 1].w : { hat: 'party', face: 'sun', neck: 'bow', body: 'stripe', tail: 'boot' });
+$('cardPic').innerHTML = save.photos.length ? sakaArt(save.photos[save.photos.length - 1].w, '', save.photos[save.photos.length - 1].h) : sakaArt({ hat: 'party', face: 'sun', neck: 'bow', body: 'stripe', tail: 'boot' }, '', {});
 $('cardText').textContent = save.n ? `벌써 ${save.n}번 외출했어요. 오늘은 ${PLACES[now()].name}이에요.` : '사카가 외출한대요. 옷을 끌어다 입히고, 사진을 찍어 주세요. 외출할 때마다 새 옷이 생겨요.';
 $('go').textContent = save.n ? '이어서 하기' : '시작';
 $('app').inert = true;
