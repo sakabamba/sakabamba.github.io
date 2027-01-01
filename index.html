@@ -515,6 +515,7 @@ if (C && $('closet').showModal) {
 
 /* ---------- 모두의 플레이 수와 순위: 서버와 주고받는 일은 online.js가 한다 ---------- */
 const O = window.SakaOnline;
+const RANK_ON = false; // 모두의 순위를 보여 줄까? true로 바꾸면 단추가 다시 나오고 기록도 보낸다
 if (O && $('rank').showModal) {
   const cards = {}; // 게임 폴더 이름 → 카드
   for (const a of document.querySelectorAll('a.game')) {
@@ -577,8 +578,8 @@ if (O && $('rank').showModal) {
   $('openRank').addEventListener('click', () => { showMe(); $('rank').showModal(); showBoard(); });
   $('shutRank').addEventListener('click', () => $('rank').close());
   $('rank').addEventListener('click', e => { if (e.target === $('rank')) $('rank').close(); });
-  $('openRank').hidden = !boards.length;
-  const visit = () => { showPlays(); O.sendScores(); };
+  $('openRank').hidden = !RANK_ON || !boards.length;
+  const visit = () => { showPlays(); if (RANK_ON) O.sendScores(); };
   visit();
   addEventListener('pageshow', e => { if (e.persisted) visit(); });
 }
