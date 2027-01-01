@@ -34,6 +34,17 @@
   @media (prefers-reduced-motion: reduce) { #tools button.hint { animation: none; outline: 4px solid #fff; } }
   @media (max-width: 460px) { #tools { gap: 5px; padding: 0 6px; } #tools button { border-width: 3px; } #tools svg { width: 48px; height: 44px; } #tubEnd svg { width: 38px; height: 34px; } }
   @media (max-height: 480px) { #tools button { height: 56px; } #tools svg { width: 48px; height: 44px; } #tools #tubEnd { flex-basis: 130px; display: flex; align-items: center; justify-content: center; gap: 6px; } #tools #tubEnd svg { margin: 0; width: 32px; } }
+  #rack { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 8px; padding: 0 10px; }
+  #rack button { border: 4px solid var(--ink); border-radius: 16px; background: var(--foam); color: var(--ink); font-weight: 700; cursor: pointer; }
+  #clothes { display: flex; gap: 8px; min-width: 0; padding: 4px; margin: -4px 0; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  #clothes button { flex: 0 0 84px; height: 88px; padding: 2px; font-size: 13px; line-height: 1.2; touch-action: pan-x; }
+  #clothes button[aria-pressed="true"] { background: var(--sun); }
+  #clothes svg { display: block; width: 100%; height: 54px; margin-bottom: 3px; pointer-events: none; }
+  #clothes b { display: block; height: 54px; font-size: 28px; line-height: 54px; }
+  #clothes .more { background: #C9A873; cursor: default; }
+  #rack #dressed { flex: 0 0 92px; height: 88px; padding: 4px; background: #F27D72; font-size: 17px; line-height: 1.3; }
+  #held { position: fixed; z-index: 5; left: 0; top: 0; pointer-events: none; }
+  @media (max-height: 480px) { #clothes button, #rack #dressed { height: 66px; } #clothes button { flex-basis: 74px; font-size: 11px; } #clothes svg, #clothes b { height: 38px; line-height: 38px; } }
   #card { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,54,66,.7); }
   #card > div { width: 100%; max-width: 360px; max-height: 100%; overflow: auto; padding: 20px; border: 4px solid var(--ink); border-radius: 16px; background: var(--foam); color: var(--ink); text-align: center; }
   #card img { width: 110px; height: 96px; object-fit: contain; }
@@ -45,7 +56,7 @@
 </style>
 </head>
 <body>
-<canvas id="game" role="img" aria-label="진흙 묻은 사카밤바스피스 씻기기. 비누로 문지르고 샤워기로 헹군 뒤 욕조에서 놀고 수건으로 닦습니다. 방향키로 움직이고 스페이스를 누르고 있으면 씻습니다. 숫자 키로 도구를 바꿉니다."></canvas>
+<canvas id="game" role="img" aria-label="진흙 묻은 사카밤바스피스 씻기기. 비누로 문지르고 샤워기로 헹군 뒤 욕조에서 놀고 수건으로 닦은 다음 옷을 입힙니다. 방향키로 움직이고 스페이스를 누르고 있으면 씻습니다. 숫자 키로 도구를 바꿉니다."></canvas>
 <div id="hud" hidden><div id="dayName"></div><div id="bar"><i id="fill"></i></div><div id="left"></div></div>
 <div id="btns"><a href="../../index.html">오락실</a><button id="muteBtn" type="button">소리 끔</button></div>
 <div id="tools" hidden>
@@ -57,6 +68,7 @@
   <button id="toolWand" aria-label="비눗방울" type="button" aria-pressed="false" hidden><svg viewBox="0 0 40 36" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M18 19 L6 33" stroke="#2B2A33" stroke-width="8"/><circle cx="23" cy="12" r="8" stroke="#2B2A33" stroke-width="8"/><path d="M18 19 L6 33" stroke="#F27D72" stroke-width="4"/><circle cx="23" cy="12" r="8" fill="#D8F3F8" stroke="#F27D72" stroke-width="4"/><circle cx="35" cy="26" r="3.5" fill="#fff" stroke="#2B2A33" stroke-width="2"/></svg></button>
   <button id="tubEnd" type="button" hidden><svg viewBox="0 0 40 36" aria-hidden="true" stroke="#2B2A33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 H23 V33 H5Z" fill="#C9A873"/><path d="M17 18 H36 M29 11 L36 18 L29 25" fill="none" stroke-width="4"/></svg>그만하기</button>
 </div>
+<div id="rack" hidden><div id="clothes" role="group" aria-label="입힐 옷"></div><button id="dressed" type="button">다 입었어!</button></div>
 <div id="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle"><div>
   <img src="../../icon.svg" alt="">
   <h1 id="cardTitle"></h1><p id="cardText"></p>
@@ -355,7 +367,7 @@ const showTools = tub => { // 욕조에서는 손, 비눗방울, 그만하기만
   $('tools').hidden = false;
 };
 const hint = want => { for (const [id, name] of TOOLS) $(id).classList.toggle('hint', name === want && tool !== name); };
-let mode = 'title';  // title(시작 전), out(놀러 나감), bath(목욕), turn(돌아서기), tub(욕조), dry(수건), soak(욕조로 가는 사이), done(끝)
+let mode = 'title';  // title(시작 전), out(놀러 나감), bath(목욕), turn(돌아서기), tub(욕조), dry(수건), dress(옷 입히기), soak(욕조로 가는 사이), done(끝)
 let modeT = 0, time = 0;
 let day = DAYS[0], sides = [], sideNo = 0;
 let tool = 'soap', washing = false, grab = null;
@@ -375,7 +387,7 @@ function startDay() {
   if (round) day.stuck = Math.min(4, day.stuck + 1);
   sides = [makeSide('side', day), makeSide('front', day)];
   sideNo = 0; bathT = 0; bubble = null; splashed = false; warned = false; tip = 0;
-  gels = []; floats = []; grow = null; love = 0; warm = 0; duck.head = duck.drag = false;
+  gels = []; floats = []; grow = null; love = 0; warm = 0; duck.head = duck.drag = false; dressing = false;
   bits.length = bubbles.length = sparks.length = 0;
   $('card').hidden = true; $('hud').hidden = true; $('tools').hidden = true;
   $('dayName').textContent = `${n + 1}번째 목욕`;
@@ -394,13 +406,98 @@ function startBath() {
 function finishDay() {
   save.day++; keep();
   store.set('saka-wash-best', String(Math.max(save.day, Number(store.get('saka-wash-best')) || 0)));
-  setMode('done');
   $('tools').hidden = true; $('hud').hidden = true;
+  if (closet) startDress(); else finishAll(); // 공용 옷장 파일이 없으면 옷 입히기를 건너뛴다
+}
+function finishAll() {
+  setMode('done');
+  $('rack').hidden = true;
   sfx.done();
 }
+
+/* ---------- 옷 입히기 ----------
+   공용 옷장(closet.js)에 모은 옷을 입힌다. 여기서 입힌 옷은 다른 게임과 첫 화면에도 나온다 */
+const closet = window.SakaCloset || null;
+const LOOK = { x: -180, y: -150, w: 310, h: 260, k: 3 }; // 옷 입은 옆모습 그림의 자리와 크기
+let dressing = false, look = null, lookNo = 0, lookKey = '', before = [];
+const worn = () => closet ? Object.values(closet.wear) : [];
+function startDress() {
+  setMode('dress');
+  dressing = true; sideNo = 0; duck.head = duck.drag = false; look = null; lookKey = ''; wobble = 1;
+  before = worn(); // 씻고 나왔으니 맨몸에서 시작한다. 전에 입던 옷은 '입던 옷'으로 한 번에 입힌다
+  for (const id of before) closet.toggle(id);
+  tipText = '옷을 끌어다 입혀 주세요'; tip = 6; quipT = 7;
+  say('뭐 입지?');
+  $('rack').hidden = false; refreshLook(); $('clothes').scrollLeft = 0;
+  $('news').textContent = '다 닦았어요. 옷을 골라 입혀 주세요. 다 고르면 다 입었어를 눌러요.';
+}
+function refreshLook() { // 입은 옷이 바뀌면 사카와 옷 단추를 새로 그린다
+  const on = worn(), key = on.join() + closet.have.length;
+  if (key === lookKey) return;
+  lookKey = key;
+  const no = ++lookNo, img = new Image();
+  img.onload = () => { if (no === lookNo) look = img; }; // 다 그려진 다음에 바꿔야 깜빡이지 않는다
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${LOOK.w * LOOK.k}" height="${LOOK.h * LOOK.k}" viewBox="${LOOK.x} ${LOOK.y} ${LOOK.w} ${LOOK.h}">${closet.sideSvg()}</svg>`);
+  const box = $('clothes'), x = box.scrollLeft, focus = document.activeElement && document.activeElement.dataset.id, left = closet.ids.length - closet.have.length;
+  box.innerHTML = (before.length ? '<button type="button" data-id="before"><b>↺</b>입던 옷</button>' : '') +
+    [...closet.have].sort((a, b) => closet.fresh.includes(b) - closet.fresh.includes(a)).map(id => `<button type="button" data-id="${id}" aria-pressed="${on.includes(id)}"><svg>${closet.itemSvg(id)}</svg>${closet.ITEMS[id].name}</button>`).join('') +
+    (left ? `<button type="button" class="more"><b>?</b>${left}벌 더</button>` : '');
+  for (const svg of box.querySelectorAll('svg')) closet.fit(svg);
+  box.scrollLeft = x;
+  if (focus) { const b = box.querySelector(`[data-id="${focus}"]`); if (b) b.focus({ preventScroll: true }); }
+}
+function putOn(id) {
+  if (id === 'before') { for (const b of before) if (!worn().includes(b)) closet.toggle(b); say('이게 편해.'); }
+  else if (!worn().includes(id)) { closet.toggle(id); say(closet.ITEMS[id].say); }
+  refreshLook();
+  wobble = 1; blinkT = 0.15; sfx.pop();
+  const p = place();
+  for (let i = 0; i < 7; i++) spark(p.x + rand(-90, 70) * p.s, p.y + rand(-55, 45) * p.s);
+}
+function takeOff(id) { closet.toggle(id); refreshLook(); wobble = 0.6; sfx.wipe(); say(pick(['시원하다.', '벌써 벗어?', '다른 거 줘.'])); }
+let hold = null, heldClick = false; // hold: 끌고 있는 옷
+$('clothes').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-id]');
+  if (b && !hold && e.button === 0) hold = { id: b.dataset.id, b, pid: e.pointerId, x: e.clientX, y: e.clientY, el: null };
+});
+addEventListener('pointermove', e => {
+  if (!hold || e.pointerId !== hold.pid) return;
+  if (!hold.el) {
+    if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < 8) return;
+    const el = hold.el = document.createElement('div'), pic = hold.b.querySelector('svg, b').cloneNode(true);
+    el.id = 'held'; el.append(pic);
+    pic.style.cssText = `display:block;width:${44 * place().s}px;height:${44 * place().s}px;font-size:40px;text-align:center`;
+    document.body.append(el); sfx.tug();
+  }
+  hold.el.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`;
+});
+function dropHeld(e, cancel) {
+  if (!hold || e.pointerId !== hold.pid) return;
+  const h = hold; hold = null;
+  if (!h.el) return;
+  h.el.remove();
+  heldClick = true; setTimeout(() => { heldClick = false; }, 0); // 끌고 난 뒤의 클릭은 무시
+  if (!cancel && mode === 'dress' && e.clientY < $('rack').getBoundingClientRect().top) putOn(h.id);
+}
+addEventListener('pointerup', e => dropHeld(e, false));
+addEventListener('pointercancel', e => dropHeld(e, true));
+$('clothes').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || heldClick || mode !== 'dress') return;
+  wakeAudio();
+  const id = b.dataset.id;
+  if (!id) { sfx.knock(); say('다른 게임에서 얻을 수 있대.'); }
+  else if (id !== 'before' && worn().includes(id)) takeOff(id); else putOn(id);
+});
+$('clothes').addEventListener('wheel', e => { if (!e.deltaX) { $('clothes').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+$('clothes').addEventListener('dragstart', e => e.preventDefault());
+$('rack').addEventListener('contextmenu', e => e.preventDefault());
+$('dressed').addEventListener('click', () => { if (mode !== 'dress') return; wakeAudio(); $('dressed').blur(); say(''); bubble = null; shineAll(); finishAll(); });
+addEventListener('pagehide', () => { if (mode === 'dress' && !worn().length) for (const id of before) closet.toggle(id); }); // 고르다 나가면 입던 옷을 돌려 준다
+
 function showDone() {
   const sec = Math.round(bathT), t = sec >= 60 ? `${Math.floor(sec / 60)}분 ${sec % 60}초` : `${sec}초`;
-  openCard('반짝반짝!', `${day.done}\n${save.day}번째 목욕 · ${t} 걸렸어요\n${love ? `쓰다듬어서 하트 ${love}개\n` : ''}선반에 모은 것 ${save.found.length}/${THINGS.length}`, '또 놀러 가기');
+  openCard('반짝반짝!', `${day.done}\n${save.day}번째 목욕 · ${t} 걸렸어요\n${love ? `쓰다듬어서 하트 ${love}개\n` : ''}선반에 모은 것 ${save.found.length}/${THINGS.length}${!dressing ? '' : worn().length ? `\n오늘 옷: ${worn().map(id => closet.ITEMS[id].name).join(', ')}` : '\n오늘 옷: 없음. 이게 제일 편하대요.'}`, '또 놀러 가기');
 }
 function openCard(title, text, go) {
   $('cardTitle').textContent = title; $('cardText').textContent = text; $('go').textContent = go;
@@ -418,6 +515,10 @@ function setTool(t, quiet) {
 /* ---------- 씻기 ---------- */
 function place() { // 사카를 그릴 자리와 크기
   const v = cur().v, top = H < 480 ? 74 : 150, bottom = H < 480 ? 84 : 150;
+  if (dressing) { // 모자까지 들어가게 조금 작고 낮게
+    const s = Math.min(W * 0.92 / 250, (H - top - bottom) / 205, 3.2);
+    return { s, x: W / 2 - v.midX * s, y: top + (H - top - bottom) * 0.62 + (calm ? 0 : Math.sin(time * 1.5) * 3) };
+  }
   const s = Math.min(W * 0.92 / v.w, (H - top - bottom) / v.h, 4.2);
   const y = top + (H - top - bottom) / 2 + (calm ? 0 : Math.sin(time * 1.5) * 3);
   return { s, x: W / 2 - v.midX * s, y };
@@ -426,7 +527,7 @@ const local = (px, py) => { const p = place(); return { x: (px - p.x) / p.s, y: 
 
 function press(px, py, key = false) {
   if (mode === 'out' && modeT > 0.4) { startBath(); return; }
-  if (!(mode === 'tub' && tool === 'wand') && nearDuck(px, py)) { quack(); if (key) duck.head = !duck.head; else { duck.drag = true; duck.head = false; duck.dx = px; duck.dy = py; } return; }
+  if (!(mode === 'tub' && tool === 'wand') && nearDuck(px, py)) { quack(); if (mode === 'dress') return; if (key) duck.head = !duck.head; else { duck.drag = true; duck.head = false; duck.dx = px; duck.dy = py; } return; }
   if (mode === 'tub') {
     washing = true;
     if (tool === 'wand') grow = { x: px, y: py, r: 5 };
@@ -434,6 +535,11 @@ function press(px, py, key = false) {
     return;
   }
   if (mode === 'dry') { washing = true; return; }
+  if (mode === 'dress') { // 콕 찌르면 대답한다
+    const l = local(px, py);
+    if (Math.abs(l.x + 35) < 120 && Math.abs(l.y) < 60) { wobble = 1; blinkT = 0.15; sfx.tug(); say(pick(['왜.', '이거 어때?', '나 다 말랐지?', '간지러워.', '거울 어디 있어?'])); }
+    return;
+  }
   if (mode !== 'bath') return;
   const l = local(px, py);
   let near = null, far = 17;
@@ -618,7 +724,7 @@ function duckSpot() {
   return { x: Math.max(38, W / 2 - 330), y: H - 62 - 12 * s - (H < 480 ? 0 : 42), s };
 }
 function nearDuck(px, py) {
-  if (!['bath', 'tub', 'dry'].includes(mode)) return false;
+  if (!['bath', 'tub', 'dry', 'dress'].includes(mode)) return false;
   const d = duckSpot();
   return Math.hypot(d.x - px, d.y - py) < Math.max(22, 20 * d.s);
 }
@@ -805,6 +911,10 @@ function update(dt) {
     if ((quipT -= dt) < 0) { quipT = rand(5, 8); say(pick(QUIPS.towel)); }
     if ((statusT -= dt) < 0) { statusT = 0.1; status(); }
   }
+  if (mode === 'dress') {
+    if ((statusT -= dt) < 0) { statusT = 0.2; refreshLook(); } // 선물로 받은 새 옷도 바로 나온다
+    if ((quipT -= dt) < 0) { quipT = rand(7, 11); say(pick(['옷걸이가 된 기분이야.', '다 골랐어?', '나는 뭐든 잘 어울려. 아마.', '보송보송할 때 입어야지.'])); }
+  }
   moveFloats(dt);
   glow = Math.max(0, glow - dt * 0.25);
   duck.hop = Math.max(0, duck.hop - dt * 3);
@@ -966,7 +1076,8 @@ function drawBath() {
   ctx.translate(p.x + s.v.midX * p.s, p.y);
   ctx.scale(p.s * sx * (1 + w), p.s * (1 - w));
   ctx.translate(-s.v.midX, 0);
-  drawSaka(s, true, blinkT > 0 || (mode !== 'bath' && mode !== 'dry' && time % 3 > 2.86));
+  if (dressing && look) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(look, LOOK.x, LOOK.y, LOOK.w, LOOK.h); }
+  else drawSaka(s, true, blinkT > 0 || (mode !== 'bath' && mode !== 'dry' && time % 3 > 2.86));
   ctx.restore();
 }
 function drawOut() { // 놀러 나가서 진흙에 퐁당
@@ -1009,7 +1120,7 @@ function drawBubble() {
   const w = ctx.measureText(bubble.text).width + 28;
   const inTub = mode === 'tub', t = tubSpot();
   const head = inTub ? t.x + 108 * t.s : p.x + (sideNo ? 34 : 40) * p.s, x = clamp(head, w / 2 + 10, W - w / 2 - 10);
-  const y = Math.max(H < 480 ? 82 : W >= 900 ? 120 : 184, inTub ? t.face - 62 * t.s : p.y - (duck.head ? 88 : v.h / 2) * p.s - 34);
+  const y = Math.max(H < 480 ? 82 : W >= 900 ? 120 : 184, inTub ? t.face - 62 * t.s : p.y - (dressing ? 122 : duck.head ? 88 : v.h / 2) * p.s - (dressing ? 10 : 34));
   ctx.beginPath(); ctx.roundRect(x - w / 2, y - 18, w, 36, 14);
   ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 7, y + 16); ctx.lineTo(x, y + 29); ctx.lineTo(x + 7, y + 16); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
@@ -1091,9 +1202,9 @@ function draw() {
     ctx.beginPath(); ctx.moveTo(s.x, s.y - r); ctx.quadraticCurveTo(s.x, s.y, s.x + r, s.y); ctx.quadraticCurveTo(s.x, s.y, s.x, s.y + r); ctx.quadraticCurveTo(s.x, s.y, s.x - r, s.y); ctx.quadraticCurveTo(s.x, s.y, s.x, s.y - r);
     ctx.fillStyle = '#FFD166'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
   }
-  if (['bath', 'turn', 'soak', 'tub', 'dry'].includes(mode)) {
+  if (['bath', 'turn', 'soak', 'tub', 'dry', 'dress'].includes(mode)) {
     drawBubble();
-    if (tip > 0 && mode !== 'turn' && mode !== 'soak') label(tipText, W / 2 + (W < 560 && mode !== 'tub' ? 30 : 0), H - (H < 480 ? 84 : 122), Math.min(20, W / 19));
+    if (tip > 0 && mode !== 'turn' && mode !== 'soak') label(tipText, W / 2 + (W < 560 && mode !== 'tub' ? 30 : 0), H - (H < 480 ? mode === 'dress' ? 98 : 84 : 122), Math.min(20, W / 19));
   }
   drawTool();
 }
@@ -1151,7 +1262,7 @@ setInterval(updateMusic, 60);
 showMute();
 sides = [makeSide('side', DAYS[0]), makeSide('front', DAYS[0])];
 sideNo = 1;
-openCard('사카 목욕탕', save.day ? `벌써 ${save.day}번 씻었는데\n사카가 또 놀러 나간대요.` : '놀다 온 사카가 진흙투성이예요.\n깨끗이 씻기고, 욕조에서 놀고,\n수건으로 닦아 주세요.', save.day ? '이어서 하기' : '시작');
+openCard('사카 목욕탕', save.day ? `벌써 ${save.day}번 씻었는데\n사카가 또 놀러 나간대요.` : '놀다 온 사카가 진흙투성이예요.\n깨끗이 씻기고, 욕조에서 놀고,\n수건으로 닦고 옷도 입혀 주세요.', save.day ? '이어서 하기' : '시작');
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
