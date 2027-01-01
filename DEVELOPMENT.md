@@ -33,7 +33,7 @@
 | `grow` | `saka-grow-best` | 가장 많이 키운 단계 (1~12) |
 | `adventure` | `saka-adventure-best`, `saka-adventure-2-best` | 1장, 2장을 끝낸 가장 빠른 시간(초) |
 | `race` | `saka-race-best` | 세 바다 일주의 가장 빠른 시간(초). 옷과 순위는 이것만 읽는다 |
-| `race` | `saka-race-forest-best`, `saka-race-ice-best`, `saka-race-city-best` | 다른 길의 가장 빠른 시간(초) |
+| `race` | `saka-race-forest-best`, `saka-race-ice-best`, `saka-race-city-best`, `saka-race-whale-best`, `saka-race-abyss-best` | 다른 길의 가장 빠른 시간(초) |
 | `race` | `saka-race-map`, `saka-race-who`, `saka-race-tone` | 마지막에 고른 길, 선수, 사카 몸 색 |
 | `dig` | `saka-dig-best`, `saka-dig-save`의 `gift` | 한 판 최고 밤바, 왕할아버지를 만났는지 |
 | `wash` | `saka-wash-best` | 씻긴 횟수 |
