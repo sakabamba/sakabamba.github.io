@@ -46,6 +46,8 @@
 | `choir` | `saka-choir-best` | 찾은 숨은 장면 수 (0~5) |
 | `choir` | `saka-choir-found` | 찾은 숨은 장면의 이름 목록 |
 | `choir` | `saka-choir-songs` | 내 노래. 이름과 사카마다 낼 소리 번호 (-1은 쉬기) |
+| `core` | `saka-core-save`의 `p` | 행성마다 따로인 기록. `core`가 1보다 크거나 같으면 핵에 닿은 것이다. 첫째(지구)와 넷째(태양)가 옷 두 벌을 얻는 조건 |
+| `core` | `saka-core-best` | 행성마다 가장 깊이 판 거리를 더한 값(km). 첫 화면 카드에 나온다 |
 | 함께 | `saka-muted`, `saka-closet`, `saka-online` | 소리 끔, 공용 옷장, 내 이름 |
 
 게임 파일에 있는 아래 코드도 그대로 둔다.

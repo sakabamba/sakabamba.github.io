@@ -38,7 +38,9 @@ const REWARDS = {
   belt: { game: 'bubble', from: '사카 버블 파이터', how: '바다 화산 통과하기', ok: () => num('saka-bubble-clear') >= 3 },
   fur: { game: 'bubble', from: '사카 버블 파이터', how: '얼어붙은 바다 통과하기', ok: () => num('saka-bubble-clear') >= 4 },
   phones: { game: 'choir', from: '사카 합창단', how: '숨은 장면 하나 찾기', ok: () => num('saka-choir-best') >= 1 },
-  tails: { game: 'choir', from: '사카 합창단', how: '숨은 장면 모두 찾기', ok: () => num('saka-choir-best') >= 5 }
+  tails: { game: 'choir', from: '사카 합창단', how: '숨은 장면 모두 찾기', ok: () => num('saka-choir-best') >= 5 },
+  jet: { game: 'core', from: '사카 핵까지', how: '지구의 핵까지 파기', ok: () => peek('saka-core-save', d => d.p[0].core > 0) },
+  baby: { game: 'core', from: '사카 핵까지', how: '태양의 핵까지 파기', ok: () => peek('saka-core-save', d => d.p[3].core > 0) }
 };
 
 /* ---------- 옷 그림 ----------
@@ -77,6 +79,8 @@ const ITEMS = {
   fur: { slot: 'hat', name: '털모자', say: '귀가 없는데 귀마개가 있어.', art: onHead('<path d="M-40 -4 C-58 2 -60 34 -46 40 C-34 42 -28 24 -28 4Z M40 -4 C58 2 60 34 46 40 C34 42 28 24 28 4Z" fill="#FFF4D6"/><path d="M-38 -6 C-42 -54 42 -54 38 -6Z" fill="#5FA8D3"/><path d="M-42 -20 Q0 -32 42 -20 C52 -16 50 4 42 6 Q0 -6 -42 6 C-50 4 -52 -16 -42 -20Z" fill="#FFF4D6"/><circle cy="-46" r="11" fill="#FFF4D6"/><path d="M-26 -13 L-22 -4 M-2 -18 V-9 M22 -14 L20 -5" fill="none" stroke="#D9C79A" stroke-width="3"/>') },
   phones: { slot: 'hat', name: '헤드폰', say: '아무것도 안 틀었어.', art: onHead('<path d="M-55 32 C-60 -26 60 -26 55 32" fill="none" stroke-width="14"/><path d="M-55 32 C-60 -26 60 -26 55 32" fill="none" stroke="#F27D72" stroke-width="6"/><rect x="-66" y="18" width="18" height="34" rx="8" fill="#F27D72"/><rect x="48" y="18" width="18" height="34" rx="8" fill="#F27D72"/>') },
   tails: { slot: 'body', name: '지휘자 연미복', say: '다 같이. 하나, 둘, 삐.', art: cloth('#4B5578', '<path d="M-6 -70 Q-22 0 -4 70 H-28 Q-44 0 -28 -70Z" fill="#fff" stroke-width="3"/><path d="M-28 -70 L-54 -22 L-38 -2 L-50 14 L-34 50" fill="#353C59" stroke-width="3"/><g fill="#FFD166" stroke-width="2.5"><circle cx="-62" cy="14" r="5"/><circle cx="-56" cy="32" r="5"/></g>') },
+  jet: { slot: 'body', name: '로켓 배낭', say: '불은 안 나와. 다행이야.', back: '<path d="M-74 -78 L-92 -96 V-58Z" fill="#F27D72"/><path d="M-82 -84 H-34 C-16 -84 -6 -70 -2 -62 C-6 -54 -16 -40 -34 -40 H-82Z" fill="#fff"/><path d="M-82 -78 H-92 V-46 H-82Z" fill="#8B979B"/><path d="M-50 -84 V-40" fill="none"/><circle cx="-30" cy="-64" r="8" fill="#5CCFDB" stroke-width="3"/>', art: `<g clip-path="url(#bodyClip)"><path d="M-22 -66 Q-40 0 -22 66 M-68 -66 Q-76 0 -68 66" fill="none" stroke-width="21"/><path d="M-22 -66 Q-40 0 -22 66 M-68 -66 Q-76 0 -68 66" fill="none" stroke="#F27D72" stroke-width="13"/></g><rect x="-42" y="-6" width="20" height="18" rx="5" fill="#FFD166" stroke-width="3"/>` },
+  baby: { slot: 'hat', name: '아기 별', say: '따라왔어. 이름은 아직 없어.', art: onHead(`<path d="${star(0, -32, 25, 0.58)}" fill="#FFE27A"/><g class="face" stroke="none"><circle cx="-6" cy="-33" r="2.6" fill="#2B2A33"/><circle cx="6" cy="-33" r="2.6" fill="#2B2A33"/><circle cx="-10.5" cy="-27" r="2.6" fill="#F7A8A0"/><circle cx="10.5" cy="-27" r="2.6" fill="#F7A8A0"/><path d="M-2.5 -27.5 H2.5" fill="none" stroke="#2B2A33" stroke-width="2.4"/></g><path d="M-36 -18 L-42 -14 M36 -18 L42 -14" fill="none" stroke="#FFD166" stroke-width="4"/>`) },
 };
 // 정면을 볼 때의 얼굴과 목. 모자는 옆모습 그림을 머리 위로 옮겨 쓴다. 몸과 꼬리는 얼굴에 가려 안 보인다
 const FRONT = {
@@ -91,6 +95,7 @@ const FRONT = {
 const BACK_CLIP = '<clipPath id="backClip"><ellipse rx="70" ry="58"/></clipPath>';
 const backCloth = (color, extra) => `${BACK_CLIP}<g clip-path="url(#backClip)"><rect x="-80" y="-70" width="160" height="140" fill="${color}" stroke="none"/>${extra}</g><ellipse rx="70" ry="58" fill="none"/>`;
 const REAR_BODY = {
+  jet: '<path d="M-26 -50 Q-46 0 -38 46 M26 -50 Q46 0 38 46" fill="none" stroke-width="17"/><path d="M-26 -50 Q-46 0 -38 46 M26 -50 Q46 0 38 46" fill="none" stroke="#F27D72" stroke-width="9"/><path d="M-16 -62 L-50 -50 L-44 -76Z M16 -62 L50 -50 L44 -76Z M-8 -80 L0 -106 L8 -80Z" fill="#F27D72"/><circle cy="-62" r="25" fill="#fff"/><circle cy="-62" r="14" fill="#8B979B"/><path d="M-9 -62 H9 M0 -71 V-53" fill="none" stroke-width="3"/>',
   tails: backCloth('#4B5578', '<path d="M0 10 L-18 70 M0 10 L18 70" fill="none"/><path d="M-72 2 Q0 24 72 2" fill="none" stroke-width="3"/><g fill="#FFD166" stroke-width="3"><circle cx="-28" cy="18" r="6"/><circle cx="28" cy="18" r="6"/></g>'),
   belt: '<ellipse rx="67" ry="55" fill="none" stroke-width="25"/><ellipse rx="67" ry="55" fill="none" stroke="#7A5238" stroke-width="17"/>',
   tube: '<ellipse rx="68" ry="56" fill="none" stroke-width="31"/><ellipse rx="68" ry="56" fill="none" stroke="#fff" stroke-width="23"/><ellipse rx="68" ry="56" fill="none" stroke="#F27D72" stroke-width="23" stroke-linecap="butt" stroke-dasharray="32.6 32.6"/>',
@@ -154,7 +159,7 @@ const LAYERS = { // 옆모습은 back → (꼬리, 몸) → mid → (눈, 입) �
   front: () => front('neck') + front('face') + front('hat'),
   rearBody: () => (REAR_BODY[wear.body] || '') + (REAR[wear.face] || ''),
   rear: () => (REAR[wear.tail] || '') + (REAR[wear.neck] || '') +
-    (wear.hat ? `<g transform="scale(-1 1)">${front('hat').replace(/<circle cy="-17"[^>]*>/g, '')}</g>` : ''), // 광부 헬멧의 전등은 앞에만 있다
+    (wear.hat ? `<g transform="scale(-1 1)">${front('hat').replace(/<circle cy="-17"[^>]*>|<g class="face".*?<\/g>/g, '')}</g>` : ''), // 광부 헬멧의 전등과 아기 별의 얼굴은 앞에만 있다
   side: () => Object.keys(wear).length ? whole() : '' // 몸까지 모두 그린 옆모습. 사카를 그림 한 장으로 쓰는 게임용
 };
 const SIDE_EYES = '<g fill="#fff" stroke-width="3"><circle cx="16" cy="-12" r="12"/><circle cx="62" cy="-12" r="12"/></g><g fill="#2B2A33" stroke="none"><circle cx="18" cy="-12" r="5"/><circle cx="64" cy="-12" r="5"/><ellipse cx="35" cy="0" rx="2.4" ry="3"/><ellipse cx="45" cy="0" rx="2.4" ry="3"/></g><path d="M28 12 H52 L40 31Z" fill="#111116" stroke="#111116" stroke-width="3"/>';
