@@ -44,7 +44,7 @@
   @media (min-width: 700px) and (min-height: 600px) { #what { font-size: 28px; } #how { font-size: 21px; } #say { max-width: 330px; font-size: 21px; } #dots i { width: 18px; height: 18px; } #main { height: 62px; font-size: 23px; } }
   @media (max-width: 420px) { #btns > * { min-width: 52px; font-size: 13px; } #what { font-size: 18px; } #how { font-size: 14px; } }
   @media (orientation: portrait) { #dots { min-height: 17px; } #how { margin-top: 6px; } }
-  @media (orientation: landscape) and (max-height: 520px) { #main { left: 22%; height: 48px; min-width: 140px; font-size: 17px; } #hud { right: auto; max-width: 46vw; } #card { padding: 60px 12px 8px; } #card > div { padding: 10px 14px; } #endPic { width: 130px; } #stamp { width: 64px; height: 64px; font-size: 28px; } }
+  @media (orientation: landscape) and (max-height: 520px) { #main { height: 48px; min-width: 140px; font-size: 17px; } #hud { right: auto; max-width: 46vw; } #card { padding: 60px 12px 8px; } #card > div { padding: 10px 14px; } #endPic { width: 130px; } #stamp { width: 64px; height: 64px; font-size: 28px; } }
   @media (prefers-reduced-motion: reduce) { #main, #stamp { animation: none; } }
 </style>
 </head>
@@ -76,6 +76,8 @@ const TUNE = {
   fryTime: 2.6,      // 한 면이 노릇해지는 시간(초)
   kneads: 14,        // 반죽을 치대는 횟수
   bakeTime: 6,       // 오븐에서 딱 좋게 익는 시간(초)
+  panRaw: 0.65, panBurnt: 1.45,  // 프라이팬: 한 면이 이보다 덜 익거나 더 익으면 무조건 D (1이 딱 좋음)
+  ovenRaw: 0.8, ovenBurnt: 1.25, // 오븐: 이보다 일찍 꺼내거나 늦게 꺼내면 무조건 D (1이 딱 좋음)
   bites: 7           // 다 먹기까지 먹는 횟수
 };
 
@@ -276,8 +278,11 @@ const TASTE = { // 먹을 때 하는 말. 단계마다 잘했을 때(good)와 �
   deco: { good: ['예뻐서 못 먹겠… 먹었어.', '그림을 먹는 기분이야.'], bad: ['꾸민 게 없네. 맨얼굴 요리야.'] },
   any: ['냠.', '우물우물.', '맛있어. 이게 맛있는 얼굴이야.', '한 입 더.', '누가 만들었어? 나구나.', '접시도 먹어도 돼?', '식당 차릴까?', '오물오물. 행복해.', '이 맛은 상 받아야 해.', '접시가 점점 보여. 슬퍼.', '혀가 춤춰. 표정은 안 춰.', '배 안에서 박수 소리 나.', '너도 한 입 줄까? 싫으면 내가 먹고.', '와앙.', '이건 꿈이야. 깨우지 마.', '비늘 하나하나가 좋아해.', '천천히 먹으려고 했는데 실패.', '내일도 이거 해 줘.', '말 시키지 마. 먹는 중이야.']
 };
-const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D'];
-const ENDWORD = { A: ['식당 차리자. 나는 먹는 일만 할게.', '접시까지 핥았어. 비밀이야.', '이 맛을 4억 년 기다렸어.', '별 다섯 개. 내가 그렸어.', '이 요리 이름은 이제 행복이야.', '감동해서 눈물이 날 뻔. 물속이라 티 안 나.'], B: ['맛있어! 다음엔 두 그릇 해 줘.', '배부르다. 좋은 하루야.', '엄마 손맛은 아니지만 네 손맛이야.', '따봉. 엄지가 없어서 말로 했어.', '한 그릇 뚝딱. 나 잘 먹지?', '다음엔 내가 해 줄게. 아마.'], C: ['이상한데 자꾸 손이 가. 손은 없지만.', '배는 불러. 그게 중요해.', '처음 먹어 보는 맛이야. 칭찬이야. 반쯤.', '접시가 예뻤어.'], D: ['D는 대단하다의 D야. 대단한 맛이었어.', '다 먹었어. 나 용감하지?', '용감한 맛이었어. 나 말고 네가.', '이 맛은 잊지 못해. 못 잊어.'] };
+const GRADES = ['S', 'A', 'B', 'C', 'D'], GRADE_STEPS = 'SAABBBCCCDD'; // GRADE_STEPS: 잘한 순서로 열한 칸이 각각 어느 등급인지
+const oldGrade = g => { const s = String(g || ''), k = s === 'A+' ? 'S' : s[0]; return GRADES.includes(k) ? k : ''; }; // 예전 기록(A+, B- 등) 읽기
+const ENDWORD = { S: ['S는 사카의 S야.', '너무 맛있어서 밤바를 두 번 했어. 밤바밤바.', '이 접시는 박물관에 보내자. 나는 이미 화석이니까.'], A: ['식당 차리자. 나는 먹는 일만 할게.', '접시까지 핥았어. 비밀이야.', '이 맛을 4억 년 기다렸어.', '별 다섯 개. 내가 그렸어.', '이 요리 이름은 이제 행복이야.', '감동해서 눈물이 날 뻔. 물속이라 티 안 나.'], B: ['맛있어! 다음엔 두 그릇 해 줘.', '배부르다. 좋은 하루야.', '엄마 손맛은 아니지만 네 손맛이야.', '따봉. 엄지가 없어서 말로 했어.', '한 그릇 뚝딱. 나 잘 먹지?', '다음엔 내가 해 줄게. 아마.'], C: ['이상한데 자꾸 손이 가. 손은 없지만.', '배는 불러. 그게 중요해.', '처음 먹어 보는 맛이야. 칭찬이야. 반쯤.', '접시가 예뻤어.'], D: ['D는 대단하다의 D야. 대단한 맛이었어.', '다 먹었어. 나 용감하지?', '용감한 맛이었어. 나 말고 네가.', '이 맛은 잊지 못해. 못 잊어.'] };
+
+const FAILWORD = { burnt: ['까만 맛이야. 처음 먹어 보는 색이네.', '숯이랑 밥이랑 반반이었어.', '불이 나보다 먼저 먹었어.', '바삭했어. 아주. 끝까지.'], raw: ['아직 차가워. 얘도 나처럼 덜 깼어.', '씹을 때마다 반죽이 인사했어.', '조금만 더 기다릴걸. 배가 급했어.', '속은 아직 어제야.'] }; // 태우거나 덜 익혀서 D를 받았을 때
 
 /* ---------- 저장 ---------- */
 const $ = id => document.getElementById(id);
@@ -295,7 +300,7 @@ try {
   if (s && Number.isInteger(s.n) && s.n >= 0) {
     save.n = s.n;
     for (const r of RECIPES) {
-      if (GRADES.includes((s.best || {})[r.id])) save.best[r.id] = s.best[r.id];
+      const g = oldGrade((s.best || {})[r.id]); if (g) save.best[r.id] = g;
     }
   }
 } catch { /* 저장된 내용이 망가졌으면 처음부터 */ }
@@ -403,6 +408,9 @@ function resize() {
   DESK = land ? { x: 490, y: 260, k: 1.1 } : { x: 200, y: 445, k: 1.15 };
   FACE = land ? { x: 150, y: 186, s: 1.1 } : { x: 138, y: 205, s: 1 };
   U = Math.min(W / STAGE.w, H / STAGE.h); OX = (W - STAGE.w * U) / 2; OY = (H - STAGE.h * U) / 2;
+  // 아래 단추가 굽기, 간 맞추기 표시를 가리지 않게: 넓은 화면에서는 왼쪽(사카 아래)에 두고, 세로 화면에서는 조리대를 살짝 올린다
+  $('main').style.left = land ? Math.max(100, OX + FACE.x * U) + 'px' : '';
+  if (!land) DESK.y -= clamp((OY + (DESK.y + 148) * U - (H - (W >= 700 ? 80 : 72))) / U, 0, 40);
   if (scene === 'mart') placeShelf();
 }
 const paths = new Map();
@@ -495,10 +503,10 @@ let mainDo = null;
 
 /* ---------- 게임 흐름 ---------- */
 let scene = 'menu', place = 'mart', act = null, recipe = RECIPES[0], time = 0;
-let cart = [], secret = null, secretIn = false, stepNo = 0, marks = [], dish = null, brown = 0, mixed = [], gaze = null;
+let cart = [], secret = null, secretIn = false, stepNo = 0, marks = [], dish = null, brown = 0, mixed = [], gaze = null, fail = ''; // fail: 태웠으면 'burnt', 덜 익혔으면 'raw'
 // marks: 단계마다 [종류, 점수(0~1), 덧붙임]
 function start(r) {
-  recipe = r; cart = []; secret = null; secretIn = false; marks = []; mixed = []; brown = 0; stepNo = 0; splats = [];
+  recipe = r; cart = []; secret = null; secretIn = false; marks = []; mixed = []; brown = 0; fail = ''; stepNo = 0; splats = [];
   dish = { brown: 0, deco: [], lines: [], stack: null };
   $('card').hidden = true; $('hud').hidden = false; $('menuBtn').hidden = false;
   scene = place = 'mart'; placeShelf(); act = mart; mart.start();
@@ -522,10 +530,11 @@ function nextStep() {
 function endStep(score, extra) { // 한 단계가 끝났다
   if (!act || act.over) return;
   act.over = true; mainButton('');
+  const bad = fail && (act.kind === 'flip' || act.kind === 'bake'); if (bad) score = 0;
   marks.push([act.kind, clamp(score, 0, 1), extra]);
   if (act.kind !== 'deco' && Math.random() < 0.55) later(0.3, () => say(score > 0.75 ? LOVE.good : score < 0.5 ? LOVE.bad : LOVE.good)); if (score > 0.85) mood = { kind: 'hop', t: 1 };
-  const word = score > 0.85 ? '최고!' : score > 0.55 ? '좋아!' : '됐어!';
-  popText(word, DESK.x, DESK.y - 95 * DESK.k, score > 0.85 ? '#FFD166' : '#fff', 40);
+  const word = bad ? (fail === 'burnt' ? '탔다!' : '덜 익었다!') : score > 0.85 ? '최고!' : score > 0.55 ? '좋아!' : '됐어!';
+  popText(word, DESK.x, DESK.y - 95 * DESK.k, bad ? '#FF9F80' : score > 0.85 ? '#FFD166' : '#fff', 40);
   if (score > 0.85) { sfx.good(); burst(DESK.x, DESK.y - 40, 26, ['#FFD166', '#FF9FC4', '#5CCFDB', '#fff'], 240, 200); } else sfx.tap();
   const mine = act;
   later(1.15, () => { if (act === mine) { stepNo++; nextStep(); } });
@@ -822,10 +831,10 @@ const STEPS = {
     const toss = power => {
       if (air || onHead || count >= TUNE.flips) return;
       const c = cook; score += clamp(1.1 - Math.abs(c - 1) * 1.1, 0, 1); brown += clamp(c, 0, 2) / TUNE.flips;
-      say(c < 0.65 ? LINES.early : c > 1.45 ? LINES.burnt : LINES.gold); sides[up] = Math.max(sides[up], c);
+      say(c < TUNE.panRaw ? LINES.early : c > TUNE.panBurnt ? LINES.burnt : LINES.gold); sides[up] = Math.max(sides[up], c);
       const v = clamp(power, 1, 2); air = { x: px, y: 20, vy: Math.max(-330 - 130 * v, land ? -500 : -600), vx: rand(-1, 1) * 62, r: 0, vr: (v > 1.5 ? 3 : 1) * Math.PI }; air.time = 2 * -air.vy / 620; air.v = air.vr / air.time; best = Math.max(best, v); sfx.toss(); if (v > 1.5) popText('세 바퀴!', ...toStage(px, -80)); else say(LINES.toss);
     };
-    const landed = ok => { count++; up = 1 - up; cook = 0; air = null; land2 = 1; sfx.land(); shake = 1; burst(...toStage(px, 20), 14, ['#FFE07A', '#fff'], 190, 120); if (ok) popText('받았다!', ...toStage(px, -20)); else score -= 0.35; if (count === TUNE.flips) { brown /= 1; endStep(score / TUNE.flips); } };
+    const landed = ok => { count++; up = 1 - up; cook = 0; air = null; land2 = 1; sfx.land(); shake = 1; burst(...toStage(px, 20), 14, ['#FFE07A', '#fff'], 190, 120); if (ok) popText('받았다!', ...toStage(px, -20)); else score -= 0.35; if (count === TUNE.flips) { if (Math.max(...sides) > TUNE.panBurnt) { fail = 'burnt'; brown = Math.max(brown, 1.75); } else if (Math.min(...sides) < TUNE.panRaw) { fail = 'raw'; brown = Math.min(brown, 0.35); } endStep(score / TUNE.flips); } };
     const cake = s => { const c = mix(mix(color, '#D98E3A', sides[1 - up] * 0.8), '#4A3024', (sides[1 - up] - 1.3) * 1.2); P(ell(0, 0, 64 * s, 21 * s), c, INK, 4); P(ell(-18 * s, -3 * s, 9 * s, 3 * s) + ell(20 * s, 2 * s, 7 * s, 3 * s), 'rgba(122,82,56,.35)', 0); };
     return {
       down(p) { y0 = { y: p.desk.y, t: time }; }, move(p) { px += (clamp(p.desk.x, -85, 85) - px) * (pointer.down || !air ? 1 : 0.6); if (y0 && pointer.down && y0.y - p.desk.y > 34) { toss(clamp((y0.y - p.desk.y) / Math.max(time - y0.t, 0.03) / 420, 1, 2)); y0 = null; } },
@@ -841,7 +850,7 @@ const STEPS = {
         for (const r of [0, 1, 2]) P(`M${-58 + r * 48} 122Q${-60 + r * 48} 102 ${-40 + r * 48} ${88 + Math.sin(time * 12 + r) * 6}Q${-20 + r * 48} 104 ${-22 + r * 48} 122Z`, '#FF9F40', INK, 3);
         const d = land2 * 8; at(px, 40 + d, 1, 0, () => { P('M74 6L146 30', 0, INK, 22); P('M74 6L146 30', 0, '#7A5238', 13); P('M-84-12Q-76 34 0 34Q76 34 84-12Z', '#4A4856', INK, 5); P(ell(0, -12, 84, 24), '#6E6C7E', INK, 4); if (!air && !onHead) at(0, -14, [1 + land2 * 0.12, 1 - land2 * 0.2], 0, () => cake(1)); });
         if (air) at(air.x, air.y, [1, Math.cos(air.r) * 0.85 + (Math.cos(air.r) < 0 ? -0.15 : 0.15)], Math.sin(air.r) * 0.2, () => cake(1.05));
-        if (!air && !onHead && count < TUNE.flips) { gauge(-110, 108, 220, cook / 2, 0.39, 0.64); label(cook < 0.65 ? '아직…' : cook < 1.28 ? '지금이야!' : '탄다!', 0, 92, 18, cook < 0.65 ? '#fff' : cook < 1.28 ? '#FFD166' : '#FF9F80'); }
+        if (!air && !onHead && count < TUNE.flips) { gauge(-110, 108, 220, cook / 2, 0.39, 0.64); label(cook < TUNE.panRaw ? '아직…' : cook < 1.28 ? '지금이야!' : '탄다!', 0, 92, 18, cook < TUNE.panRaw ? '#fff' : cook < 1.28 ? '#FFD166' : '#FF9F80'); }
         label(`${count}/${TUNE.flips}`, 132, -104, 22);
       },
       over2() { if (onHead) at(FACE.x, FACE.y - 62 * FACE.s, [1, 0.9], Math.sin(time * 8) * 0.08, () => cake(1)); }
@@ -866,11 +875,11 @@ const STEPS = {
   bake(what) {
     hud('오븐에 굽기', '노릇노릇 부풀었을 때 꺼내요');
     let t = 0, out = 0, talk = 2;
-    const take = () => { if (out) return; const b = t / TUNE.bakeTime; brown = b; out = 0.01; sfx.ding(); mainButton(''); endStep(1.1 - Math.abs(b - 1) * 1.9); if (b < 0.8) say('조금 덜 구웠어. 하얗네.'); else if (b > 1.25) say(LINES.burnt); else say(LINES.gold); };
+    const take = () => { if (out) return; const b = t / TUNE.bakeTime; brown = Math.max(0.1, b); fail = b < TUNE.ovenRaw ? 'raw' : b > TUNE.ovenBurnt ? 'burnt' : ''; out = 0.01; sfx.ding(); mainButton(''); endStep(1.1 - Math.abs(b - 1) * 1.9); if (fail === 'raw') say('덜 구웠어. 아직 반죽이 자고 있어.'); else if (fail) say(LINES.burnt); else say(LINES.gold); };
     mainButton('지금 꺼내!', take);
     return {
       down() {}, key: take,
-      update(dt) { if (out) { out = Math.min(1, out + dt * 3); return; } t += dt; if ((talk -= dt) < 0) { talk = 2.4; say(LINES.bake, 2); } const b = t / TUNE.bakeTime; if (b > 1.25 && Math.random() < dt * 14) bits.push({ x: DESK.x + rand(-70, 70), y: DESK.y - 90, vx: rand(-15, 15), vy: -60, g: -30, t: 1, r: 9, c: '#6E6C7E' }); if (b > 2) take(); },
+      update(dt) { if (out) { out = Math.min(1, out + dt * 3); return; } t += dt; if ((talk -= dt) < 0) { talk = 2.4; say(LINES.bake, 2); } const b = t / TUNE.bakeTime; if (b > TUNE.ovenBurnt && Math.random() < dt * 14) bits.push({ x: DESK.x + rand(-70, 70), y: DESK.y - 90, vx: rand(-15, 15), vy: -60, g: -30, t: 1, r: 9, c: '#6E6C7E' }); if (b > 2) take(); },
       draw() {
         const b = t / TUNE.bakeTime; box(-140, -118, 280, 222, 18, '#F27D72', 5); box(-124, -104, 248, 34, 8, '#C95C55', 3); for (const x of [-96, -62]) P(ell(x, -87, 11), '#fff', INK, 3); at(92, -87, 1, b * 3, () => { P(ell(0, 0, 13), '#FFD166', INK, 3); P('M0 0V-10', 0, INK, 3.5); });
         box(-112, -56, 224, 118, 12, out ? '#3A2A26' : mix('#5A2A1E', '#D9602E', 0.55 + Math.sin(time * 6) * 0.15), 4); P('M-104 38H104', 0, INK, 4);
@@ -1196,14 +1205,14 @@ function drawCutlery(spoon, food) { // 끝이 (0, 0), 손잡이는 오른쪽 아
 }
 function showEnd() {
   scene = 'end';
-  const avg = marks.reduce((a, m) => a + m[1], 0) / marks.length, i = clamp(Math.round((0.97 - avg) * 17), 0, GRADES.length - 1), g = GRADES[i];
+  const avg = marks.reduce((a, m) => a + m[1], 0) / marks.length, g = fail ? 'D' : GRADE_STEPS[clamp(Math.round((0.97 - avg) * 17), 0, GRADE_STEPS.length - 1)], i = GRADES.indexOf(g);
   save.n++; if (!save.best[recipe.id] || GRADES.indexOf(save.best[recipe.id]) > i) save.best[recipe.id] = g;
   keep(); store.set('saka-cook-best', String(Math.max(save.n, Number(store.get('saka-cook-best')) || 0)));
   const fresh = RECIPES[TUNE.openFirst + save.n - 1];
   $('hud').hidden = true; $('say').hidden = true; $('card').hidden = false; $('menu').hidden = true; $('endBox').hidden = false; $('again').hidden = false;
   paintTo($('endPic'), recipe.id, { ...dish, brown: dish.brown });
   $('stamp').textContent = g; $('cardTitle').textContent = `${recipe.name} 완성!`;
-  $('cardText').textContent = `“${pick(ENDWORD[g[0]])}”\n${secretIn ? `비밀 재료: ${ITEM[secret].name}\n` : ''}${save.n}번째 밥상${fresh ? `\n새 요리를 배웠어요: ${fresh.name}` : ''}`;
+  $('cardText').textContent = `“${pick(fail ? FAILWORD[fail] : ENDWORD[g])}”\n${fail ? `${fail === 'burnt' ? '태워서' : '덜 익어서'} D예요\n` : ''}${secretIn ? `비밀 재료: ${ITEM[secret].name}\n` : ''}${save.n}번째 밥상${fresh ? `\n새 요리를 배웠어요: ${fresh.name}` : ''}`;
   sfx.done(); $('again').focus({ preventScroll: true });
 }
 const MATS = ['#BFE3DA', '#FFD9C9', '#CFE6F7', '#F9E2A6', '#D5E9BE', '#FBD0D6', '#D8D3F2', '#F6D2E3', '#FCE0B8', '#C9E9F2', '#E8DCF6', '#DDEBC4', '#FFD3DC', '#CDE3EE']; // 요리책 카드의 식탁보 색

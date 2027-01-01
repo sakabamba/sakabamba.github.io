@@ -552,9 +552,10 @@ function fill(text, id, other) {
 }
 /* ---------- 사카 점수 ----------
    어울리는 옷이 많을수록 오르고, 엉뚱한 옷이 섞일수록 내려간다. 사카 기분에 따라 한 칸쯤 흔들린다 */
-const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D'];
+const GRADES = ['S', 'A', 'B', 'C', 'D'], GRADE_STEPS = 'SAABBBCCCDD'; // GRADE_STEPS: 잘한 순서로 열한 칸이 각각 어느 등급인지
+const oldGrade = g => { const s = String(g || ''), k = s === 'A+' ? 'S' : s[0]; return GRADES.includes(k) ? k : ''; }; // 예전 기록(A+, B- 등) 읽기
 const WHY = {
-  'A+': ['완벽해. 내가 봐도 나야.', '더 줄 점수가 없어.', '액자에 넣어 줘.'],
+  S: ['완벽해. 내가 봐도 나야.', '더 줄 점수가 없어.', '액자에 넣어 줘.', 'S는 사카의 S야.'],
   A: ['아주 좋아. 표정도 완벽했어.', '거의 만점. 나머지는 겸손함이야.', '엄마한테 보여 줄래.'],
   B: ['좋은데 뭔가 배고파 보여.', '이 정도면 잘했지. 나치고는.', '조금만 더 하면 A야. 누가? 네가.'],
   C: ['나쁘지 않아. 좋지도 않아.', '옷은 잘못 없어. 장소가 잘못했어.', '눈 감고 골랐지? 나는 눈을 못 감아.'],
@@ -564,7 +565,7 @@ const WHY = {
   room: ['집이니까 후하게 줬어.', '아무도 안 볼 때가 제일 멋있어.']
 };
 function grade(no, wear) { // { g: 점수, why: 사카의 이유 }
-  const on = Object.values(wear).filter(Boolean), give = (n, k) => { const g = GRADES[Math.max(0, Math.min(GRADES.length - 1, n))]; return { g, why: pick(WHY[k || (g === 'A+' ? g : g[0])]) }; };
+  const on = Object.values(wear).filter(Boolean), give = (n, k) => { const g = GRADE_STEPS[Math.max(0, Math.min(GRADE_STEPS.length - 1, n))]; return { g, why: pick(WHY[k || g]) }; };
   if (!on.length) return give(5, 'none');
   if (no < 0) return give(Math.floor(Math.random() * 4), 'room');
   const fit = on.filter(id => PLACES[no].fit.includes(id)).length, odd = on.length - fit;
@@ -605,7 +606,7 @@ try {
     if (Array.isArray(s.have)) save.have = ids.filter(id => TUNE.startWith.includes(id) || s.have.includes(id));
     save.wear = cleanWear(s.wear); save.hue = cleanHue(s.hue); if (Number.isInteger(s.to) && s.to >= 0 && s.to < PLACES.length) save.to = s.to;
     for (const [slot] of SLOTS) if (!save.have.includes(save.wear[slot])) save.wear[slot] = null;
-    if (Array.isArray(s.photos)) save.photos = s.photos.filter(p => p && Number.isInteger(p.p) && p.p >= -1 && p.p < PLACES.length).map(p => ({ g: GRADES.includes(p.g) ? p.g : '', p: p.p, n: Number(p.n) || 0, t: String(p.t || ''), w: cleanWear(p.w), h: cleanHue(p.h) })).slice(-TUNE.maxPhotos);
+    if (Array.isArray(s.photos)) save.photos = s.photos.filter(p => p && Number.isInteger(p.p) && p.p >= -1 && p.p < PLACES.length).map(p => ({ g: oldGrade(p.g), p: p.p, n: Number(p.n) || 0, t: String(p.t || ''), w: cleanWear(p.w), h: cleanHue(p.h) })).slice(-TUNE.maxPhotos);
   }
 } catch { /* 저장된 내용이 망가졌으면 처음부터 */ }
 const keep = () => store.set('saka-dress-save', JSON.stringify(save));
@@ -983,7 +984,7 @@ function goHome() {
 }
 function openAlbum() {
   if (busy) return;
-  $('albumTitle').textContent = `사진첩 ${save.photos.length}장 · 옷 ${save.have.length}/${ids.length} · A+ ${save.photos.filter(p => p.g === 'A+').length}장`;
+  $('albumTitle').textContent = `사진첩 ${save.photos.length}장 · 옷 ${save.have.length}/${ids.length} · S ${save.photos.filter(p => p.g === 'S').length}장`;
   $('photos').innerHTML = save.photos.length ? [...save.photos].reverse().map(p => `<button type="button" class="photo"><svg viewBox="0 0 400 300" aria-hidden="true">${scene(p.p, p.w, p.h || {})}</svg>${p.g ? `<i class="stamp">${p.g}</i>` : ''}<b>${esc(p.t)}</b><span>${sub(p)}</span></button>`).join('') : '<p>아직 사진이 없어요. 옷을 입고 외출해 보세요.</p>';
   $('reset').textContent = '옷과 사진을 모두 지우고 처음부터'; delete $('reset').dataset.sure;
   $('album').hidden = false; $('album').scrollTop = 0;
