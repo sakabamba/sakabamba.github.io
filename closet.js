@@ -36,6 +36,7 @@ const REWARDS = {
   band: { game: 'bubble', from: '사카 버블 파이터', how: '산호 시장 통과하기', ok: () => num('saka-bubble-clear') >= 1 },
   glove: { game: 'bubble', from: '사카 버블 파이터', how: '가라앉은 배 통과하기', ok: () => num('saka-bubble-clear') >= 2 },
   belt: { game: 'bubble', from: '사카 버블 파이터', how: '바다 화산 통과하기', ok: () => num('saka-bubble-clear') >= 3 },
+  fur: { game: 'bubble', from: '사카 버블 파이터', how: '얼어붙은 바다 통과하기', ok: () => num('saka-bubble-clear') >= 4 },
   phones: { game: 'choir', from: '사카 합창단', how: '숨은 장면 하나 찾기', ok: () => num('saka-choir-best') >= 1 },
   tails: { game: 'choir', from: '사카 합창단', how: '숨은 장면 모두 찾기', ok: () => num('saka-choir-best') >= 5 }
 };
@@ -73,6 +74,7 @@ const ITEMS = {
   band: { slot: 'hat', name: '격투가 머리띠', say: '강해 보여? 표정은 그대로야.', art: onHead('<path d="M-42 6 C-58 -8 -72 -12 -86 -6 L-80 6 C-68 2 -58 8 -46 16Z" fill="#D9483B"/><path d="M-44 8 C-56 14 -62 24 -74 30 L-64 38 C-52 32 -46 24 -38 14Z" fill="#F27D72"/><path d="M-45 9 Q0 -9 46 9" fill="none" stroke-width="20"/><path d="M-45 9 Q0 -9 46 9" fill="none" stroke="#F27D72" stroke-width="12"/><circle cx="-43" cy="9" r="9" fill="#D9483B"/>') },
   glove: { slot: 'tail', name: '꼬리 글러브', say: '손이 없어서 꼬리에 꼈어.', art: '<path d="M-118 -24 C-130 -44 -172 -40 -174 -6 C-176 28 -146 42 -118 26Z" fill="#F27D72"/><path d="M-132 -31 C-122 -50 -146 -58 -154 -42" fill="#F27D72"/><path d="M-160 -18 Q-165 -4 -160 10" fill="none" stroke="#fff" stroke-width="6"/><path d="M-120 -26 H-102 V28 H-120Z" fill="#fff"/><path d="M-111 -14 V16" fill="none" stroke="#F27D72" stroke-width="5"/>' },
   belt: { slot: 'body', name: '챔피언 벨트', say: '내가 제일 세대. 누가 그랬지?', art: `<g clip-path="url(#bodyClip)"><path d="M-42 -62 Q-60 0 -42 66" fill="none" stroke-width="32"/><path d="M-42 -62 Q-60 0 -42 66" fill="none" stroke="#7A5238" stroke-width="24"/></g><ellipse cx="-50" cy="6" rx="23" ry="25" fill="#FFD166"/><path d="${star(-50, 5, 15)}" fill="#fff" stroke-width="3"/>` },
+  fur: { slot: 'hat', name: '털모자', say: '귀가 없는데 귀마개가 있어.', art: onHead('<path d="M-40 -4 C-58 2 -60 34 -46 40 C-34 42 -28 24 -28 4Z M40 -4 C58 2 60 34 46 40 C34 42 28 24 28 4Z" fill="#FFF4D6"/><path d="M-38 -6 C-42 -54 42 -54 38 -6Z" fill="#5FA8D3"/><path d="M-42 -20 Q0 -32 42 -20 C52 -16 50 4 42 6 Q0 -6 -42 6 C-50 4 -52 -16 -42 -20Z" fill="#FFF4D6"/><circle cy="-46" r="11" fill="#FFF4D6"/><path d="M-26 -13 L-22 -4 M-2 -18 V-9 M22 -14 L20 -5" fill="none" stroke="#D9C79A" stroke-width="3"/>') },
   phones: { slot: 'hat', name: '헤드폰', say: '아무것도 안 틀었어.', art: onHead('<path d="M-55 32 C-60 -26 60 -26 55 32" fill="none" stroke-width="14"/><path d="M-55 32 C-60 -26 60 -26 55 32" fill="none" stroke="#F27D72" stroke-width="6"/><rect x="-66" y="18" width="18" height="34" rx="8" fill="#F27D72"/><rect x="48" y="18" width="18" height="34" rx="8" fill="#F27D72"/>') },
   tails: { slot: 'body', name: '지휘자 연미복', say: '다 같이. 하나, 둘, 삐.', art: cloth('#4B5578', '<path d="M-6 -70 Q-22 0 -4 70 H-28 Q-44 0 -28 -70Z" fill="#fff" stroke-width="3"/><path d="M-28 -70 L-54 -22 L-38 -2 L-50 14 L-34 50" fill="#353C59" stroke-width="3"/><g fill="#FFD166" stroke-width="2.5"><circle cx="-62" cy="14" r="5"/><circle cx="-56" cy="32" r="5"/></g>') },
 };
