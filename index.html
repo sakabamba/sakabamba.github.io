@@ -15,12 +15,30 @@
     font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all;
   }
   header { background: #1C677A; padding: calc(36px + env(safe-area-inset-top)) 20px 28px; text-align: center; }
-  .face { width: 132px; height: 132px; border: 0; padding: 0; background: none; cursor: pointer; }
+  .face { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; position: relative; width: 132px; height: 132px; border: 0; padding: 0; background: none; cursor: pointer; }
   .face img { width: 100%; height: 100%; display: block; animation: bob 3s ease-in-out infinite; }
-  .face.poke img { animation: poke .4s ease-out; }
+  .face svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: bob 3s ease-in-out infinite; }
+  .face.poke img, .face.poke svg { animation: poke .4s ease-out; }
   h1 { margin: 8px 0 4px; font-size: clamp(30px, 8vw, 46px); line-height: 1.2; }
   header p { margin: 0; color: #D8F3F8; font-size: 17px; }
   main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 32px 20px 48px; }
+  .openCloset { position: relative; margin-top: 14px; min-height: 48px; padding: 8px 20px; border: 4px solid var(--ink); border-radius: 16px; background: var(--sun); color: var(--ink); font-weight: 700; font-size: 18px; line-height: 1.3; font-family: inherit; cursor: pointer; }
+  .openCloset.new::after { content: ''; position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; border: 3px solid var(--ink); border-radius: 50%; background: #F27D72; }
+  .closet { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 4px solid var(--ink); border-radius: 16px; background: var(--foam); color: var(--ink); overflow: hidden; }
+  .closet[open] { display: flex; flex-direction: column; }
+  .closet::backdrop { background: rgba(10, 40, 50, .75); }
+  .stage { flex: none; position: relative; background: linear-gradient(#15596B 30%, #0F4C5C 30%); border-bottom: 4px solid var(--ink); text-align: center; color: #fff; }
+  .stage svg { display: block; width: 100%; height: clamp(130px, 27dvh, 220px); }
+  .stage h2 { margin: 0; padding: 12px 60px 0; font-size: 20px; }
+  .stage p { margin: 0; padding: 0 14px 12px; min-height: 36px; font-size: 16px; }
+  .shutCloset { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 3px solid var(--ink); border-radius: 12px; background: var(--foam); color: var(--ink); font-weight: 700; font-size: 20px; line-height: 1; font-family: inherit; cursor: pointer; }
+  .clothes { list-style: none; margin: 0; padding: 14px; overflow-y: auto; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  .clothes button { display: block; width: 100%; height: 100%; padding: 8px 6px 10px; border: 3px solid #A7ADB3; border-radius: 12px; background: #fff; color: var(--ink); font-family: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; }
+  .clothes svg { display: block; width: 100%; height: 64px; margin-bottom: 4px; }
+  .clothes b { display: block; font-size: 16px; }
+  .clothes [aria-pressed="true"] { border-color: var(--ink); background: var(--sun); }
+  .clothes .locked { background: #DDE2E3; color: #4A555B; }
+  .clothes .locked svg { filter: brightness(0); opacity: .28; }
   .games { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
   .game { display: block; height: 100%; border: 4px solid var(--ink); border-radius: 16px; overflow: hidden; background: var(--foam); color: var(--ink); text-decoration: none; }
   a.game { transition: transform .15s; }
@@ -36,7 +54,7 @@
   footer { background: var(--sand); color: var(--ink); border-top: 4px solid var(--ink); padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); text-align: center; font-size: 15px; line-height: 1.6; }
   @keyframes bob { 0%, 100% { transform: translateY(-4px) rotate(-2deg); } 50% { transform: translateY(6px) rotate(2deg); } }
   @keyframes poke { 40% { transform: scale(1.2, .75); } 100% { transform: scale(1); } }
-  @media (prefers-reduced-motion: reduce) { .face img, .face.poke img { animation: none; } a.game { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .face img, .face svg, .face.poke img, .face.poke svg { animation: none; } a.game { transition: none; } }
 </style>
 </head>
 <body>
@@ -44,6 +62,7 @@
   <button class="face" id="face" type="button" aria-label="사카 콕 찌르기"><img src="icon.svg" alt=""></button>
   <h1>사카밤바 오락실</h1>
   <p id="line" aria-live="polite">무슨 게임 할까?</p>
+  <button class="openCloset" id="openCloset" type="button" hidden>내 옷장</button>
 </header>
 
 <main>
@@ -278,10 +297,21 @@
   </ul>
 </main>
 
+<dialog class="closet" id="closet" aria-labelledby="closetName">
+  <div class="stage">
+    <h2 id="closetName">내 옷장</h2>
+    <svg viewBox="-170 -110 300 200" id="model" role="img" aria-label="옷을 입은 사카"></svg>
+    <p id="closetLine" aria-live="polite"></p>
+    <button class="shutCloset" id="shutCloset" type="button" aria-label="옷장 닫기">✕</button>
+  </div>
+  <ul class="clothes" id="clothes"></ul>
+</dialog>
+
 <footer>
   진짜 이름은 <b lang="la">Sacabambaspis</b>. 약 4억 6천만 년 전 바다에 살던 물고기예요.
 </footer>
 
+<script src="closet.js"></script>
 <script>
 const short = n => { // 큰 수는 짧게: 1,234,567 → 1.23M
   if (n < 10000) return Math.floor(n).toLocaleString();
@@ -294,7 +324,7 @@ for (const el of document.querySelectorAll('[data-best]')) {
     if (n > 0) { el.textContent = '내 최고 기록 ' + (el.dataset.short !== undefined ? short(n) : n.toLocaleString()) + (el.dataset.unit || '점'); el.hidden = false; }
   } catch { /* 저장이 막힌 환경 */ }
 }
-const lines = ['…', '콕 찌르지 마.', '사카?', '나는 멍한 게 아니야. 생각 중이야.', '밤바!', '지느러미는 꼬리뿐이야.', '무슨 게임 할까?'];
+const lines = ['옆으로 밀면 돌아볼게.', '…', '콕 찌르지 마.', '사카?', '나는 멍한 게 아니야. 생각 중이야.', '밤바!', '지느러미는 꼬리뿐이야.', '무슨 게임 할까?'];
 const face = document.getElementById('face');
 let i = 0;
 face.addEventListener('click', () => {
@@ -304,6 +334,101 @@ face.addEventListener('click', () => {
   face.classList.add('poke');
 });
 face.addEventListener('animationend', () => face.classList.remove('poke'));
+
+/* ---------- 내 옷장: 게임에서 얻은 옷만 입을 수 있고, 입은 옷은 다른 게임에도 나온다 ---------- */
+const C = window.SakaCloset, $ = id => document.getElementById(id);
+if (C && $('closet').showModal) {
+  const line = t => { $('closetLine').textContent = t; };
+  /* 첫 화면의 사카: 옆으로 밀면 돌아간다. turn: 0 정면, 1 오른쪽, 2 뒤, 3 왼쪽 (4면 한 바퀴) */
+  const SWIPE = 90;      // 이만큼(px) 밀면 한 면이 돌아간다
+  face.innerHTML = '<svg viewBox="-76 -76 152 152" aria-hidden="true"><g></g></svg>';
+  face.setAttribute('aria-label', '사카 콕 찌르기. 왼쪽, 오른쪽 화살표로 돌리기');
+  const body = face.querySelector('g'), still = matchMedia('(prefers-reduced-motion: reduce)');
+  let turn = 0, shown = -1, spin = 0, drag = null, dragged = false;
+  const showFace = (fresh = true) => {
+    const near = Math.round(turn), view = ((near % 4) + 4) % 4;
+    if (fresh || view !== shown) { body.innerHTML = view === 0 ? C.frontSvg() : view === 2 ? C.rearSvg() : `<g transform="scale(${view === 1 ? 0.76 : -0.76} .76) translate(37 0)">${C.sideSvg()}</g>`; shown = view; }
+    body.setAttribute('transform', `scale(${Math.cos((turn - near) * 2.8).toFixed(3)} 1)`); // 면이 바뀌는 순간에 가장 얇다
+  };
+  const turnTo = to => { // 가까운 면까지 부드럽게 돌아가 멈춘다
+    cancelAnimationFrame(spin);
+    const from = turn, t0 = performance.now(), ms = still.matches ? 1 : 260;
+    const step = now => {
+      const t = Math.min(1, Math.max(0, now - t0) / ms);
+      turn = from + (to - from) * (1 - (1 - t) ** 3);
+      showFace(false);
+      if (t < 1) spin = requestAnimationFrame(step);
+    };
+    spin = requestAnimationFrame(step);
+  };
+  face.addEventListener('pointerdown', e => {
+    if (drag || e.button > 0) return;
+    cancelAnimationFrame(spin);
+    drag = { id: e.pointerId, x: e.clientX, turn, from: Math.round(turn) }; dragged = false;
+  });
+  face.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    if (!dragged && Math.abs(dx) < 8) return; // 콕 찌르기와 구분한다
+    if (!dragged) { dragged = true; try { face.setPointerCapture(e.pointerId); } catch { /* 이미 뗀 손가락 */ } }
+    turn = drag.turn + dx / SWIPE;
+    showFace(false);
+  });
+  const drop = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const moved = turn - drag.turn, near = Math.round(turn);
+    turnTo(dragged && near === drag.from && Math.abs(moved) > 0.25 ? near + Math.sign(moved) : near); // 짧게 휙 밀어도 한 면은 돈다
+    drag = null;
+  };
+  addEventListener('pointerup', drop);
+  addEventListener('pointercancel', drop);
+  face.addEventListener('click', e => { if (dragged && e.detail) { e.stopImmediatePropagation(); dragged = false; } }, true); // 밀고 난 뒤에는 말하지 않는다
+  face.addEventListener('keydown', e => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); turnTo(Math.round(turn) + d); }
+  });
+  const showButton = () => {
+    $('openCloset').textContent = `내 옷장 ${C.have.length}/${C.ids.length}`;
+    $('openCloset').classList.toggle('new', C.fresh.length > 0);
+    $('openCloset').hidden = false;
+  };
+  const tile = id => {
+    const own = C.have.includes(id), r = C.REWARDS[id];
+    return `<li><button type="button" data-id="${id}" ${own ? `aria-pressed="${Object.values(C.wear).includes(id)}"` : 'class="locked"'}><svg viewBox="0 0 1 1" aria-hidden="true">${C.itemSvg(id)}</svg><b>${own ? C.ITEMS[id].name : '???'}</b>${own ? r.from : `${r.from}<br>${r.how}`}</button></li>`;
+  };
+  const showModel = () => { $('model').innerHTML = C.sideSvg(); };
+  const open = () => {
+    const n = C.fresh.length;
+    $('clothes').innerHTML = [...C.ids].sort((a, b) => C.have.includes(b) - C.have.includes(a)).map(tile).join('');
+    showModel();
+    line(n ? `새 옷이 ${n}벌 왔어!` : C.have.length ? '입은 옷은 다른 게임에도 입고 가.' : '게임을 하면 옷이 생겨.');
+    $('closet').showModal();
+    for (const svg of $('clothes').querySelectorAll('svg')) { // 옷 크기에 맞춰 칸을 채운다
+      C.fit(svg);
+    }
+    C.seen(); showButton();
+  };
+  $('openCloset').addEventListener('click', open);
+  $('shutCloset').addEventListener('click', () => $('closet').close());
+  $('closet').addEventListener('click', e => { if (e.target === $('closet')) $('closet').close(); }); // 바깥을 누르면 닫는다
+  $('clothes').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const id = b.dataset.id, r = C.REWARDS[id];
+    if (!C.have.includes(id)) return line(`${r.from}에서 ${r.how}. 그러면 생겨.`);
+    line(C.toggle(id) ? C.ITEMS[id].say : '벗었어. 시원해.');
+    for (const t of $('clothes').querySelectorAll('[aria-pressed]')) t.setAttribute('aria-pressed', Object.values(C.wear).includes(t.dataset.id));
+    showModel(); showFace();
+  });
+  const arrive = () => { // 게임을 하고 돌아올 때마다 새로 얻은 옷이 있는지 본다
+    C.check();
+    const got = C.fresh; // 게임 안에서 얻고 아직 옷장에서 안 본 옷도 함께 알린다
+    if (got.length) $('line').textContent = got.length === 1 ? `새 옷이 왔어: ${C.ITEMS[got[0]].name}` : `새 옷이 ${got.length}벌 왔어!`;
+    showFace(); showButton();
+  };
+  arrive();
+  addEventListener('pageshow', e => { if (e.persisted) arrive(); });
+}
 </script>
 </body>
 </html>

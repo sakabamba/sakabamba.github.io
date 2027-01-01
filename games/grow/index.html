@@ -110,8 +110,12 @@
 </div>
 <div id="news" class="sr" aria-live="polite"></div>
 
+<script src="../../closet.js"></script>
 <script>
 'use strict';
+const CLOSET = window.SakaCloset || { bake() {}, draw() {}, watch() {} }; // 오락실 공용 옷장에서 입은 옷
+CLOSET.bake();
+CLOSET.watch(); // 새 옷을 얻으면 선물 장면을 보여 준다
 
 /* ---------- 조정하기 쉬운 값 ---------- */
 const TUNE = {
@@ -699,6 +703,7 @@ function mouth(x, y, w, h) {
 }
 function drawFishSide(eat = 0) {
   ctx.lineJoin = ctx.lineCap = 'round';
+  CLOSET.draw(ctx, 'back');
   ctx.save();
   ctx.translate(-108, 0);
   ctx.scale(0.86 + Math.sin(time * 6) * 0.14, 1);
@@ -709,11 +714,13 @@ function drawFishSide(eat = 0) {
   shape(P.belly, '#F1F2EF', 0);
   shape(P.body, null);
   shape(P.scales, null, 3);
+  CLOSET.draw(ctx, 'mid');
   for (const x of [16, 62]) { dot(x, -12, 12, 12, '#fff', 3); dot(x + 2, -12, 5, 5, INK); }
   dot(35, 0, 2.4, 3, INK);
   dot(45, 0, 2.4, 3, INK);
   const m = (1 + (eat > 0 ? Math.abs(Math.sin(eat * 25)) * 0.5 : 0)) * (isOn('storm') ? 1.35 : 1);
   mouth(40, 12, 12 * m, 19 * m);
+  CLOSET.draw(ctx, 'face'); CLOSET.draw(ctx, 'hat');
 }
 function drawFishFront() {
   ctx.lineJoin = 'round';
@@ -1084,7 +1091,7 @@ function draw() {
     drawEgg(first ? 1 : progress());
   } else {
     ctx.scale(s * (1 + q) * Math.max(0.04, wide), s * (1 - q));
-    if (evo > 0 && !(first && evoFrom > 0) && t < 2.3) drawFishFront();
+    if (evo > 0 && !(first && evoFrom > 0) && t < 2.3) { drawFishFront(); CLOSET.draw(ctx, 'front'); }
     else { ctx.rotate(Math.sin(time * 1.6 + 1) * 0.04); ctx.translate(30, 0); drawFishSide(chew); }
   }
   ctx.restore();

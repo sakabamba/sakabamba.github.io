@@ -65,8 +65,10 @@
 </div></div>
 <div id="news" class="sr" aria-live="polite"></div>
 
+<script src="../../closet.js"></script>
 <script>
 'use strict';
+if (window.SakaCloset) SakaCloset.watch(); // 공용 옷장의 새 옷을 얻으면 선물 장면만 보여 준다
 
 /* ---------- 조정하기 쉬운 값 ---------- */
 const TUNE = {

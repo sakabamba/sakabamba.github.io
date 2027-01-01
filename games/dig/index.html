@@ -184,8 +184,12 @@
     <div class="acts"><button class="big" id="cardYes" type="button"></button><button class="big" id="cardNo" type="button">그만두기</button></div></div>
 </div>
 
+<script src="../../closet.js"></script>
 <script>
 'use strict';
+const CLOSET = window.SakaCloset || { bake() {}, draw() {}, watch() {} }; // 오락실 공용 옷장에서 입은 옷
+CLOSET.bake();
+CLOSET.watch(); // 새 옷을 얻으면 선물 장면을 보여 준다
 
 /* ---------- 조정하기 쉬운 값 ---------- */
 const TUNE = {
@@ -1670,16 +1674,19 @@ function dot(x, y, rx, ry, fill, lw = 0) {
   ctx.fillStyle = fill; ctx.fill();
   if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke(); }
 }
-function drawFishSide() {
+function drawFishSide(dressed = true) { // dressed: 공용 옷장의 옷을 입는다 (아기와 거대 사카는 안 입는다)
+  if (dressed) CLOSET.draw(ctx, 'back');
   ctx.save();
   ctx.translate(-108, 0); ctx.scale(0.88 + Math.sin(time * 9) * 0.14, 1); ctx.translate(108, 0);
   shape(P.tail, '#A7ADB3', 6);
   ctx.restore();
   shape(P.body, '#C5CACE', 0); shape(P.belly, '#F1F2EF', 0); shape(P.body, null, 6); shape(P.scales, null, 4);
+  if (dressed) CLOSET.draw(ctx, 'mid');
   for (const x of [16, 62]) { dot(x, -12, 12, 12, '#fff', 4); dot(x + 2, -12, 5, 5, INK); }
   dot(35, 0, 2.4, 3, INK); dot(45, 0, 2.4, 3, INK);
   ctx.beginPath(); ctx.moveTo(28, 12); ctx.lineTo(52, 12); ctx.lineTo(40, 31); ctx.closePath();
   ctx.fillStyle = ctx.strokeStyle = '#111116'; ctx.lineWidth = 3; ctx.fill(); ctx.stroke();
+  if (dressed) { CLOSET.draw(ctx, 'face'); CLOSET.draw(ctx, 'hat'); }
 }
 const OLD_RIBS = new Path2D('M-100 0 Q-40 -16 8 -6 M-84 -20 Q-78 2 -86 18 M-66 -32 Q-58 0 -68 34 M-46 -42 Q-37 0 -48 44 M-25 -48 Q-15 0 -27 48');
 function drawAncestor(awake) { // 돌이 된 왕할아버지. awake = 눈을 뜬 정도(0~1)
@@ -1902,10 +1909,10 @@ function drawSkills() {
     else { ctx.rotate(s.spin); dot(0, 0, 19, 19, '#C98F6B', 3.2); for (const a of [-9, 0, 9]) { ctx.beginPath(); ctx.moveTo(a, -15); ctx.lineTo(a, 15); line2(2.4, INK); } }
     ctx.restore();
   }
-  for (const b of R.babies) { ctx.save(); ctx.translate(b.x + b.face * Math.sin((b.bump || 0) * Math.PI) * 6, b.y); ctx.scale(b.face * 0.15, 0.15); drawFishSide(); ctx.restore(); }
+  for (const b of R.babies) { ctx.save(); ctx.translate(b.x + b.face * Math.sin((b.bump || 0) * Math.PI) * 6, b.y); ctx.scale(b.face * 0.15, 0.15); drawFishSide(false); ctx.restore(); }
   for (const g of R.giants) {
     ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff'; for (const y of [-24, -4, 16]) ctx.fillRect(g.x - g.d * 150 + (g.d > 0 ? 0 : -80), g.y + y, 80, 4); ctx.globalAlpha = 1;
-    ctx.save(); ctx.translate(g.x, g.y + (calm ? 0 : Math.sin(time * 18) * 3)); ctx.scale(g.d * TUNE.giantSize, TUNE.giantSize); drawFishSide(); ctx.restore();
+    ctx.save(); ctx.translate(g.x, g.y + (calm ? 0 : Math.sin(time * 18) * 3)); ctx.scale(g.d * TUNE.giantSize, TUNE.giantSize); drawFishSide(false); ctx.restore();
   }
 }
 function drawBoss(b) {

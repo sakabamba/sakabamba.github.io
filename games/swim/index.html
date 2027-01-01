@@ -22,8 +22,12 @@
   <button id="pauseBtn" type="button">멈춤</button>
   <button id="muteBtn" type="button">소리 끔</button>
 </div>
+<script src="../../closet.js"></script>
 <script>
 'use strict';
+const CLOSET = window.SakaCloset || { bake() {}, draw() {}, watch() {} }; // 오락실 공용 옷장에서 입은 옷
+CLOSET.bake();
+CLOSET.watch(); // 새 옷을 얻으면 선물 장면을 보여 준다
 
 /* ---------- 조정하기 쉬운 값 ---------- */
 const TUNE = {
@@ -672,6 +676,7 @@ function mouth(x, y, w, h) {
 }
 function drawFishSide(f, scared) {
   ctx.lineJoin = ctx.lineCap = 'round';
+  CLOSET.draw(ctx, 'back');
   ctx.save();
   ctx.translate(-108, 0);
   ctx.scale(0.86 + Math.sin(time * (holding ? 26 : 12)) * 0.16, 1);
@@ -682,12 +687,15 @@ function drawFishSide(f, scared) {
   shape(P.belly, '#F1F2EF', 0);
   shape(P.body, null);
   shape(P.scales, null, 3);
+  CLOSET.draw(ctx, 'mid');
   for (const x of [16, 62]) { dot(x, -12, 12, 12, '#fff', 3); dot(x + 2, -12, 5, 5, INK); }
   dot(35, 0, 2.4, 3, INK);
   dot(45, 0, 2.4, 3, INK);
   const m = f.eat > 0 ? 1 + Math.abs(Math.sin(f.eat * 25)) * 0.5 : 1;
   mouth(40, 12, 12 * m, 19 * m);
-  if (f.armor) { shape(P.helmet, '#E9B44C'); shape(P.helmetRidge, null, 3); }
+  CLOSET.draw(ctx, 'face');
+  if (f.armor) { shape(P.helmet, '#E9B44C'); shape(P.helmetRidge, null, 3); } // 투구를 쓰는 동안에는 모자를 벗는다
+  else CLOSET.draw(ctx, 'hat');
   if (scared) { ctx.save(); ctx.translate(-22, -66); shape(P.drop, '#9BE1F2', 3); ctx.restore(); }
 }
 function drawFishFront(blink) {
@@ -703,6 +711,7 @@ function drawFishFront(blink) {
   dot(-8, 0, 3, 4, INK);
   dot(8, 0, 3, 4, INK);
   mouth(0, 14, 18, 27);
+  CLOSET.draw(ctx, 'front');
 }
 
 /* ---------- 배경과 등장 요소 그리기 ---------- */

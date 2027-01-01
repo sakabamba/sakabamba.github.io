@@ -21,8 +21,12 @@
   <button id="pauseBtn" type="button">멈춤</button>
   <button id="muteBtn" type="button">소리 끔</button>
 </div>
+<script src="../../closet.js"></script>
 <script>
 'use strict';
+const CLOSET = window.SakaCloset || { bake() {}, draw() {}, watch() {} }; // 오락실 공용 옷장에서 입은 옷
+CLOSET.bake();
+CLOSET.watch(); // 새 옷을 얻으면 선물 장면을 보여 준다
 
 /* ---------- 조정하기 쉬운 값 ---------- */
 const TUNE = {
@@ -634,17 +638,22 @@ function sakaFront(blink) {
   dot(-8, 0, 3, 4, INK);
   dot(8, 0, 3, 4, INK);
   mouth(0, 14, 18, 27);
+  CLOSET.draw(ctx, 'front');
 }
 function sakaSide() {
+  CLOSET.draw(ctx, 'back');
   shape(P.tail, '#A7ADB3'); shape(P.body, '#C5CACE', 0); shape(P.belly, '#F1F2EF', 0); shape(P.body, null);
+  CLOSET.draw(ctx, 'mid');
   for (const x of [16, 62]) { dot(x, -12, 12, 12, '#fff', 3); dot(x + 2, -12, 5, 5, INK); }
   dot(35, 0, 2.4, 3, INK); dot(45, 0, 2.4, 3, INK);
   mouth(40, 12, 12, 19);
+  CLOSET.draw(ctx, 'face'); CLOSET.draw(ctx, 'hat');
 }
 function sakaBack(wag) {
   dot(0, 0, 70, 58, '#C5CACE');
   shape(P.backBelly, '#F1F2EF', 0);
   dot(0, 0, 70, 58, null, 5);
+  CLOSET.draw(ctx, 'rearBody');
   // 이쪽을 향한 꼬리: 살랑거릴 때만 넓적한 면이 보인다
   const w = wag * 34;
   dot(w * 0.12, 4, 15, 17, '#C5CACE', 4);
@@ -657,6 +666,7 @@ function sakaBack(wag) {
   ctx.closePath();
   ctx.fillStyle = '#A7ADB3'; ctx.fill();
   ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
+  CLOSET.draw(ctx, 'rear');
 }
 // yaw: 0 뒷모습, 0.5 정면, 1 다시 뒷모습
 function drawSaka(yaw, wag) {

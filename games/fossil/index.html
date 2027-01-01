@@ -161,8 +161,12 @@
 <div id="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle" hidden><div><div id="cardArt"></div><h2 id="cardTitle"></h2><div id="cardText"></div><div class="acts"><button class="big" id="cardNo" type="button">그만두기</button><button class="big" id="cardYes" type="button"></button></div></div></div>
 <div id="toast" role="status" hidden></div>
 
+<script src="../../closet.js"></script>
 <script>
 'use strict';
+const CLOSET = window.SakaCloset || { bake() {}, draw() {}, watch() {} }; // 오락실 공용 옷장에서 입은 옷
+CLOSET.bake();
+CLOSET.watch(); // 새 옷을 얻으면 선물 장면을 보여 준다
 
 /* ---------- 조정하기 쉬운 값 ---------- */
 const TUNE = {
@@ -705,12 +709,25 @@ function rattle(i, px, power = 1) { // 통을 흔든다. 누른 곳의 반대쪽
   for (const b of BALLS[i]) { b.vx += (rnd(-320, 320) - px * 2.4) * power; b.vy -= rnd(160, 560) * power; }
   for (let j = 0; j < 6; j++) { noise(0.04, 'bandpass', rnd(1200, 2600), 900, 0.14, j * 0.045 + Math.random() * 0.03); tone(rnd(300, 520), 180, 0.05, 'triangle', 0.07, j * 0.06); }
 }
+// 공용 옷장의 옷을 입은 사카. 그림(PAL)과 같은 자리에 그린다
+function sakaSide(g, x, y, width) {
+  const k = width / 250;
+  g.save(); g.translate(x + 162 * k, y + 65 * k); g.scale(k, k);
+  const on = CLOSET.draw(g, 'side');
+  g.restore();
+  if (!on) g.drawImage(PAL.side, x, y, width, 130 * k);
+}
+function sakaFront(g, x, y, width) {
+  const k = width / 160;
+  g.drawImage(PAL.saka, x, y, width, 130 * k);
+  g.save(); g.translate(x + 80 * k, y + 65 * k); g.scale(k, k); CLOSET.draw(g, 'front'); g.restore();
+}
 const pals = { saka: { say: '', t: 0, p: 0 }, crab: { say: '', t: 0, p: 0 } };
 function speak(who, t) { const a = pals[who]; a.say = t; a.t = 1.7; a.p = 1; }
 const spots = () => ({ a: VW > 520 ? X - 215 : 52, b: VW > 520 ? X + 215 : VW - 52, y: FY + 44 });
 function friends() { // 사카는 무슨 일이 있어도 그대로다
   const { a, b, y } = spots(), j = calm ? 0 : Math.abs(Math.sin(clock * 13)) * 22 * Math.max(hop, pals.crab.p * 0.7), q = pals.saka.p;
-  c.save(); c.translate(a, y + 5); c.scale(1 + q * 0.22, 1 - q * 0.3); c.drawImage(PAL.saka, -41, -67, 82, 67); c.restore();
+  c.save(); c.translate(a, y + 5); c.scale(1 + q * 0.22, 1 - q * 0.3); sakaFront(c, -41, -67, 82); c.restore();
   c.drawImage(PAL.crab, b - 36, y - 56 - j, 72, 61);
   if (VW > 520) { c.drawImage(PAL.jelly, a - 120, y - 70 - j, 60, 66); c.drawImage(PAL.fish, b + 56, y - 54 - j * 0.8, 72, 54); }
   if (pals.saka.t > 0) bubble(c, pals.saka.say, Math.max(a, 66), y - 76);
@@ -920,7 +937,7 @@ function hallDraw() {
   sc.drawImage(H.base, sx, sy, sw, sh);
   if (!H.end && !H.hitDone) { const q = clamp(H.t / 1.5, 0, 1); sc.drawImage(H.piece, sx, sy - (1 - q * q) * fy * 0.55 / (calm ? 1 : 1.6), sw, sh); }
   const pal = (i, x, s) => sc.drawImage(i, x - s / 2, fy + h * 0.035 - s * 0.72, s, s * i.height / i.width), s = k * 17;
-  pal(PAL.jelly, w * 0.16, s); pal(PAL.saka, w * 0.5, s * 1.1); pal(PAL.crab, w * 0.62, s); pal(PAL.fish, w * 0.84, s); if (n > 5) { pal(PAL.jelly2, w * 0.3, s); pal(PAL.jelly, w * 0.73, s); }
+  pal(PAL.jelly, w * 0.16, s); sakaFront(sc, w * 0.5 - s * 0.55, fy + h * 0.035 - s * 0.792, s * 1.1); pal(PAL.crab, w * 0.62, s); pal(PAL.fish, w * 0.84, s); if (n > 5) { pal(PAL.jelly2, w * 0.3, s); pal(PAL.jelly, w * 0.73, s); }
   sc.fillStyle = '#C9B79A'; for (const p of H.dust) { sc.globalAlpha = Math.min(0.9, p.l); sc.fillRect(sx + p.x * sw, sy + p.y * sh + 0, p.s * d, p.s * d); p.y += p.vy / 60 / 400; } sc.globalAlpha = 1;
   if (H.end) {
     const q = clamp((H.t - 1.2) / 3, 0, 1), edgeX = sx + sw * (q * 1.15 - 0.1);
@@ -1254,7 +1271,7 @@ function drawMap() {
     text(w, q.name, 8 + q.x * m.k, g + 18 * m.u, 13 * m.u, '#fff');
   }
   w.save(); w.translate(8 + me.x * m.k, g - 12 - (WF - 46 - me.y) * 0.12); w.scale(me.dir, 1);
-  w.fillStyle = '#FFD166'; w.strokeStyle = INK; w.lineWidth = 2; w.beginPath(); w.ellipse(0, 0, 23, 14, 0, 0, TAU); w.fill(); w.stroke(); w.drawImage(PAL.side, -20, -10, 40, 21); w.restore();
+  w.fillStyle = '#FFD166'; w.strokeStyle = INK; w.lineWidth = 2; w.beginPath(); w.ellipse(0, 0, 23, 14, 0, 0, TAU); w.fill(); w.stroke(); sakaSide(w, -20, -10, 40); w.restore();
   w.restore();
 }
 function drawRock(s) { // 캘 수 있는 바위. 가운데에 둥근 돌이 살짝 보인다
@@ -1286,7 +1303,7 @@ function worldDraw() {
   });
   for (const q of got) { const e = ease(q.t); w.drawImage(STONE[q.g], q.x + (me.x - q.x) * e - 22, q.y + (me.y - q.y) * e - Math.sin(q.t * Math.PI) * 120 - 22, 44, 44); }
   for (const q of chips) { w.globalAlpha = Math.min(1, q.l * 3); w.fillStyle = q.c; w.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); } w.globalAlpha = 1;
-  w.save(); w.translate(me.x + (calm ? 0 : Math.sin(clock * 1.1) * 4) + me.dir * Math.sin((me.bonk || 0) * Math.PI) * 26, y); w.scale(fx, 1); w.rotate(clamp(me.vy / 700, -0.4, 0.4) + (calm ? 0 : Math.sin(clock * 8) * 0.05 * v + Math.sin(clock * 1.5) * 0.03)); w.drawImage(PAL.side, -62, -32, 124, 64); w.restore();
+  w.save(); w.translate(me.x + (calm ? 0 : Math.sin(clock * 1.1) * 4) + me.dir * Math.sin((me.bonk || 0) * Math.PI) * 26, y); w.scale(fx, 1); w.rotate(clamp(me.vy / 700, -0.4, 0.4) + (calm ? 0 : Math.sin(clock * 8) * 0.05 * v + Math.sin(clock * 1.5) * 0.03)); sakaSide(w, -62, -32, 124); w.restore();
   for (const q of SPOTS) if (q.sayT > 0) bub.push([q.say, Math.max(q.x, camX + 160), 214]);
   for (const b of bub) bubble(w, ...b);
   if (scene === 'town') drawMap();
