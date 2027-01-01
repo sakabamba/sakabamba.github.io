@@ -19,7 +19,7 @@
 |---|---|
 | `index.html` | 첫 화면, 내 옷장, 돌아보는 사카 |
 | `closet.js` | 공용 옷장: 옷 그림, 얻는 조건, 게임에 입히기, 선물 장면 |
-| `online.js` | 모두의 플레이 수와 순위. 저장된 최고 기록을 읽어 서버로 보낸다 |
+| `online.js` | 모두의 플레이 수, 1등과 내 등수, 내 이름. 헤엄과 레이싱의 최고 기록을 읽어 서버로 보낸다 |
 | `firebase-rules.json` | 서버 잠금 규칙. 고친 뒤 Firebase 콘솔에 붙여 넣어야 적용된다. `rooms`와 `relay`는 버블 파이터의 온라인 2인용이 쓴다 |
 | `icon.svg` | 탭 아이콘 |
 
@@ -38,9 +38,9 @@
 | `dress` | `saka-dress-best` | 외출한 횟수 |
 | `fossil` | `saka-fossil-best` | 박물관을 채운 정도(%) |
 | `cook` | `saka-cook-best` | 차려 먹은 횟수 |
-| `bubble` | `saka-bubble-best` | 1편을 혼자 한 최고 점수. 순위에 쓴다 |
+| `bubble` | `saka-bubble-best` | 1편을 혼자 한 최고 점수. 첫 화면 카드에 나온다 |
 | `bubble` | `saka-bubble-clear` | 몇 번째 판까지 깼는지 (1~3) |
-| 함께 | `saka-muted`, `saka-closet`, `saka-online` | 소리 끔, 공용 옷장, 순위 별명 |
+| 함께 | `saka-muted`, `saka-closet`, `saka-online` | 소리 끔, 공용 옷장, 내 이름 |
 
 게임 파일에 있는 아래 코드도 그대로 둔다. (`bubble`에는 아직 없다)
 - `<script src="../../closet.js"></script>` (게임 코드보다 먼저)

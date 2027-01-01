@@ -40,21 +40,15 @@
   .clothes .locked { background: #DDE2E3; color: #4A555B; }
   .clothes .locked svg { filter: brightness(0); opacity: .28; }
   .head { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
-  .rankTop { flex: none; position: relative; padding: 12px 14px 14px; background: #0F4C5C; border-bottom: 4px solid var(--ink); color: #fff; text-align: center; }
-  .rankTop h2 { margin: 0; padding: 0 46px; font-size: 20px; line-height: 32px; }
-  .rankTop p { margin: 8px 0; font-size: 16px; }
-  .rankTop p b { color: var(--sun); }
+  #openName { background: var(--foam); }
+  .nameTop { position: relative; padding: 14px 16px 18px; text-align: center; font-size: 17px; }
+  .nameTop h2 { margin: 0; padding: 0 46px; font-size: 20px; line-height: 32px; }
+  .nameTop div + div { margin-top: 14px; }
+  .nameTop select { min-height: 52px; padding: 6px 10px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); font-family: inherit; font-size: 18px; font-weight: 700; }
+  .nameTop p { margin: 12px 0; line-height: 1.5; }
   .pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .pills button { min-height: 44px; padding: 6px 14px; border: 3px solid var(--ink); border-radius: 12px; background: var(--foam); color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
-  .pills button:disabled { opacity: .6; cursor: default; }
-  .pills .main, .pills [aria-pressed="true"] { background: var(--sun); }
-  #boards { flex: none; padding: 12px 14px 0; }
-  #ranks { flex: 1; min-height: 190px; list-style: none; margin: 0; padding: 12px 14px 16px; overflow-y: auto; font-size: 17px; }
-  #ranks li { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; border-bottom: 2px solid #DDE2E3; }
-  #ranks li.me { border: 3px solid var(--ink); border-radius: 12px; background: var(--sun); font-weight: 700; }
-  #ranks li.note { display: block; border: 0; text-align: center; }
-  #ranks i { flex: none; min-width: 2.2em; font-style: normal; font-weight: 700; }
-  #ranks span { margin-left: auto; font-weight: 700; white-space: nowrap; }
+  .pills .main { background: var(--sun); }
   .games { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
   .game { display: block; height: 100%; border: 4px solid var(--ink); border-radius: 16px; overflow: hidden; background: var(--foam); color: var(--ink); text-decoration: none; }
   a.game { transition: transform .15s; }
@@ -65,6 +59,7 @@
   .game h2 { margin: 0 0 4px; font-size: 22px; }
   .game p { margin: 0; font-size: 16px; line-height: 1.5; }
   .game .best { margin-top: 8px; font-weight: 700; color: #0F6478; }
+  .game .top { margin-top: 4px; font-weight: 700; }
   .game .plays { margin-top: 4px; font-size: 15px; color: #4A555B; }
   .soon { background: #15596B; color: #D8F3F8; border-style: dashed; border-color: #5FA8B5; }
   .soon svg { border-bottom-style: dashed; border-color: #5FA8B5; }
@@ -81,7 +76,7 @@
   <p id="line" aria-live="polite">무슨 게임 할까?</p>
   <div class="head">
     <button class="openCloset" id="openCloset" type="button" hidden>내 옷장</button>
-    <button class="openCloset" id="openRank" type="button" hidden>모두의 순위</button>
+    <button class="openCloset" id="openName" type="button" hidden>내 이름</button>
   </div>
 </header>
 
@@ -378,15 +373,14 @@
   <ul class="clothes" id="clothes"></ul>
 </dialog>
 
-<dialog class="closet" id="rank" aria-labelledby="rankName">
-  <div class="rankTop">
-    <h2 id="rankName">모두의 순위</h2>
-    <button class="shutCloset" id="shutRank" type="button" aria-label="순위 닫기">✕</button>
-    <p id="rankMe" aria-live="polite"></p>
-    <div class="pills"><button type="button" id="rename">다른 별명</button><button class="main" type="button" id="joinRank">순위에 올리기</button></div>
-  </div>
-  <div class="pills" id="boards"></div>
-  <ol id="ranks" aria-live="polite"></ol>
+<dialog class="closet" id="nameBox" aria-labelledby="nameTitle">
+  <form class="nameTop" id="nameForm">
+    <h2 id="nameTitle">내 이름 고치기</h2>
+    <button class="shutCloset" id="shutName" type="button" aria-label="이름 닫기">✕</button>
+    <p>낱말을 골라 봐. 헤엄과 레이싱 기록에 함께 나와.</p>
+    <div class="pills"><select id="nameA" aria-label="이름 앞 낱말"></select><select id="nameB" aria-label="이름 뒤 낱말"></select></div>
+    <div class="pills"><button type="button" id="newName">아무거나 뽑기</button><button class="main" type="submit">이걸로 할래</button></div>
+  </form>
 </dialog>
 
 <footer>
@@ -513,10 +507,9 @@ if (C && $('closet').showModal) {
   addEventListener('pageshow', e => { if (e.persisted) arrive(); });
 }
 
-/* ---------- 모두의 플레이 수와 순위: 서버와 주고받는 일은 online.js가 한다 ---------- */
+/* ---------- 모두의 플레이 수, 1등과 내 등수, 내 이름: 서버와 주고받는 일은 online.js가 한다 ---------- */
 const O = window.SakaOnline;
-const RANK_ON = false; // 모두의 순위를 보여 줄까? true로 바꾸면 단추가 다시 나오고 기록도 보낸다
-if (O && $('rank').showModal) {
+if (O && $('nameBox').showModal) {
   const cards = {}; // 게임 폴더 이름 → 카드
   for (const a of document.querySelectorAll('a.game')) {
     const game = (a.getAttribute('href').match(/^games\/([a-z]+)\//) || [])[1];
@@ -537,49 +530,35 @@ if (O && $('rank').showModal) {
     }
   };
 
-  const boards = Object.keys(O.BOARDS).filter(b => cards[O.BOARDS[b].game]); // 첫 화면에 있는 게임만
-  let now = boards[0], turnNo = 0;
-  const row = (cls, parts) => { const li = document.createElement('li'); if (cls) li.className = cls; for (const [tag, text] of parts) { const el = document.createElement(tag); el.textContent = text; li.append(el); } return li; };
-  const note = text => row('note', [['b', text]]);
-  const showMe = () => {
-    $('rankMe').replaceChildren('내 별명: ', Object.assign(document.createElement('b'), { textContent: O.name }));
-    $('joinRank').hidden = O.joined;
+  const showTops = async () => { // 헤엄과 레이싱 카드의 내 기록 칸에 1등과 내 등수를 적는다
+    await O.sendScores();
+    await Promise.all(Object.entries(O.BOARDS).map(async ([b, { game, unit }]) => {
+      const a = cards[game];
+      if (!a) return;
+      let got;
+      try { got = await O.place(b); } catch { return; } // 인터넷이 안 되면 내 기록만 보인다
+      const say = n => n.toLocaleString() + unit, best = a.querySelector('.best'), my = O.mine(b);
+      if (my > 0) { best.textContent = `내 최고 기록 ${say(my)}${got.rank ? ` · ${got.rank}등` : ''}`; best.hidden = false; }
+      let p = a.querySelector('.top');
+      if (!got.first) { if (p) p.remove(); return; }
+      if (!p) { p = document.createElement('p'); p.className = 'top'; best.after(p); }
+      p.textContent = `1등 ${got.first.name}${got.first.me ? ' (나)' : ''} · ${say(got.first.score)}`;
+    }));
   };
-  const showBoard = async () => {
-    const b = now, { unit } = O.BOARDS[b], no = ++turnNo;
-    for (const t of $('boards').children) t.setAttribute('aria-pressed', t.dataset.board === b);
-    $('ranks').replaceChildren(note('불러오는 중…'));
-    let list = null;
-    try { list = await O.board(b); } catch { /* 아래에서 알린다 */ }
-    if (no !== turnNo) return; // 그사이 다른 게임을 눌렀다
-    if (!list) return $('ranks').replaceChildren(note('지금은 순위를 볼 수 없어.'));
-    const say = n => n.toLocaleString() + unit, my = O.mine(b);
-    let place = 0;
-    const rows = list.map((r, i) => { if (!i || r.score !== list[i - 1].score) place = i + 1; return row(r.me ? 'me' : '', [['i', `${place}위`], ['b', r.name], ['span', say(r.score)]]); });
-    if (!rows.length) rows.push(note('아직 아무도 없어. 첫 번째가 되어 봐!'));
-    if (!list.some(r => r.me)) rows.push(note(!my ? '이 게임을 하면 내 기록이 생겨.' : O.joined && list.length >= O.TOP ? `내 기록은 ${say(my)}. ${O.TOP}위 안에 들면 여기 나와.` : `내 기록은 ${say(my)}.`));
-    $('ranks').replaceChildren(...rows);
-  };
-  for (const b of boards) {
-    const t = document.createElement('button');
-    t.type = 'button'; t.dataset.board = b; t.textContent = O.BOARDS[b].name;
-    t.addEventListener('click', () => { now = b; showBoard(); });
-    $('boards').append(t);
-  }
-  const busy = async work => { // 서버에 올리는 동안 두 번 누르지 않게
-    $('rename').disabled = $('joinRank').disabled = true;
-    showMe();
-    await work;
-    $('rename').disabled = $('joinRank').disabled = false;
-    showMe(); showBoard();
-  };
-  $('rename').addEventListener('click', () => { O.rename(); if (O.joined) busy(O.sendScores()); else showMe(); });
-  $('joinRank').addEventListener('click', () => busy(O.join()));
-  $('openRank').addEventListener('click', () => { showMe(); $('rank').showModal(); showBoard(); });
-  $('shutRank').addEventListener('click', () => $('rank').close());
-  $('rank').addEventListener('click', e => { if (e.target === $('rank')) $('rank').close(); });
-  $('openRank').hidden = !RANK_ON || !boards.length;
-  const visit = () => { showPlays(); if (RANK_ON) O.sendScores(); };
+  const showName = () => { $('openName').textContent = `내 이름: ${O.name}`; $('openName').hidden = false; };
+  const fill = (el, words) => el.append(...words.map((w, n) => new Option(w, n)));
+  fill($('nameA'), O.WORDS); fill($('nameB'), O.TAILS);
+  const putName = code => { [$('nameA').value, $('nameB').value] = code.split('-'); };
+  $('openName').addEventListener('click', () => { putName(O.code); $('nameBox').showModal(); });
+  $('newName').addEventListener('click', () => putName(O.newName()));
+  $('shutName').addEventListener('click', () => $('nameBox').close());
+  $('nameBox').addEventListener('click', e => { if (e.target === $('nameBox')) $('nameBox').close(); });
+  $('nameForm').addEventListener('submit', e => {
+    e.preventDefault();
+    O.rename(`${$('nameA').value}-${$('nameB').value}`);
+    $('nameBox').close(); showName(); showTops();
+  });
+  const visit = () => { showName(); showPlays(); showTops(); };
   visit();
   addEventListener('pageshow', e => { if (e.persisted) visit(); });
 }

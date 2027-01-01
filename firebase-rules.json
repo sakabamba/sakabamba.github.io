@@ -14,10 +14,10 @@
       "$board": {
         ".indexOn": ["s"],
         "$id": {
-          ".write": "$board.matches(/^(swim|bubble|race|adventure|adventure2)$/) && $id.matches(/^[0-9a-f]{16}$/) && newData.exists() && (!data.exists() || ($board.matches(/^(swim|bubble)$/) ? newData.child('s').val() >= data.child('s').val() : newData.child('s').val() <= data.child('s').val()))",
+          ".write": "$board.matches(/^(swim|race)$/) && $id.matches(/^[0-9a-f]{16}$/) && (!newData.exists() ? data.child('t').val() < now - 604800000 : !data.exists() || data.child('t').val() < now - 604800000 || ($board === 'swim' ? newData.child('s').val() >= data.child('s').val() : newData.child('s').val() <= data.child('s').val()))",
           ".validate": "newData.hasChildren(['n', 's', 't'])",
           "n": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,2}-[0-9]{1,2}$/)" },
-          "s": { ".validate": "newData.isNumber() && newData.val() > 0 && ($board.matches(/^(swim|bubble)$/) ? newData.val() <= 1000000 : newData.val() >= 20 && newData.val() <= 360000)" },
+          "s": { ".validate": "newData.isNumber() && newData.val() > 0 && ($board === 'swim' ? newData.val() <= 1000000 : newData.val() >= 20 && newData.val() <= 360000)" },
           "t": { ".validate": "newData.val() === now" },
           "$other": { ".validate": false }
         }
