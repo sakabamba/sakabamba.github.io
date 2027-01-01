@@ -1,0 +1,51 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "plays": {
+      ".read": true,
+      "$game": {
+        ".write": "$game.matches(/^[a-z]{2,16}$/) && newData.isNumber()",
+        ".validate": "newData.val() > (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 50"
+      }
+    },
+    "scores": {
+      ".read": true,
+      "$board": {
+        ".indexOn": ["s"],
+        "$id": {
+          ".write": "$board.matches(/^(swim|bubble|race|adventure|adventure2)$/) && $id.matches(/^[0-9a-f]{16}$/) && newData.exists() && (!data.exists() || ($board.matches(/^(swim|bubble)$/) ? newData.child('s').val() >= data.child('s').val() : newData.child('s').val() <= data.child('s').val()))",
+          ".validate": "newData.hasChildren(['n', 's', 't'])",
+          "n": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,2}-[0-9]{1,2}$/)" },
+          "s": { ".validate": "newData.isNumber() && newData.val() > 0 && ($board.matches(/^(swim|bubble)$/) ? newData.val() <= 1000000 : newData.val() >= 20 && newData.val() <= 360000)" },
+          "t": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+    "relay": {
+      "$key": {
+        ".read": "$key.matches(/^[0-9a-f]{16}$/)",
+        ".write": "$key.matches(/^[0-9a-f]{16}$/) && !newData.exists()",
+        "$side": {
+          ".write": "$key.matches(/^[0-9a-f]{16}$/) && $side.matches(/^[hg]$/)",
+          ".validate": "$side.matches(/^[hg]$/) && newData.isString() && newData.val().length < 20000"
+        }
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "$code.matches(/^[0-9]{4}$/)",
+        ".write": "$code.matches(/^[0-9]{4}$/) && (!newData.exists() || !data.exists() || data.child('at').val() < now - 600000)",
+        ".validate": "newData.hasChildren(['at', 'offer'])",
+        "at": { ".validate": "newData.val() === now || newData.val() === data.val()" },
+        "offer": { ".validate": "newData.isString() && newData.val().length < 10000" },
+        "answer": {
+          ".write": "$code.matches(/^[0-9]{4}$/) && !data.exists() && newData.exists() && data.parent().child('offer').exists()",
+          ".validate": "newData.isString() && newData.val().length < 10000"
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

@@ -19,6 +19,8 @@
 |---|---|
 | `index.html` | 첫 화면, 내 옷장, 돌아보는 사카 |
 | `closet.js` | 공용 옷장: 옷 그림, 얻는 조건, 게임에 입히기, 선물 장면 |
+| `online.js` | 모두의 플레이 수와 순위. 저장된 최고 기록을 읽어 서버로 보낸다 |
+| `firebase-rules.json` | 서버 잠금 규칙. 고친 뒤 Firebase 콘솔에 붙여 넣어야 적용된다 |
 | `icon.svg` | 탭 아이콘 |
 
 ## 3. 지우거나 이름을 바꾸면 안 되는 것
@@ -36,7 +38,7 @@
 | `dress` | `saka-dress-best` | 외출한 횟수 |
 | `fossil` | `saka-fossil-best` | 박물관을 채운 정도(%) |
 | `cook` | `saka-cook-best` | 차려 먹은 횟수 |
-| 함께 | `saka-muted`, `saka-closet` | 소리 끔, 공용 옷장 |
+| 함께 | `saka-muted`, `saka-closet`, `saka-online` | 소리 끔, 공용 옷장, 순위 별명 |
 
 게임 파일에 있는 아래 코드도 그대로 둔다.
 - `<script src="../../closet.js"></script>` (게임 코드보다 먼저)
