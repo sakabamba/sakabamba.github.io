@@ -40,12 +40,14 @@
 | `cook` | `saka-cook-best` | 차려 먹은 횟수 |
 | `bubble` | `saka-bubble-best` | 1편을 혼자 한 최고 점수. 첫 화면 카드에 나온다 |
 | `bubble` | `saka-bubble-clear` | 몇 번째 판까지 깼는지 (1~3). 옷 세 벌을 얻는 조건 |
+| `choir` | `saka-choir-best` | 찾은 숨은 장면 수 (0~5) |
+| `choir` | `saka-choir-found` | 찾은 숨은 장면의 이름 목록 |
 | 함께 | `saka-muted`, `saka-closet`, `saka-online` | 소리 끔, 공용 옷장, 내 이름 |
 
 게임 파일에 있는 아래 코드도 그대로 둔다.
 - `<script src="../../closet.js"></script>` (게임 코드보다 먼저)
 - `CLOSET.bake()`, `CLOSET.watch()`, `CLOSET.draw(...)`
-- `wash`와 `dress`의 `SakaCloset.watch()`
+- `wash`, `dress`, `choir`의 `SakaCloset.watch()`
 
 ## 4. 옷장은 두 개다
 - **사카 옷장** (`games/dress`): 자유롭게 입히고 외출하는 게임. 이 안의 옷은 다른 게임에 나오지 않는다.

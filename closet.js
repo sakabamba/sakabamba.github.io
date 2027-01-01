@@ -35,7 +35,9 @@ const REWARDS = {
   round: { game: 'fossil', from: '사카 화석 뽑기', how: '박물관 50% 채우기', ok: () => num('saka-fossil-best') >= 50 },
   band: { game: 'bubble', from: '사카 버블 파이터', how: '산호 시장 통과하기', ok: () => num('saka-bubble-clear') >= 1 },
   glove: { game: 'bubble', from: '사카 버블 파이터', how: '가라앉은 배 통과하기', ok: () => num('saka-bubble-clear') >= 2 },
-  belt: { game: 'bubble', from: '사카 버블 파이터', how: '바다 화산 통과하기', ok: () => num('saka-bubble-clear') >= 3 }
+  belt: { game: 'bubble', from: '사카 버블 파이터', how: '바다 화산 통과하기', ok: () => num('saka-bubble-clear') >= 3 },
+  phones: { game: 'choir', from: '사카 합창단', how: '숨은 장면 하나 찾기', ok: () => num('saka-choir-best') >= 1 },
+  tails: { game: 'choir', from: '사카 합창단', how: '숨은 장면 모두 찾기', ok: () => num('saka-choir-best') >= 5 }
 };
 
 /* ---------- 옷 그림 ----------
@@ -71,6 +73,8 @@ const ITEMS = {
   band: { slot: 'hat', name: '격투가 머리띠', say: '강해 보여? 표정은 그대로야.', art: onHead('<path d="M-42 6 C-58 -8 -72 -12 -86 -6 L-80 6 C-68 2 -58 8 -46 16Z" fill="#D9483B"/><path d="M-44 8 C-56 14 -62 24 -74 30 L-64 38 C-52 32 -46 24 -38 14Z" fill="#F27D72"/><path d="M-45 9 Q0 -9 46 9" fill="none" stroke-width="20"/><path d="M-45 9 Q0 -9 46 9" fill="none" stroke="#F27D72" stroke-width="12"/><circle cx="-43" cy="9" r="9" fill="#D9483B"/>') },
   glove: { slot: 'tail', name: '꼬리 글러브', say: '손이 없어서 꼬리에 꼈어.', art: '<path d="M-118 -24 C-130 -44 -172 -40 -174 -6 C-176 28 -146 42 -118 26Z" fill="#F27D72"/><path d="M-132 -31 C-122 -50 -146 -58 -154 -42" fill="#F27D72"/><path d="M-160 -18 Q-165 -4 -160 10" fill="none" stroke="#fff" stroke-width="6"/><path d="M-120 -26 H-102 V28 H-120Z" fill="#fff"/><path d="M-111 -14 V16" fill="none" stroke="#F27D72" stroke-width="5"/>' },
   belt: { slot: 'body', name: '챔피언 벨트', say: '내가 제일 세대. 누가 그랬지?', art: `<g clip-path="url(#bodyClip)"><path d="M-42 -62 Q-60 0 -42 66" fill="none" stroke-width="32"/><path d="M-42 -62 Q-60 0 -42 66" fill="none" stroke="#7A5238" stroke-width="24"/></g><ellipse cx="-50" cy="6" rx="23" ry="25" fill="#FFD166"/><path d="${star(-50, 5, 15)}" fill="#fff" stroke-width="3"/>` },
+  phones: { slot: 'hat', name: '헤드폰', say: '아무것도 안 틀었어.', art: onHead('<path d="M-55 32 C-60 -26 60 -26 55 32" fill="none" stroke-width="14"/><path d="M-55 32 C-60 -26 60 -26 55 32" fill="none" stroke="#F27D72" stroke-width="6"/><rect x="-66" y="18" width="18" height="34" rx="8" fill="#F27D72"/><rect x="48" y="18" width="18" height="34" rx="8" fill="#F27D72"/>') },
+  tails: { slot: 'body', name: '지휘자 연미복', say: '다 같이. 하나, 둘, 삐.', art: cloth('#4B5578', '<path d="M-6 -70 Q-22 0 -4 70 H-28 Q-44 0 -28 -70Z" fill="#fff" stroke-width="3"/><path d="M-28 -70 L-54 -22 L-38 -2 L-50 14 L-34 50" fill="#353C59" stroke-width="3"/><g fill="#FFD166" stroke-width="2.5"><circle cx="-62" cy="14" r="5"/><circle cx="-56" cy="32" r="5"/></g>') },
 };
 // 정면을 볼 때의 얼굴과 목. 모자는 옆모습 그림을 머리 위로 옮겨 쓴다. 몸과 꼬리는 얼굴에 가려 안 보인다
 const FRONT = {
@@ -85,6 +89,7 @@ const FRONT = {
 const BACK_CLIP = '<clipPath id="backClip"><ellipse rx="70" ry="58"/></clipPath>';
 const backCloth = (color, extra) => `${BACK_CLIP}<g clip-path="url(#backClip)"><rect x="-80" y="-70" width="160" height="140" fill="${color}" stroke="none"/>${extra}</g><ellipse rx="70" ry="58" fill="none"/>`;
 const REAR_BODY = {
+  tails: backCloth('#4B5578', '<path d="M0 10 L-18 70 M0 10 L18 70" fill="none"/><path d="M-72 2 Q0 24 72 2" fill="none" stroke-width="3"/><g fill="#FFD166" stroke-width="3"><circle cx="-28" cy="18" r="6"/><circle cx="28" cy="18" r="6"/></g>'),
   belt: '<ellipse rx="67" ry="55" fill="none" stroke-width="25"/><ellipse rx="67" ry="55" fill="none" stroke="#7A5238" stroke-width="17"/>',
   tube: '<ellipse rx="68" ry="56" fill="none" stroke-width="31"/><ellipse rx="68" ry="56" fill="none" stroke="#fff" stroke-width="23"/><ellipse rx="68" ry="56" fill="none" stroke="#F27D72" stroke-width="23" stroke-linecap="butt" stroke-dasharray="32.6 32.6"/>',
   pj: backCloth('#8F86D6', [[-44, -14, 9], [-22, -40, 7], [30, -36, 9], [48, 2, 8], [-34, 26, 8], [30, 32, 9]].map(([x, y, r]) => `<path d="${star(x, y, r)}" fill="#FFE9A8" stroke="none"/>`).join('')),
