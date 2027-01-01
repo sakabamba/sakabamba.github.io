@@ -7,7 +7,7 @@
 <link rel="icon" href="../../icon.svg">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-touch-callout: none; }
   body { background: #0A3642; color: #F1F2EF; font: 16px/1.45 system-ui, "Malgun Gothic", sans-serif; display: flex; flex-direction: column; align-items: center; user-select: none; -webkit-user-select: none; }
   button, .link { font: inherit; font-weight: bold; color: #F1F2EF; background: #0F4C5C; border: 3px solid #2B2A33; border-radius: 6px; padding: 6px 14px; min-height: 44px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
   button:focus-visible, .link:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -17,8 +17,8 @@
   canvas { image-rendering: pixelated; display: block; }
   #bar { width: 100%; max-width: 1180px; display: flex; gap: 8px; padding: max(6px, env(safe-area-inset-top)) 8px 6px; }
   #bar span { flex: 1; }
-  #stage { position: relative; width: min(100vw, calc((100dvh - 96px) * 336 / 200)); aspect-ratio: 336 / 200; flex: none; overflow: hidden; container-type: inline-size; }
-  #view { width: 100%; height: 100%; }
+  #stage { position: relative; /* 게임 화면 */ width: min(100vw, calc((100dvh - 96px) * 336 / 200)); aspect-ratio: 336 / 200; flex: none; overflow: hidden; container-type: inline-size; }
+  #view { width: calc(336 / var(--see, 336) * 100%); height: 100%; } /* --see: 가로로 몇 칸을 보여 주나. 세로로 든 휴대폰은 좁고 크게 본다 */
   #hud { position: absolute; left: 2%; right: 2%; top: 2%; display: flex; gap: 3%; align-items: flex-start; font-size: max(11px, 2.3cqw); font-weight: bold; text-shadow: 1px 1px 0 #2B2A33, -1px 1px 0 #2B2A33, 1px -1px 0 #2B2A33, -1px -1px 0 #2B2A33; pointer-events: none; }
   #who, #who2 { width: 42%; }
   #who2[hidden] { display: none; }
@@ -40,7 +40,7 @@
   #learn button { min-height: 40px; padding: 2px 10px; font-size: 14px; flex: none; }
   #touch .hint { animation: hint .7s infinite alternate; }
   @keyframes hint { to { box-shadow: 0 0 0 7px #FFD166; } }
-  body.touch #learn { touch-action: manipulation; }
+  body.touch #learn { touch-action: manipulation; z-index: 4; }
   #boss { position: absolute; left: 15%; right: 15%; bottom: 3%; text-align: center; font-size: max(12px, 2.6cqw); text-shadow: 1px 1px 0 #2B2A33, -1px 1px 0 #2B2A33, 1px -1px 0 #2B2A33, -1px -1px 0 #2B2A33; pointer-events: none; }
   #boss[hidden] { display: none; }
   #boss .gauge { height: max(11px, 2.3cqw); }
@@ -50,28 +50,42 @@
   body.two:not(.touch) #stage { width: min(100vw, calc((100dvh - 120px) * 336 / 200)); }
   #touch { display: none; }
   body.touch #help { display: none; }
-  body.touch #touch { display: flex; flex: 1; width: 100%; max-width: 560px; align-items: center; justify-content: space-between; padding: 8px 16px max(12px, env(safe-area-inset-bottom)); }
+  body.touch #stage { aspect-ratio: var(--see, 336) / 200; width: min(100vw, calc((100dvh - 56px - 212px) * var(--see, 336) / 200)); }
+  body.touch #hud { font-size: max(13px, 2.3cqw); }
+  body.touch { --b: 84px; --p: 148px; }
+  body.touch #touch { display: flex; flex: 1; width: 100%; align-items: stretch; justify-content: space-between; padding: 0 max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   #touch * { touch-action: none; }
-  #pad { width: 148px; height: 148px; border-radius: 50%; background: #0F4C5C; border: 3px solid #2B2A33; position: relative; }
-  #knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: #C5CACE; border: 3px solid #2B2A33; pointer-events: none; }
-  #acts { position: relative; width: 176px; height: 168px; }
-  #acts button { position: absolute; border-radius: 50%; padding: 0; }
-  #tZ { width: 84px; height: 84px; left: 0; bottom: 0; background: #3E9DB8; }
-  #tX { width: 84px; height: 84px; right: 0; bottom: 30px; background: #D96B52; }
-  #tC { width: 62px; height: 62px; left: 24px; top: 0; opacity: .45; }
+  #zone { flex: 1; position: relative; } /* 이 안 어디를 짚어도 그 자리로 동그라미가 온다 */
+  #pad { position: absolute; left: 4px; top: 50%; width: var(--p); height: var(--p); margin-top: calc(var(--p) / -2); border-radius: 50%; background: #0F4C5C; border: 3px solid #2B2A33; pointer-events: none; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin: -21%; border-radius: 50%; background: #C5CACE; border: 3px solid #2B2A33; }
+  #acts { align-self: center; display: grid; grid-template-columns: auto auto; gap: 10px; place-items: center; }
+  #acts button { width: var(--b); height: var(--b); min-height: 0; border-radius: 50%; padding: 0; font-size: calc(var(--b) * .22); }
+  #tZ { background: #3E9DB8; }
+  #tX { background: #D96B52; }
+  #tS { background: #6B5BB5; }
+  #acts #tC, #acts #tS { width: calc(var(--b) * .84); height: calc(var(--b) * .84); }
+  #tC { opacity: .45; }
   #tC.full { opacity: 1; background: #FFD166; color: #2B2A33; }
   #acts button.on { filter: brightness(1.35); }
-  @media (orientation: landscape) {
-    body.touch #stage { width: min(100vw, calc(100dvh * 336 / 200)); }
-    body.touch #bar { position: absolute; z-index: 3; pointer-events: none; max-width: none; }
-    body.touch #bar > * { pointer-events: auto; opacity: .85; min-height: 40px; }
-    body.touch #bar span { pointer-events: none; }
-    body.touch #hud { top: 50px; }
-    body.touch #touch { position: absolute; inset: auto 0 0; max-width: none; pointer-events: none; }
-    body.touch #pad, body.touch #acts button { pointer-events: auto; opacity: .75; }
-    body.touch #tC:not(.full) { opacity: .35; }
-    body.touch #learn { left: 23%; right: 27%; }
+  @media (min-width: 700px) and (orientation: portrait) { body.touch { --b: 112px; --p: 190px; } body.touch #touch { padding-left: 28px; padding-right: 28px; } }
+  @media (orientation: landscape) { /* 눕히면 게임은 가운데, 단추는 양옆 빈 곳에 둔다 */
+    body.touch { --side: calc(clamp(84px, 13vw, 112px) + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))); --b: clamp(54px, min(20dvh, 11vw), 94px); --p: clamp(100px, 15vw, 170px); justify-content: center; }
+    body.touch #stage { width: min(calc(100vw - 2 * var(--side)), calc(100dvh * 336 / 200)); }
+    body.touch #bar { position: absolute; inset: 0; z-index: 3; pointer-events: none; max-width: none; display: block; }
+    body.touch #bar > * { position: absolute; pointer-events: auto; min-height: 40px; padding: 2px 8px; font-size: 14px; top: max(6px, env(safe-area-inset-top)); }
+    body.touch #bar > span { display: none; }
+    body.touch #bar .link { left: max(6px, env(safe-area-inset-left)); }
+    body.touch #muteBtn { left: max(6px, env(safe-area-inset-left)); margin-top: 46px; }
+    body.touch #pauseBtn { right: max(6px, env(safe-area-inset-right)); }
+    body.touch #touch { position: absolute; inset: 0; z-index: 2; padding: 0; pointer-events: none; }
+    #zone { position: absolute; left: 0; bottom: 0; top: 100px; width: 40vw; pointer-events: auto; }
+    #pad { left: max(4px, env(safe-area-inset-left)); top: auto; bottom: 14%; margin: 0; opacity: .85; }
+    #acts { position: absolute; right: max(6px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); width: calc(var(--side) - max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) - 10px); grid-template-columns: auto; gap: 1.6dvh; }
+    #acts button { pointer-events: auto; }
+    #acts #tC, #acts #tS { width: calc(var(--b) * .78); height: calc(var(--b) * .78); }
   }
+  @media (orientation: landscape) and (max-height: 480px) { div.screen { gap: 7px; padding: 6px; } div.screen h1 { font-size: 30px; } #title #hero { width: 130px; } #title .row { gap: 6px; } #overSaka { height: 70px; width: auto !important; } #over #result { font-size: 15px; line-height: 1.35; } }
+  #tip { font-size: 15px; color: #9BE1F2; } #tip[hidden] { display: none; }
   .screen { position: fixed; inset: 0; z-index: 5; background: rgba(10, 54, 66, .93); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px; padding: 16px; text-align: center; overflow: auto; }
   .screen[hidden] { display: none; }
   .screen h1 { font-size: clamp(28px, 7vw, 52px); margin: 0; color: #FFD166; line-height: 1.15; }
@@ -113,16 +127,17 @@
 </div>
 <div id="help"><b>방향키</b> 이동 (두 번 톡톡 돌진) · <b>Z</b> 버블, 꾹 누르면 왕버블 · <b>X</b> 꼬리치기 · <b>Z+X</b> 빙글 꼬리 · <b>C</b> 필살기 · <b>Esc</b> 멈춤</div>
 <div id="touch">
-  <div id="pad" aria-label="이동"><div id="knob"></div></div>
-  <div id="acts"><button id="tC">필살</button><button id="tZ">버블</button><button id="tX">꼬리</button></div>
+  <div id="zone" aria-label="이동"><div id="pad"><div id="knob"></div></div></div>
+  <div id="acts"><button id="tC">필살</button><button id="tS">빙글</button><button id="tZ">버블</button><button id="tX">꼬리</button></div>
 </div>
 
 <div class="screen" id="title">
   <h1>사카 버블 파이터</h1>
   <canvas id="hero" width="120" height="60"></canvas>
   <p>버블로 가두고, 꼬리로 날려요!</p>
+  <p id="tip" hidden>휴대폰을 눕히면 더 넓게 보여요</p>
   <div class="row"><button class="main" id="soloBtn">혼자 하기</button><button id="learnBtn">연습부터 하기</button><button id="duoBtn">한 PC에서 둘이</button><button id="netBtn">기기 두 대로 둘이</button></div>
-  <a class="link" href="../../index.html">오락실로</a>
+  <div class="row"><a class="link" href="../../index.html">오락실로</a><button class="full" hidden>화면 꽉 채우기</button></div>
 </div>
 <div class="screen" id="net" hidden>
   <h2>기기 두 대로 둘이 하기</h2>
@@ -147,7 +162,7 @@
 </div>
 <div class="screen" id="paused" hidden>
   <h2>잠깐 멈춤</h2>
-  <div class="row"><button class="main" id="resumeBtn">계속하기</button><button id="againBtn">처음부터</button><button id="quitBtn">지도로</button><a class="link" href="../../index.html">오락실로</a></div>
+  <div class="row"><button class="main" id="resumeBtn">계속하기</button><button id="againBtn">처음부터</button><button id="quitBtn">지도로</button><button class="full" hidden>화면 꽉 채우기</button><a class="link" href="../../index.html">오락실로</a></div>
 </div>
 <div class="screen" id="over" hidden>
   <h2 id="overTitle"></h2>
@@ -162,6 +177,7 @@
 const TUNE = {
   fps: 12,        // 도트 동작이 1초에 바뀌는 횟수
   size: 0.245,    // 사카 크기
+  slim: 256,      // 세로로 든 휴대폰에서 가로로 보여 주는 칸 수 (전체는 336). 작을수록 크게 보인다
   far: 0.86, near: 1.14, steps: 5, // 먼 쪽, 가까운 쪽 크기와 그 사이 단계 수
   speedX: 142, speedY: 84,         // 사카가 움직이는 빠르기
   dash: 2.2, dashTime: 0.22,       // 돌진 빠르기와 시간(초)
@@ -729,7 +745,7 @@ function wakeAudio() {
       hiss = audio.createBuffer(1, audio.sampleRate / 2, audio.sampleRate);
       const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (audio.state === 'suspended') audio.resume();
+    if (audio.state !== 'running') audio.resume();
   } catch { audio = null; }
 }
 function tone(from, to, time, vol, type = 'sine', noise = 0, at = 0) {
@@ -1190,16 +1206,16 @@ function step(dt) {
 }
 /* ---------- 연습: 하나씩 눌러 봐야 다음으로 넘어간다 ---------- */
 const LESSONS = [
-  { key: '방향키로 이리저리 움직여 보세요', touch: '왼쪽 동그라미를 밀어 움직여 보세요', hint: ['pad'], ok: () => G.walked > .9 },
+  { key: '방향키로 이리저리 움직여 보세요', touch: '왼쪽을 짚고 밀어서 움직여 보세요', hint: ['pad'], ok: () => G.walked > .9 },
   { key: 'Z를 톡톡! 버블 세 번으로 삼엽충을 가둬요', touch: '버블을 톡톡! 세 번 맞혀 삼엽충을 가둬요', hint: ['tZ'], foes: [95], ok: () => G.foes.some(f => f.state === 'trapped') },
   { key: 'Z를 꾹 눌렀다가 떼면 왕버블이 나가요', touch: '버블을 꾹 눌렀다가 떼면 왕버블이 나가요', hint: ['tZ'], foes: [110], ok: () => G.did.big },
   { key: '갇힌 삼엽충에게 다가가 X! 꼬리로 날려요', touch: '갇힌 삼엽충에게 다가가 꼬리로 날려요', hint: ['tX'], foes: [90], caught: true, ok: () => G.foes.some(f => f.state === 'fly') },
-  { key: '둘러싸이면 Z와 X를 함께! 빙글 꼬리', touch: '둘러싸이면 버블과 꼬리를 함께! 빙글 꼬리', hint: ['tZ', 'tX'], foes: [-42, 42], ok: () => G.did.spin }
+  { key: '둘러싸이면 Z와 X를 함께! 빙글 꼬리', touch: '둘러싸이면 빙글! 꼬리로 한 바퀴 돌아요', hint: ['tS'], foes: [-42, 42], ok: () => G.did.spin }
 ];
 function showLesson() {
   const L = G.phase === 'learn' && LESSONS[G.lesson];
   $('learn').hidden = !L;
-  for (const id of ['pad', 'tZ', 'tX']) $(id).classList.toggle('hint', !!L && L.hint.includes(id));
+  for (const id of ['pad', 'tZ', 'tX', 'tS']) $(id).classList.toggle('hint', !!L && L.hint.includes(id));
   if (!L) return;
   $('learnNo').textContent = `연습 ${G.lesson + 1}/${LESSONS.length}`;
   $('learnText').textContent = document.body.classList.contains('touch') ? L.touch : L.key;
@@ -1321,6 +1337,24 @@ function drawFoe(f) {
   else if (f.soak && !isBoss(f)) for (let i = 0; i < f.soak; i++) orb(x + (i - (f.soak - 1) / 2) * 7, f.y - f.h - 26 * k, 2); // 버블에 젖은 정도
   if (f.state === 'stun' || f.state === 'dizzy') for (let i = 0; i < 3; i++) { const a = f.t * 8 + i * 2.1; ctx.fillStyle = C.gold; ctx.fillRect(Math.round(x + Math.cos(a) * 13 * FOES[f.kind].k / (f.kind === 'king' ? 1.3 : f.kind === 'scorp' ? .6 : 1)), Math.round(f.y - 24 * k + Math.sin(a) * 3), 3, 3); }
 }
+let see = W, crop = 0, cropAt = 0; // 세로로 든 휴대폰에서는 가로 see칸만 크게 보여 주고, crop만큼 밀어 사카와 적을 따라간다
+function follow() {
+  if (see === W) { if (crop) { crop = 0; view.style.transform = ''; } return; }
+  const x = me().x - G.cam, foes = G.foes.filter(f => f.state !== 'fly' && f.x - G.cam > -10 && f.x - G.cam < W + 10), dt = clamp(clock - cropAt, 0, .1); cropAt = clock;
+  const lean = foes.length ? foes.reduce((a, f) => a + clamp(f.x - G.cam - x, -150, 150), 0) / foes.length * .5 : me().flip * 24;
+  const to = clamp(clamp(x + lean, x - see / 2 + 42, x + see / 2 - 42) - see / 2, 0, W - see);
+  crop += (to - crop) * Math.min(1, dt * 4);
+  view.style.transform = `translateX(${-crop / W * 100}%)`;
+  for (const f of foes) { // 화면 밖에 있는 적 쪽에 세모를 띄운다
+    const sx = f.x - G.cam, left = sx < crop - 8; if (!left && sx < crop + see + 8) continue;
+    const tx = Math.round(left ? crop + 3 : crop + see - 4), ty = Math.round(clamp(f.y - 16, FAR - 10, NEAR - 8)), d = left ? 1 : -1;
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = C.ink; ctx.fillRect(tx + i * d, ty - i - 1, 1, i * 2 + 3); if (i > 1) { ctx.fillStyle = '#FF6B5E'; ctx.fillRect(tx + i * d - d, ty - i + 1, 1, i * 2 - 1); } }
+  }
+}
+function fitView() {
+  const touch = document.body.classList.contains('touch'), slim = touch && innerWidth < 600 && innerHeight > innerWidth;
+  see = slim ? TUNE.slim : W; document.body.style.setProperty('--see', see); $('tip').hidden = !slim;
+}
 function render() {
   ctx.imageSmoothingEnabled = false;
   const cam = Math.round(G.cam), list = [];
@@ -1346,9 +1380,11 @@ function render() {
   for (const b of G.bits) { const x = Math.round(b.x - cam), y = Math.round(b.y - b.h); if (b.t > .8 && Math.floor(b.t * 20) % 2) continue; ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, b.s + 2, b.s + 2); ctx.fillStyle = b.c; ctx.fillRect(x, y, b.s, b.s); }
   for (const s of G.sparks) if (s.t >= 0) star(ctx, s.x - cam, s.y, Math.round((s.big ? 6 : 4) + s.t * 50));
   ctx.restore();
+  const edge = Math.round(crop + see) - 30;
   if (G.phase === 'go' && (G.wave || G.taught) && Math.floor(G.time * 3) % 2) for (let i = 0; i < 13; i++) { // 앞으로 가라는 화살표
-    const h = 13 - i; ctx.fillStyle = C.ink; ctx.fillRect(W - 30 + i, 82 - h - 1, 2, h * 2 + 2); ctx.fillStyle = C.gold; if (h > 1) ctx.fillRect(W - 30 + i, 82 - h + 1, 1, h * 2 - 2);
+    const h = 13 - i; ctx.fillStyle = C.ink; ctx.fillRect(edge + i, 82 - h - 1, 2, h * 2 + 2); ctx.fillStyle = C.gold; if (h > 1) ctx.fillRect(edge + i, 82 - h + 1, 1, h * 2 - 2);
   }
+  follow();
   if (G.ult && G.ult.t < .95) cutIn(G.ult);
 }
 function cutIn(u) { // 필살기: 무표정한 얼굴이 크게 지나간다
@@ -1358,7 +1394,7 @@ function cutIn(u) { // 필살기: 무표정한 얼굴이 크게 지나간다
   ctx.save(); ctx.beginPath(); ctx.rect(0, y - h, W, h * 2); ctx.clip();
   ctx.fillStyle = '#FFD166'; ctx.fillRect(0, y - h, W, h * 2);
   ctx.fillStyle = '#FFE9A8'; for (let i = 0; i < 16; i++) ctx.fillRect((i * 83 - Math.floor(u.t * 900)) % (W + 80) + (i % 2 ? 60 : W), y - 44 + i * 6, 70, 2);
-  const c = sprite({ view: 'front', tone: u.p.tone, size: .28, wear: mine1(u.p.tone) || undefined }), x = W / 2 + Math.round((.45 - u.t) * 50);
+  const c = sprite({ view: 'front', tone: u.p.tone, size: .28, wear: mine1(u.p.tone) || undefined }), x = Math.round(crop + see / 2 + (.45 - u.t) * 50);
   ctx.drawImage(c, x - OX * 3, y - OY * 3 + 6, c.width * 3, c.height * 3);
   ctx.restore();
 }
@@ -1603,26 +1639,40 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (mode !== 'play') return; const k = keymap()[e.code]; if (k && k[1] === 'z') letGo(mine(k[0])); if (keys.delete(e.code)) steer(); });
 addEventListener('blur', () => { if (G) dropKeys(); });
-// 터치: 왼쪽은 이동, 오른쪽은 기술
-const pad = $('pad'), knob = $('knob'); let padId = null, padUp = -9;
-function center() { padId = null; knob.style.transform = ''; }
+// 터치: 왼쪽은 이동, 오른쪽은 기술. 왼쪽은 어디를 짚어도 그 자리로 동그라미가 오고, 멀리 밀면 따라온다
+const zone = $('zone'), pad = $('pad'), knob = $('knob'); let padId = null, padUp = -9, home = null, off = [0, 0];
+function center() { padId = null; off = [0, 0]; pad.style.transform = knob.style.transform = ''; }
 function tilt(e) {
-  const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y), m = Math.min(1, d / 40);
-  const ux = d ? x / d : 0, uy = d ? y / d : 0;
-  knob.style.transform = `translate(${ux * Math.min(d, 44)}px, ${uy * Math.min(d, 44)}px)`;
+  let x = e.clientX - home.x - off[0], y = e.clientY - home.y - off[1], d = Math.hypot(x, y);
+  const far = home.r * .8; if (d > far) { off[0] += x * (1 - far / d); off[1] += y * (1 - far / d); x *= far / d; y *= far / d; d = far; }
+  const m = Math.min(1, d / 34), ux = d ? x / d : 0, uy = d ? y / d : 0, k = Math.min(d, home.r * .6);
+  pad.style.transform = `translate(${off[0]}px, ${off[1]}px)`; knob.style.transform = `translate(${ux * k}px, ${uy * k}px)`;
   me().in = m < .25 ? { x: 0, y: 0 } : { x: ux * m, y: uy * m };
 }
-pad.addEventListener('pointerdown', e => { if (mode !== 'play' || padId !== null) return; e.preventDefault(); pad.setPointerCapture(e.pointerId); padId = e.pointerId; tilt(e); if (clock - padUp < .25) hop(me()); wriggle(me()); });
-pad.addEventListener('pointermove', e => { if (e.pointerId === padId) tilt(e); });
-for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => { if (e.pointerId !== padId) return; padUp = clock; center(); me().in = { x: 0, y: 0 }; });
-for (const [id, key] of [['tZ', 'z'], ['tX', 'x'], ['tC', 'c']]) {
+zone.addEventListener('pointerdown', e => {
+  if (mode !== 'play' || padId !== null) return; e.preventDefault(); zone.setPointerCapture(e.pointerId); padId = e.pointerId;
+  const r = pad.getBoundingClientRect(); home = { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 };
+  off = Math.hypot(e.clientX - home.x, e.clientY - home.y) < home.r ? [0, 0] : [e.clientX - home.x, e.clientY - home.y];
+  tilt(e); if (clock - padUp < .25) hop(me()); wriggle(me());
+});
+zone.addEventListener('pointermove', e => { if (e.pointerId === padId) tilt(e); });
+for (const n of ['pointerup', 'pointercancel']) zone.addEventListener(n, e => { if (e.pointerId !== padId) return; padUp = clock; center(); me().in = { x: 0, y: 0 }; });
+for (const [id, key] of [['tZ', 'z'], ['tX', 'x'], ['tC', 'c'], ['tS', 'zx']]) { // 빙글은 버블과 꼬리를 함께 누른 것과 같다
   const b = $(id);
-  b.addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'play') return; b.setPointerCapture(e.pointerId); b.classList.add('on'); push(me(), key); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'play') return; b.setPointerCapture(e.pointerId); b.classList.add('on'); for (const k of key) push(me(), k); });
   for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { b.classList.remove('on'); if (key === 'z' && G) letGo(me()); });
 }
 $('touch').addEventListener('contextmenu', e => e.preventDefault());
-const touchMode = () => document.body.classList.add('touch');
-if (matchMedia('(pointer: coarse)').matches) touchMode();
+const touchMode = () => { if (document.body.classList.contains('touch')) return; document.body.classList.add('touch'); fitView(); };
+if (matchMedia('(pointer: coarse)').matches) touchMode(); else fitView();
+addEventListener('resize', () => { fitView(); if (padId !== null && G) dropKeys(); }); // 돌리면 다시 맞춘다
+addEventListener('gesturestart', e => e.preventDefault()); // 두 손가락을 써도 화면이 커지지 않게 (아이폰, 아이패드)
+addEventListener('pointerup', () => wakeAudio()); // 아이폰은 손을 뗄 때 소리가 켜진다
+const root = document.documentElement;
+if (root.requestFullscreen && matchMedia('(pointer: coarse)').matches) for (const b of document.querySelectorAll('.full')) { // 아이폰은 못 해서 단추가 안 나온다
+  b.hidden = false; b.onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}); };
+}
+addEventListener('fullscreenchange', () => { for (const b of document.querySelectorAll('.full')) b.textContent = document.fullscreenElement ? '원래 크기로' : '화면 꽉 채우기'; });
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchMode(); wakeAudio(); });
 
 /* ========== 기기 두 대 ========== */
