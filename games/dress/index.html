@@ -30,7 +30,7 @@
   #modes button[aria-pressed="true"] { background: var(--sun); }
   #btns { position: fixed; z-index: 1; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); display: flex; gap: 6px; }
   #btns > * { min-width: 56px; height: 44px; padding: 0 7px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ink); border-radius: 10px; background: var(--foam); font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap; }
-  #say { position: absolute; top: 106px; left: 58%; max-width: 40%; padding: 7px 14px; border: 3px solid var(--ink); border-radius: 14px 14px 14px 2px; background: #fff; color: var(--ink); font-weight: 700; font-size: 17px; line-height: 1.35; pointer-events: none; }
+  #say { position: absolute; top: 106px; left: 46%; max-width: 52%; padding: 7px 14px; border: 3px solid var(--ink); border-radius: 14px 14px 14px 2px; background: #fff; color: var(--ink); font-weight: 700; font-size: 17px; line-height: 1.35; pointer-events: none; }
   #closet { background: #7A5238; border-top: 4px solid var(--ink); padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); }
   #tabs, #acts { display: flex; gap: 6px; max-width: 720px; margin: 0 auto; }
   #tabs button { flex: 1; min-width: 0; height: 44px; padding: 0; border: 3px solid var(--ink); border-radius: 12px; background: var(--sand); font-weight: 700; font-size: 16px; }
@@ -54,12 +54,18 @@
   #card p { margin: 0 0 16px; line-height: 1.6; }
   .big { min-height: 50px; width: 100%; border: 3px solid var(--ink); border-radius: 12px; background: var(--sun); font-weight: 700; font-size: 18px; }
   .photo { padding: 10px 10px 12px; border: 4px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink); text-align: center; }
-  #trip .photo { position: relative; }
+  .photo { position: relative; }
+  .stamp { position: absolute; top: 22px; right: 22px; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; border: 5px solid #D9304F; border-radius: 50%; background: rgba(255,255,255,.86); color: #D9304F; font-size: 42px; font-weight: 700; font-style: normal; letter-spacing: -1px; transform: rotate(12deg); }
+  #trip .stamp { animation: stamp .3s .12s ease-in backwards; }
+  #photos .stamp { top: 12px; right: 12px; width: 46px; height: 46px; border-width: 3px; font-size: 22px; }
+  @keyframes stamp { from { transform: rotate(12deg) scale(2.6); opacity: 0; } }
+  @media (max-width: 420px), (max-height: 520px) { #trip .stamp { width: 66px; height: 66px; font-size: 33px; } }
+  #why { text-align: center; font-size: 17px; font-weight: 700; }
   .photo svg { display: block; width: 100%; height: auto; border: 3px solid var(--ink); }
   .photo b { display: block; margin-top: 8px; font-size: 18px; line-height: 1.35; }
   .photo span { display: block; margin-top: 2px; font-size: 14px; }
   #trip { flex-direction: column; gap: 12px; }
-  #trip .photo { width: min(100%, 560px, calc((100vh - 250px) * 1.33)); min-width: min(100%, 250px); transition: transform .3s; }
+  #trip .photo { width: min(100%, 560px, calc((100vh - 285px) * 1.33)); min-width: min(100%, 250px); transition: transform .3s; }
   #talk { position: absolute; top: 20px; left: 50%; width: max-content; max-width: 88%; transform: translateX(-50%); padding: 8px 16px; border: 3px solid var(--ink); border-radius: 16px; background: #fff; font-weight: 700; font-size: 18px; line-height: 1.4; }
   #talk::after { content: ''; position: absolute; left: 62%; bottom: -12px; width: 16px; height: 16px; border: solid var(--ink); border-width: 0 3px 3px 0; background: #fff; transform: rotate(45deg); }
   #trip.snap .photo { transform: rotate(-2deg); }
@@ -73,7 +79,7 @@
   #flash.on { animation: flash .5s ease-out; }
   #album { display: block; overflow: auto; padding: calc(14px + env(safe-area-inset-top)) 14px 24px; background: #15596B; }
   #album header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; max-width: 900px; margin: 0 auto 14px; }
-  #album h2 { margin: 0; font-size: 24px; text-shadow: 0 2px 0 var(--ink), 0 0 5px var(--ink); }
+  #album h2 { margin: 0; font-size: clamp(17px, 4.6vw, 24px); text-shadow: 0 2px 0 var(--ink), 0 0 5px var(--ink); }
   #album header button { height: 44px; padding: 0 18px; border: 3px solid var(--ink); border-radius: 12px; background: var(--sun); font-weight: 700; font-size: 16px; }
   #photos { display: grid; align-items: start; gap: 14px; max-width: 900px; margin: 0 auto; grid-template-columns: repeat(auto-fill, minmax(min(46%, 250px), 1fr)); }
   #photos .photo { padding: 6px 6px 9px; }
@@ -85,12 +91,43 @@
   .blink .open { display: none; } .blink .shut { display: inline; }
   #saka .sakaG { animation: bob 3.4s ease-in-out infinite; }
   #saka.pop { animation: pop .35s ease-out; transform-origin: 50% 70%; }
+  #saka { overflow: visible; }
+  #saka.fly .sakaG { animation: fly var(--flyTime) cubic-bezier(.5, 0, .9, .6) forwards; }
+  #saka .wind { opacity: 0; }
+  #saka.fly .wind { animation: wind var(--flyTime) forwards; }
+  @keyframes fly { 28% { transform: translateX(-26px) rotate(3deg); } 40% { transform: translateX(-26px) rotate(-4deg); } to { transform: translateX(var(--flyTo)) translateY(-26px) rotate(-7deg); } } /* 뒤로 살짝 물러났다가 슝 */
+  @keyframes wind { 0%, 45% { opacity: 0; } 60%, 100% { opacity: 1; } }
+  /* 입힐 때 작은 몸짓 */
+  #saka[data-move] { transform-origin: 50% 75%; }
+  #saka[data-move="nod"] { animation: nod .45s ease-out; }
+  #saka[data-move="shake"] { animation: shake .5s ease-in-out; }
+  #saka[data-move="stretch"] { animation: stretch .5s ease-out; }
+  #saka[data-move="jelly"] { animation: jelly .6s ease-out; }
+  #saka[data-move="hop"] { animation: hop .6s ease-out; }
+  #saka[data-move="float"] { animation: float 1.5s ease-in-out; }
+  #saka[data-move="buzz"] { animation: buzz .12s linear 6; }
+  #saka[data-move="stomp"] { animation: stomp .7s ease-in; }
+  #saka .tailG { transform-origin: -107px 0; transform-box: view-box; }
+  #saka[data-move="wag"] .tailG { animation: wag .22s ease-in-out 4 alternate; }
+  @keyframes nod { 35% { transform: translateY(9px) rotate(3deg) scale(1.03, .94); } 70% { transform: translateY(-3px); } }
+  @keyframes shake { 20%, 60% { transform: rotate(-3deg); } 40%, 80% { transform: rotate(3deg); } }
+  @keyframes stretch { 40% { transform: scale(.94, 1.1); } 70% { transform: scale(1.03, .97); } }
+  @keyframes jelly { 20% { transform: scale(1.08, .9); } 45% { transform: scale(.94, 1.07); } 70% { transform: scale(1.03, .97); } }
+  @keyframes hop { 15% { transform: scale(1.05, .9); } 50% { transform: translateY(-34px) rotate(-3deg); } 82% { transform: scale(1.05, .92); } }
+  @keyframes float { 50% { transform: translateY(-30px) rotate(-5deg); } }
+  @keyframes buzz { 25% { transform: translate(-3px, -2px); } 75% { transform: translate(3px, 2px); } }
+  @keyframes stomp { 20%, 65% { transform: translateY(-16px) rotate(-3deg); } 40%, 85% { transform: translateY(3px) scale(1.04, .95); } }
+  @keyframes wag { from { transform: rotate(-9deg) scaleX(.9); } to { transform: rotate(9deg); } }
+  #saka .emo { pointer-events: none; }
+  #saka .emo .bit { opacity: 0; animation: emo .95s ease-out backwards; }
+  @keyframes emo { 0% { transform: translate(0, 0) scale(.3); opacity: 1; } 65% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(1) rotate(var(--r)); opacity: 0; } }
   @keyframes bob { 50% { transform: translateY(-5px); } }
   @keyframes pop { 40% { transform: scale(1.06, .92); } }
   @keyframes walk { from { transform: translateX(-330px); } 50% { transform: translateX(-120px) translateY(-14px); } 75% { transform: translateX(-30px); } }
   @keyframes flash { from { opacity: 1; } }
   @media (min-width: 900px) { #items { justify-content: safe center; } }
   @media (max-width: 420px) { #btns > * { min-width: 50px; font-size: 13px; padding: 0 5px; } #place b { font-size: 21px; } #place svg { width: 72px; height: 54px; } #acts button { font-size: 14px; } }
+  @media (max-height: 700px) and (orientation: portrait) { #hud { gap: 6px; } #place { padding: 2px 12px 2px 4px; gap: 8px; border-width: 3px; } #place svg { width: 48px; height: 36px; border-width: 2px; } #place small { font-size: 11px; line-height: 1.2; } #place b { font-size: 18px; } #say { padding: 4px 10px; font-size: 15px; } }
   @media (max-height: 520px) and (orientation: landscape) { /* 눕힌 휴대폰: 옷장을 오른쪽에 둔다 */
     #app { flex-direction: row; }
     #closet { width: 46%; display: flex; flex-direction: column; border-top: 0; border-left: 4px solid var(--ink); padding: 62px calc(8px + env(safe-area-inset-right)) 8px 8px; }
@@ -102,7 +139,7 @@
     #trip { flex-direction: row; } #trip .photo { width: min(52%, calc((100vh - 110px) * 1.33)); min-width: 0; } #trip .side { width: 40%; } #gift { flex-wrap: wrap; } #gift span { flex-basis: 100%; text-align: center; }
     #card svg { height: 104px; } #card > div { padding: 12px 20px; } #card p { margin-bottom: 10px; }
   }
-  @media (prefers-reduced-motion: reduce) { #saka .sakaG, #saka.pop, #place.pop, #trip.walk .sakaG, #flash.on { animation: none; } #trip .photo { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #saka[data-move], #saka .tailG { animation: none !important; } #saka .emo { display: none; } #saka .sakaG, #saka.fly .sakaG, #saka.fly .wind, #saka.pop, #place.pop, #trip.walk .sakaG, #trip .stamp, #flash.on { animation: none; } #trip .photo { transition: none; } }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 </head>
@@ -126,9 +163,9 @@
 </div>
 <div id="btns"><a href="../../index.html">오락실</a><button id="albumBtn" type="button">사진첩</button><button id="muteBtn" type="button">소리 끔</button></div>
 <div id="trip" class="over" role="dialog" aria-modal="true" aria-label="외출 사진" hidden>
-  <div class="photo"><svg id="shot" viewBox="0 0 400 300" aria-hidden="true"></svg><div id="talk" aria-live="polite" hidden></div><div id="caption"><b id="capText"></b><span id="capSub"></span></div></div>
+  <div class="photo"><svg id="shot" viewBox="0 0 400 300" aria-hidden="true"></svg><div id="stamp" class="stamp" aria-hidden="true" hidden></div><div id="talk" aria-live="polite" hidden></div><div id="caption"><b id="capText"></b><span id="capSub"></span></div></div>
   <div class="side"><div id="count" aria-hidden="true"></div>
-  <div id="after"><div id="gift"></div><button id="next" class="big" type="button"></button></div></div>
+  <div id="after"><div id="why"></div><div id="gift"></div><button id="next" class="big" type="button"></button></div></div>
 </div>
 <div id="album" class="over" role="dialog" aria-modal="true" aria-label="사진첩" hidden><header><h2 id="albumTitle"></h2><button id="albumClose" type="button">닫기</button></header><div id="photos"></div><button id="reset" type="button">옷과 사진을 모두 지우고 처음부터</button></div>
 <div id="card" class="over" role="dialog" aria-modal="true" aria-labelledby="cardTitle"><div>
@@ -149,6 +186,9 @@ const TUNE = {
   countStep: 650,    // 하나, 둘, 셋 사이의 시간 (1000 = 1초)
   talkTime: 2200,    // 사진 찍기 전에 사카의 한마디를 읽는 시간
   sayTime: 2800,     // 말풍선이 떠 있는 시간
+  flyTime: 850,      // 외출할 때 슝 날아가는 시간
+  eyeMove: 5.5,      // 눈동자가 움직이는 폭 (6보다 크면 눈 밖으로 나간다)
+  eyeFar: 60,        // 커서가 이만큼 멀어지면 눈동자가 끝까지 간다
   dragStart: 8       // 이만큼 움직이면 옷을 집은 것으로 본다
 };
 
@@ -211,45 +251,45 @@ const ITEMS = {
 
 // 입힐 때 하는 말을 더 늘린 것. 위의 say와 섞어서, 방금 한 말은 빼고 고른다
 const MORE = {
-  straw: ['밭에 갈까? 바다인데.', '모자에서 풀 냄새가 나.', '햇볕아, 나 안 보이지?'],
-  beanie: ['방울이 나보다 귀여워.', '머리가 둥글어서 잘 들어가.', '이마가 사라졌어.'],
-  party: ['나 오늘 뾰족해.', '케이크는 어디 있어?', '축하해. 뭔지는 몰라도.'],
-  top: ['모자에서 토끼 나와?', '키가 커졌어.', '흠흠. 신사 사카입니다.'],
-  crown: ['무거워. 임금님은 힘들겠다.', '미역을 가져오너라.', '오늘부터 내가 대장이야.'],
-  octo: ['문어야, 간지러워.', '다리가 여덟 개 생겼어.', '모자가 나를 안고 있어.'],
-  chef: ['오늘의 요리는 물이야.', '모자가 빵 같아. 먹어도 돼?', '간은 네가 봐 줘.'],
-  flower: ['물은 안 줘도 돼. 바다니까.', '좋은 냄새 나지?', '뽑지 마. 아파 보이잖아.'],
-  duck: ['꽥은 얘가 한 거야.', '또 만났네, 오리.', '무겁지만 친구니까.'],
-  egg: ['방금 태어났어. 안녕.', '안이 아늑해.', '나머지 반은 어디 갔지?'],
-  space: ['내 목소리가 울려.', '삼, 이, 일. 안 가네.', '숨 쉬니까 김이 서려.'],
-  sun: ['나 연예인 같아?', '아무도 나를 못 알아봐.', '이제 어디 보는지 모르겠지?'],
-  mous: ['에헴.', '수염이 간지러워.', '할아버지가 된 기분이야.'],
-  round: ['잘 보인다. 아까도 잘 보였어.', '책을 거꾸로 들고 있었네.', '박사 사카라고 불러 줘.'],
-  stars: ['반짝반짝. 말로 했어.', '눈이 별이 됐어.', '소원 빌어도 돼.'],
-  snork: ['숨이 더 잘 쉬어져. 아가미인데.', '푸우.', '물고기 구경 가자.'],
-  clown: ['코가 커졌어.', '누르면 소리 날 것 같아.', '콧구멍이 숨었어.'],
-  bow: ['턱 밑이 멋있어졌어.', '나비야, 날아가지 마.', '한 바퀴 돌아 볼까? 안 돌아.'],
-  scarf: ['돌돌 말렸어.', '목도 없는데 목도리네.', '끝이 바닥에 닿아.'],
-  pearl: ['우아하지? 표정은 그대로야.', '하나, 둘… 세다가 졸려.', '조개야, 금방 돌려줄게.'],
-  medal: ['일등이야. 나 혼자 나갔어.', '초콜릿 아니야. 물어봤어.', '목에 걸었더니 자신감이 생겼어.'],
-  tie: ['부장님, 안녕하세요.', '회의는 짧게 해 주세요.', '월급은 미역으로 받아.'],
-  lei: ['알로하.', '꽃밭이 된 기분이야.', '재채기 나올 것 같아.'],
-  stripe: ['세로야, 가로야?', '날씬해 보여?', '줄을 잘 섰어.'],
-  knit: ['할머니 냄새가 나.', '실 하나 나왔어. 당기지 마.', '나 지금 아주 포근해.'],
-  tux: ['단추가 숨 막혀.', '오늘은 사카 님이라고 불러.', '움직이면 구겨져. 안 움직일게.'],
-  rain: ['주머니에 간식 넣어도 돼?', '나 노랗지? 오리랑 닮았어.', '비 안 오면 어떡하지?'],
-  hanbok: ['고름이 어려워. 네가 묶어 줘.', '색이 많아서 기분이 좋아.', '절은 어떻게 하지? 엎드렸는데.'],
-  cape: ['날아간다. 아직 아니야.', '도와줘, 하고 불러 줘.', '바람이 불면 더 멋있어.'],
-  dino: ['나보다 옛날 애는 아니야.', '등이 뾰족해. 눕지 마.', '이빨은 없어. 걱정 마.'],
-  bee: ['꿀은 어디서 나와?', '날개가 있는데 안 날아.', '윙윙. 이번엔 열심히 했어.'],
-  tube: ['배가 부른 게 아니야.', '이제 가라앉아도 괜찮아.', '안 빠져. 정말로.'],
-  pj: ['안녕히 주무세요.', '자장가 불러 줘.', '오늘은 아무것도 안 할 거야.'],
-  ribbon: ['선물은 나야.', '풀지 마. 꼬리 떨어질 것 같아.', '안 보이는데 예쁘대.'],
-  boot: ['발은 없지만 장화는 있어.', '나머지 한 짝은 누가 신었지?', '덜렁덜렁.'],
-  sock: ['구멍 안 났지?', '꼬리에 발가락은 없어.', '짝이 없어도 괜찮아.'],
-  bell: ['이제 숨바꼭질은 못 해.', '딸랑딸랑. 두 번 울렸다.', '고양이 오는 거 아니지?'],
-  balloon: ['놓치면 나도 날아가?', '꼬리가 들려.', '터지면 놀랄 거야. 표정은 그대로고.'],
-  wheel: ['후, 불어 봐.', '돌면 어지러워. 안 볼래.', '내가 바람개비보다 빨라.']
+  straw: ['밭에 갈까? 바다인데.', '모자에서 풀 냄새가 나.', '햇볕아, 나 안 보이지?', '모자를 먹을 뻔했어. 밀이라며.'],
+  beanie: ['방울이 나보다 귀여워.', '머리가 둥글어서 잘 들어가.', '이마가 사라졌어.', '머리에서 김이 나.'],
+  party: ['나 오늘 뾰족해.', '케이크는 어디 있어?', '축하해. 뭔지는 몰라도.', '턱끈이 없어. 턱도 없어.'],
+  top: ['모자에서 토끼 나와?', '키가 커졌어.', '흠흠. 신사 사카입니다.', '모자 안에 작은 사카가 있어. 거짓말이야.'],
+  crown: ['무거워. 임금님은 힘들겠다.', '미역을 가져오너라.', '오늘부터 내가 대장이야.', '여봐라. 아무도 없느냐.'],
+  octo: ['문어야, 간지러워.', '다리가 여덟 개 생겼어.', '모자가 나를 안고 있어.', '모자가 방금 윙크했어.'],
+  chef: ['오늘의 요리는 물이야.', '모자가 빵 같아. 먹어도 돼?', '간은 네가 봐 줘.', '라면은 끓일 줄 알아. 물까지만.'],
+  flower: ['물은 안 줘도 돼. 바다니까.', '좋은 냄새 나지?', '뽑지 마. 아파 보이잖아.', '내가 화분이었어?'],
+  duck: ['꽥은 얘가 한 거야.', '또 만났네, 오리.', '무겁지만 친구니까.', '오리가 위층이야. 쿵쿵거려.'],
+  egg: ['방금 태어났어. 안녕.', '안이 아늑해.', '나머지 반은 어디 갔지?', '엄마, 나 아직 안 깼어.'],
+  space: ['내 목소리가 울려.', '삼, 이, 일. 안 가네.', '숨 쉬니까 김이 서려.', '휴스턴, 배고프다.'],
+  sun: ['나 연예인 같아?', '아무도 나를 못 알아봐.', '이제 어디 보는지 모르겠지?', '계단 조심. 계단이 없구나.'],
+  mous: ['에헴.', '수염이 간지러워.', '할아버지가 된 기분이야.', '국 먹을 때 불편하겠다.'],
+  round: ['잘 보인다. 아까도 잘 보였어.', '책을 거꾸로 들고 있었네.', '박사 사카라고 불러 줘.', '일 더하기 일은 물고기.'],
+  stars: ['반짝반짝. 말로 했어.', '눈이 별이 됐어.', '소원 빌어도 돼.', '별점 드릴게요. 두 개.'],
+  snork: ['숨이 더 잘 쉬어져. 아가미인데.', '푸우.', '물고기 구경 가자.', '물속에서 물속을 보는 중이야.'],
+  clown: ['코가 커졌어.', '누르면 소리 날 것 같아.', '콧구멍이 숨었어.', '이 코, 밤에 불 들어와?'],
+  bow: ['턱 밑이 멋있어졌어.', '나비야, 날아가지 마.', '한 바퀴 돌아 볼까? 안 돌아.', '내가 뭘 잘못했나? 목이 조여.'],
+  scarf: ['돌돌 말렸어.', '목도 없는데 목도리네.', '끝이 바닥에 닿아.', '목도리가 나를 안 놔 줘.'],
+  pearl: ['우아하지? 표정은 그대로야.', '하나, 둘… 세다가 졸려.', '조개야, 금방 돌려줄게.', '진주가 나보다 비싸대. 조심히 걸을게. 아니, 헤엄칠게.'],
+  medal: ['일등이야. 나 혼자 나갔어.', '초콜릿 아니야. 물어봤어.', '목에 걸었더니 자신감이 생겼어.', '숨 참기 대회야. 물고기라서 이겼어.'],
+  tie: ['부장님, 안녕하세요.', '회의는 짧게 해 주세요.', '월급은 미역으로 받아.', '월요일이야? 안 돼.'],
+  lei: ['알로하.', '꽃밭이 된 기분이야.', '재채기 나올 것 같아.', '꽃이 내 얼굴을 칭찬했어.'],
+  stripe: ['세로야, 가로야?', '날씬해 보여?', '줄을 잘 섰어.', '내가 바코드야? 삑.'],
+  knit: ['할머니 냄새가 나.', '실 하나 나왔어. 당기지 마.', '나 지금 아주 포근해.', '이 옷, 옷장에서 나보다 오래 살았대.'],
+  tux: ['단추가 숨 막혀.', '오늘은 사카 님이라고 불러.', '움직이면 구겨져. 안 움직일게.', '이름은 밤바. 사카 밤바.'],
+  rain: ['주머니에 간식 넣어도 돼?', '나 노랗지? 오리랑 닮았어.', '비 안 오면 어떡하지?', '단무지 아니야.'],
+  hanbok: ['고름이 어려워. 네가 묶어 줘.', '색이 많아서 기분이 좋아.', '절은 어떻게 하지? 엎드렸는데.', '세뱃돈 주머니는 어디 있어?'],
+  cape: ['날아간다. 아직 아니야.', '도와줘, 하고 불러 줘.', '바람이 불면 더 멋있어.', '영웅은 늦게 나타난대. 나는 자다가 늦었어.'],
+  dino: ['나보다 옛날 애는 아니야.', '등이 뾰족해. 눕지 마.', '이빨은 없어. 걱정 마.', '동생 옷이야. 공룡이 나보다 어리거든.'],
+  bee: ['꿀은 어디서 나와?', '날개가 있는데 안 날아.', '윙윙. 이번엔 열심히 했어.', '꽃한테 가면 놀라겠지?'],
+  tube: ['배가 부른 게 아니야.', '이제 가라앉아도 괜찮아.', '안 빠져. 정말로.', '도넛을 입었어. 먹지 마.'],
+  pj: ['안녕히 주무세요.', '자장가 불러 줘.', '오늘은 아무것도 안 할 거야.', '잠옷 입었으니까 오늘 일은 끝.'],
+  ribbon: ['선물은 나야.', '풀지 마. 꼬리 떨어질 것 같아.', '안 보이는데 예쁘대.', '꼬리가 선물 상자가 됐어.'],
+  boot: ['발은 없지만 장화는 있어.', '나머지 한 짝은 누가 신었지?', '덜렁덜렁.', '산타 할아버지, 여기예요.'],
+  sock: ['구멍 안 났지?', '꼬리에 발가락은 없어.', '짝이 없어도 괜찮아.', '꼬리 냄새는 맡지 마.'],
+  bell: ['이제 숨바꼭질은 못 해.', '딸랑딸랑. 두 번 울렸다.', '고양이 오는 거 아니지?', '누르면 나가요. 아, 그 벨이 아니구나.'],
+  balloon: ['놓치면 나도 날아가?', '꼬리가 들려.', '터지면 놀랄 거야. 표정은 그대로고.', '풍선이 나를 산책시키는 것 같아.'],
+  wheel: ['후, 불어 봐.', '돌면 어지러워. 안 볼래.', '내가 바람개비보다 빨라.', '전기가 만들어질지도 몰라.']
 };
 
 /* ---------- 갈 곳 ----------
@@ -291,49 +331,49 @@ const KIND = {
   odd: ['octo', 'egg', 'dino', 'bee', 'cape', 'mous', 'space', 'chef', 'pj']
 };
 const TALK = [
-  { yes: ['눈 오는 날엔 역시 {옷}. 나 똑똑해.', '{은} 따뜻해. 눈아, 더 와도 돼.'], none: ['눈 오는데 맨몸이야. 이상한 건 나야.'],
-    warm: ['{은} 따뜻해.'], summer: ['눈이 오는데 {옷}? 계절을 잘못 골랐어.', '{은} 여름 거잖아. 나 지금 추워.'], wet: ['{은} 비 올 때 쓰는 건데. 눈도 비 친구니까 괜찮아.'],
-    fancy: ['{은} 멋있는데 하나도 안 따뜻해.', '눈사람한테 잘 보이려고 {을} 골랐어.'], party: ['{이} 꽁꽁 얼었어. 이상해.'], odd: ['산책하는데 {옷}? 눈사람이 나를 피해.'],
-    one: { tube: '눈에 빠질까 봐 튜브를 꼈어. 이상한데 안심돼.', sun: '눈이 눈부셔서 선글라스야. 말 되지?', pj: '잠옷 입고 눈밭이라니. 나 아직 꿈꾸나 봐.' } },
-  { yes: ['생일잔치에 {옷}. 오늘은 내가 제대로 골랐어.', '{을} 하고 왔어. 케이크 큰 거 줘.'], none: ['선물도 없고 옷도 없어. 나만 왔어.'],
-    warm: ['잔치는 더운데 {을} 하고 왔어. 땀나.'], summer: ['생일이지 바닷가가 아닌데. {은} 좀 이상해.'], wet: ['잔치에 {옷}? 음료수 쏟을까 봐 그래.'],
-    fancy: ['{은} 너무 멋 부렸어. 문어보다 튀면 어떡해.'], party: ['{은} 잔치에 잘 어울려.'], odd: ['{은} 이상해. 그래도 문어는 좋아할 거야.'],
-    one: { octo: '문어네 집에 문어를 쓰고 왔어. 이상하지? 나도 알아.', chef: '요리사 모자를 썼더니 나보고 케이크를 자르래.', pj: '잠옷으로 왔어. 케이크 먹고 바로 잘 거야.' } },
-  { yes: ['바닷가엔 {옷}. 완벽해.', '{이} 있으니까 여름이야.'], none: ['바닷가에선 이게 정답이야. 물고기니까.'],
-    warm: ['햇볕이 쨍쨍한데 {옷}? 더워. 이상해.', '{을} 한 내가 잘못했어. 푹 익겠어.'], summer: ['{은} 시원해.'], wet: ['비도 안 오는데 {은} 왜 했지?'],
-    fancy: ['모래밭에 {옷}. 나 혼자 결혼식이야?'], party: ['{은} 바람에 날아갈 것 같아.'], odd: ['바닷가에 {옷}? 갈매기가 자꾸 쳐다봐.'],
-    one: { tie: '바닷가까지 넥타이를 매고 왔어. 휴가인데 이상해.', space: '헬멧 안이 찜통이야. 이건 정말 이상해.', dino: '공룡 옷에 모래가 들어갔어. 크앙.' } },
-  { yes: ['비 오는 날 {옷}. 나 준비성 있지?', '{이} 있으니까 웅덩이가 안 무서워.'], none: ['어차피 물고기라 안 젖어. 아니, 늘 젖어 있어.'],
-    warm: ['{이} 비에 젖어서 무거워. 잘못 골랐어.'], summer: ['비가 오는데 {옷}? 해는 어디 있어?'], wet: ['{은} 비랑 친해.'],
-    fancy: ['{을} 했는데 비가 와. 멋이 다 젖었어.'], party: ['웅덩이에 {옷}. 누구 생일도 아닌데 이상해.'], odd: ['비 오는데 {옷}? 우산이나 가져올걸.'],
-    one: { sun: '비 오는데 선글라스라니. 하나도 안 보여.', tube: '웅덩이가 깊을 줄 알았어. 튜브는 너무했나?', straw: '밀짚모자에서 빗물이 줄줄 새.' } },
-  { yes: ['결혼식에 {옷}. 나 오늘 예의 바르지?', '{은} 오늘을 위해 아껴 둔 거야.'], none: ['결혼식인데 옷을 깜빡했어. 축하해.'],
-    warm: ['결혼식에 {옷}? 따뜻하긴 한데 이상해.'], summer: ['{을} 하고 왔어. 여기 바닷가 아니야?'], wet: ['결혼식에 {옷}? 비 온다고 들었단 말이야.'],
-    fancy: ['{은} 결혼식에 잘 어울려.'], party: ['{은} 너무 신났어. 생일잔치로 착각했어.'], odd: ['결혼식에 {옷}. 이상한 거 알아. 그래도 축하해.'],
-    one: { pj: '잠옷으로 결혼식에 왔어. 늦잠 잤거든. 미안해.', crown: '왕관을 쓰고 왔더니 신랑이 나한테 절했어.', clown: '빨간 코는 좀 이상해. 신부가 울다가 웃었어.' } },
-  { yes: ['무대엔 {옷}. 박수 쳐도 돼.', '{을} 했더니 주인공 같아. 대사는 몰라.'], none: ['무대에 맨몸으로 섰어. 제일 떨려.'],
-    warm: ['조명이 뜨거운데 {옷}? 녹겠어.'], summer: ['{을} 하고 나왔어. 무대를 잘못 찾아온 것 같아.'], wet: ['극장 안에 {옷}? 비는 밖에서 오는데.'],
-    fancy: ['{은} 멋진데 맨 뒤에선 안 보인대.'], party: ['{은} 눈에 띄어. 나보다 더.'], odd: ['{은} 이상한데, 다들 연기인 줄 알아.'],
-    one: { pj: '잠옷으로 무대에 섰어. 제목은 "낮잠"이야.', clown: '빨간 코만 했는데 다 웃어. 나 아직 시작도 안 했어.', sun: '선글라스 끼니까 가수 같지? 노래는 못 해.' } },
-  { yes: ['달나라엔 {이} 최고야. 둥둥.', '{을} 챙기길 잘했어. 지구야, 안녕.'], none: ['달에 맨몸으로 왔어. 숨은 참고 있어.'],
-    warm: ['{은} 따뜻한데, 달에서 숨은 어떻게 쉬지?'], summer: ['달엔 바다가 없는데 {옷}? 이상해.'], wet: ['달엔 비가 안 온대. {은} 괜히 했어.'],
-    fancy: ['{을} 했는데 봐 줄 사람이 없어.'], party: ['달에서 {옷}. 나 혼자 잔치야.'], odd: ['달에 {옷}? 외계인이 나보고 이상하대.'],
-    one: { egg: '알껍데기를 헬멧인 줄 알고 썼어. 이상하지?', straw: '밀짚모자가 둥둥 떠가. 달엔 안 어울려.', tube: '달에서 수영하려고 했어. 물이 없네.' } },
-  { yes: ['임금님 뵙는데 {옷}. 아주 점잖지?', '{을} 했으니 세뱃돈 주세요.'], none: ['임금님, 죄송해요. 옷을 못 입고 왔어요.'],
-    warm: ['{은} 따뜻한데 임금님 앞에선 좀 편해 보여.'], summer: ['임금님 앞에서 {옷}? 놀러 온 줄 알겠어.'], wet: ['궁궐에 {옷}. 바닥이 미끄러울까 봐 그랬어.'],
-    fancy: ['{은} 점잖아.'], party: ['새해라서 {을} 했는데 너무 까불었나?'], odd: ['임금님 앞에서 {옷}. 이상하다고 쫓겨나면 어쩌지.'],
-    one: { crown: '왕관을 쓰고 왔는데 임금님도 썼어. 누가 벗지?', pj: '잠옷으로 궁궐에 왔어. 이건 내가 봐도 이상해.', sun: '임금님이 눈부셔서 선글라스 꼈어요.' } },
-  { yes: ['요리 대회에 {옷}. 벌써 일등 같아.', '{을} 하니까 국이 더 맛있어 보여.'], none: ['옷도 없이 냄비 앞이라니. 재료 아니야.'],
-    warm: ['불 앞에서 {옷}? 내가 먼저 끓겠어.'], summer: ['{을} 하고 국을 끓여. 바닷가 식당이야.'], wet: ['{은} 국물 튈 때 좋아. 이상한데 똑똑해.'],
-    fancy: ['{을} 했는데 국물이 튀면 어떡해.'], party: ['{이} 국에 빠지려고 해. 안 어울려.'], odd: ['요리하는데 {옷}? 심사위원이 웃고 있어.'],
-    one: { octo: '문어 모자가 냄비를 무서워해. 잘못 데려왔어.', snork: '김이 나서 물안경을 꼈어. 이상한데 잘 보여.', duck: '오리야, 너는 재료 아니야. 걱정 마.' } },
-  { yes: ['잠옷 파티엔 {옷}. 벌써 졸려.', '{을} 하니까 이불이 필요 없어.'], none: ['나는 원래 이렇게 자. 눈 뜨고.'],
-    warm: ['{은} 포근해.'], summer: ['자러 왔는데 {옷}? 꿈에서 바다 가려고.'], wet: ['이불 속에서 {옷}? 이상해. 축축해.'],
-    fancy: ['자는데 {옷}? 꿈에서 중요한 약속이 있어.'], party: ['{은} 너무 신나. 잠이 다 깼어.'], odd: ['{을} 하고 자면 이상한 꿈 꿀 것 같아.'],
-    one: { tie: '넥타이 매고 자면 꿈에서도 회사 가.', bell: '뒤척일 때마다 딸랑거려. 방울은 잘못 골랐어.', space: '헬멧 쓰고는 베개를 못 베. 이상해.' } }
+  { yes: ['눈 오는 날엔 역시 {옷}. 나 똑똑해.', '{은} 따뜻해. 눈아, 더 와도 돼.', '{을} 했더니 눈사람이 형이라고 불러.'], none: ['눈 오는데 맨몸이야. 이상한 건 나야.', '추워서 회색이 된 거 아니야. 원래 이 색이야.'],
+    warm: ['{은} 따뜻해.', '{이} 나보다 먼저 추워해.'], summer: ['눈이 오는데 {옷}? 계절을 잘못 골랐어.', '{은} 여름 거잖아. 나 지금 추워.', '{을} 하면 여름이 올 줄 알았어. 안 오네.'], wet: ['{은} 비 올 때 쓰는 건데. 눈도 비 친구니까 괜찮아.'],
+    fancy: ['{은} 멋있는데 하나도 안 따뜻해.', '눈사람한테 잘 보이려고 {을} 골랐어.', '{옷}에 눈이 쌓였어. 이제 하얀 {옷}.'], party: ['{이} 꽁꽁 얼었어. 이상해.', '눈 오는 날 {옷}. 눈사람 생일인가 봐.'], odd: ['산책하는데 {옷}? 눈사람이 나를 피해.', '{을} 보고 눈사람 코가 떨어졌어.'],
+    one: { duck: '오리가 눈을 처음 봤대. 나도 그래.', clown: '코가 빨간 건 추워서야. 진짜야.', dino: '공룡은 추우면 안 되는데. 큰일 났네.', tube: '눈에 빠질까 봐 튜브를 꼈어. 이상한데 안심돼.', sun: '눈이 눈부셔서 선글라스야. 말 되지?', pj: '잠옷 입고 눈밭이라니. 나 아직 꿈꾸나 봐.' } },
+  { yes: ['생일잔치에 {옷}. 오늘은 내가 제대로 골랐어.', '{을} 하고 왔어. 케이크 큰 거 줘.', '문어가 {을} 여덟 번 칭찬했어. 다리마다 한 번.'], none: ['선물도 없고 옷도 없어. 나만 왔어.', '내가 선물이야. 포장을 깜빡했어.'],
+    warm: ['잔치는 더운데 {을} 하고 왔어. 땀나.', '{이} 더워서 내가 케이크보다 먼저 녹겠어.'], summer: ['생일이지 바닷가가 아닌데. {은} 좀 이상해.', '{옷}? 수영장 파티인 줄 알았어.'], wet: ['잔치에 {옷}? 음료수 쏟을까 봐 그래.', '{을} 했더니 다들 비 오냐고 물어봐.'],
+    fancy: ['{은} 너무 멋 부렸어. 문어보다 튀면 어떡해.', '{을} 했더니 나한테 축사를 하래.'], party: ['{은} 잔치에 잘 어울려.'], odd: ['{은} 이상해. 그래도 문어는 좋아할 거야.', '{을} 하고 왔더니 마술쇼 하는 줄 알아.'],
+    one: { cape: '망토를 하고 왔더니 촛불이 꺼졌어. 바람 때문에.', ribbon: '리본을 달았더니 누가 나를 풀어 보려고 해.', boot: '장화 한 짝에 케이크를 담아 갈 거야.', octo: '문어네 집에 문어를 쓰고 왔어. 이상하지? 나도 알아.', chef: '요리사 모자를 썼더니 나보고 케이크를 자르래.', pj: '잠옷으로 왔어. 케이크 먹고 바로 잘 거야.' } },
+  { yes: ['바닷가엔 {옷}. 완벽해.', '{이} 있으니까 여름이야.', '{을} 본 게가 옆으로 와서 인사했어.'], none: ['바닷가에선 이게 정답이야. 물고기니까.', '햇볕에 타면 구운 사카가 돼.'],
+    warm: ['햇볕이 쨍쨍한데 {옷}? 더워. 이상해.', '{을} 한 내가 잘못했어. 푹 익겠어.', '{옷} 안에서 계란도 익겠어.'], summer: ['{은} 시원해.'], wet: ['비도 안 오는데 {은} 왜 했지?', '{을} 했는데 해가 비웃어.'],
+    fancy: ['모래밭에 {옷}. 나 혼자 결혼식이야?', '{을} 했더니 파도가 허리 숙여 인사해.'], party: ['{은} 바람에 날아갈 것 같아.', '바닷가에 {옷}. 갈매기 생일이래.'], odd: ['바닷가에 {옷}? 갈매기가 자꾸 쳐다봐.', '{을} 본 게가 똑바로 걸어서 도망갔어.'],
+    one: { chef: '요리사 모자를 썼더니 조개들이 입을 꾹 닫았어.', scarf: '바닷가에 목도리라니. 땀으로 바다가 더 짜졌어.', boot: '장화에 바닷물이 가득이야. 안에 게도 있어.', tie: '바닷가까지 넥타이를 매고 왔어. 휴가인데 이상해.', space: '헬멧 안이 찜통이야. 이건 정말 이상해.', dino: '공룡 옷에 모래가 들어갔어. 크앙.' } },
+  { yes: ['비 오는 날 {옷}. 나 준비성 있지?', '{이} 있으니까 웅덩이가 안 무서워.', '{이} 있으니까 비가 더 왔으면 좋겠어.'], none: ['어차피 물고기라 안 젖어. 아니, 늘 젖어 있어.', '샤워하는 중이야. 보지 마.'],
+    warm: ['{이} 비에 젖어서 무거워. 잘못 골랐어.', '{이} 물을 다 마셨어. 나보다 통통해졌어.'], summer: ['비가 오는데 {옷}? 해는 어디 있어?', '{을} 하면 비가 그칠 줄 알았어. 더 와.'], wet: ['{은} 비랑 친해.'],
+    fancy: ['{을} 했는데 비가 와. 멋이 다 젖었어.', '웅덩이에 비친 {이} 더 멋있어.'], party: ['웅덩이에 {옷}. 누구 생일도 아닌데 이상해.', '{이} 비를 맞고 시무룩해졌어.'], odd: ['비 오는데 {옷}? 우산이나 가져올걸.', '{을} 했더니 구름이 웃다가 비를 더 쏟았어.'],
+    one: { crown: '임금님도 비는 못 피해.', balloon: '풍선을 우산으로 쓰려고 했어. 좁아.', chef: '모자에 빗물이 찼어. 오늘의 수프야.', sun: '비 오는데 선글라스라니. 하나도 안 보여.', tube: '웅덩이가 깊을 줄 알았어. 튜브는 너무했나?', straw: '밀짚모자에서 빗물이 줄줄 새.' } },
+  { yes: ['결혼식에 {옷}. 나 오늘 예의 바르지?', '{은} 오늘을 위해 아껴 둔 거야.', '{을} 했더니 다들 나보고 신랑이래. 아니야.'], none: ['결혼식인데 옷을 깜빡했어. 축하해.', '맨몸이 제일 깨끗한 옷이래. 내가 지어낸 말이야.'],
+    warm: ['결혼식에 {옷}? 따뜻하긴 한데 이상해.', '{을} 했더니 땀인지 눈물인지 모르겠어.'], summer: ['{을} 하고 왔어. 여기 바닷가 아니야?', '{을} 보고 신랑이 신혼여행 가고 싶대.'], wet: ['결혼식에 {옷}? 비 온다고 들었단 말이야.', '{을} 했어. 신부가 울 거라고 해서.'],
+    fancy: ['{은} 결혼식에 잘 어울려.'], party: ['{은} 너무 신났어. 생일잔치로 착각했어.', '{이} 신부보다 더 튀어. 구석에 서 있을게.'], odd: ['결혼식에 {옷}. 이상한 거 알아. 그래도 축하해.', '{을} 본 하객이 박수를 잘못 쳤어.'],
+    one: { chef: '요리사인 줄 알고 나한테 뷔페를 물어봐.', cape: '결혼식을 지키러 왔어. 아무 일도 없었어.', balloon: '풍선을 놓치면 결혼식이 울음바다야. 벌써 바다지만.', pj: '잠옷으로 결혼식에 왔어. 늦잠 잤거든. 미안해.', crown: '왕관을 쓰고 왔더니 신랑이 나한테 절했어.', clown: '빨간 코는 좀 이상해. 신부가 울다가 웃었어.' } },
+  { yes: ['무대엔 {옷}. 박수 쳐도 돼.', '{을} 했더니 주인공 같아. 대사는 몰라.', '{을} 했더니 사인해 달래. 글씨는 못 써.'], none: ['무대에 맨몸으로 섰어. 제일 떨려.', '이건 나무 역할이야. 가만히 있으면 돼.'],
+    warm: ['조명이 뜨거운데 {옷}? 녹겠어.', '{옷} 때문에 땀나. 감동의 눈물인 척할게.'], summer: ['{을} 하고 나왔어. 무대를 잘못 찾아온 것 같아.', '{을} 했더니 내 대사가 "철썩"으로 바뀌었어.'], wet: ['극장 안에 {옷}? 비는 밖에서 오는데.', '{을} 했어. 슬픈 장면에서 비가 온대.'],
+    fancy: ['{은} 멋진데 맨 뒤에선 안 보인대.', '{을} 했더니 악당 역할이 됐어.'], party: ['{은} 눈에 띄어. 나보다 더.', '{이} 소리를 내서 대사를 다 까먹었어.'], odd: ['{은} 이상한데, 다들 연기인 줄 알아.', '{을} 본 감독님이 제목을 바꿨어.'],
+    one: { crown: '왕 역할인 줄 알았는데 돌멩이 3번이래.', dino: '공룡이 나오는 연극이 아니래. 이제 나와.', octo: '문어 모자가 나보다 연기를 잘해.', pj: '잠옷으로 무대에 섰어. 제목은 "낮잠"이야.', clown: '빨간 코만 했는데 다 웃어. 나 아직 시작도 안 했어.', sun: '선글라스 끼니까 가수 같지? 노래는 못 해.' } },
+  { yes: ['달나라엔 {이} 최고야. 둥둥.', '{을} 챙기길 잘했어. 지구야, 안녕.', '{을} 본 외계인이 어디서 샀냐고 물어봐.'], none: ['달에 맨몸으로 왔어. 숨은 참고 있어.', '달이 차가워. 배가 시려.'],
+    warm: ['{은} 따뜻한데, 달에서 숨은 어떻게 쉬지?', '{은} 챙겼는데 산소를 깜빡했어.'], summer: ['달엔 바다가 없는데 {옷}? 이상해.', '여기가 바다의 달이 아니라 진짜 달이었어?'], wet: ['달엔 비가 안 온대. {은} 괜히 했어.', '{을} 했더니 달 토끼가 비 오냐고 물어봐.'],
+    fancy: ['{을} 했는데 봐 줄 사람이 없어.', '{을} 했어. 외계인한테 첫인상이 중요하니까.'], party: ['달에서 {옷}. 나 혼자 잔치야.', '{이} 지구까지 보일까?'], odd: ['달에 {옷}? 외계인이 나보고 이상하대.', '{을} 한 첫 번째 달 물고기야. 두 번째는 없을 거야.'],
+    one: { chef: '달이 치즈라길래 왔어. 돌이었어.', cape: '망토가 안 펄럭여. 바람이 없대.', tie: '달나라 지사로 출근했어.', egg: '알껍데기를 헬멧인 줄 알고 썼어. 이상하지?', straw: '밀짚모자가 둥둥 떠가. 달엔 안 어울려.', tube: '달에서 수영하려고 했어. 물이 없네.' } },
+  { yes: ['임금님 뵙는데 {옷}. 아주 점잖지?', '{을} 했으니 세뱃돈 주세요.', '{을} 보고 임금님이 바꾸자고 했어. 안 돼요.'], none: ['임금님, 죄송해요. 옷을 못 입고 왔어요.', '벌거벗은 임금님보다 내가 먼저 왔어.'],
+    warm: ['{은} 따뜻한데 임금님 앞에선 좀 편해 보여.', '{이} 포근해서 절하다가 잠들 뻔했어.'], summer: ['임금님 앞에서 {옷}? 놀러 온 줄 알겠어.', '임금님도 {이} 부러운 눈치야. 휴가가 없대.'], wet: ['궁궐에 {옷}. 바닥이 미끄러울까 봐 그랬어.', '{을} 했더니 궁궐 지붕이 새냐고 걱정하셔.'],
+    fancy: ['{은} 점잖아.', '{을} 했더니 대신인 줄 알고 결재를 받으러 와.'], party: ['새해라서 {을} 했는데 너무 까불었나?', '{을} 보고 임금님이 웃었어. 세뱃돈이 두 배야.'], odd: ['임금님 앞에서 {옷}. 이상하다고 쫓겨나면 어쩌지.', '{을} 본 문지기가 자기 눈을 비볐어.'],
+    one: { chef: '수라간은 저쪽이래. 나 손님인데.', cape: '망토가 임금님 것보다 길어. 접어야겠다.', duck: '오리가 먼저 절했어. 나보다 예의 발라.', crown: '왕관을 쓰고 왔는데 임금님도 썼어. 누가 벗지?', pj: '잠옷으로 궁궐에 왔어. 이건 내가 봐도 이상해.', sun: '임금님이 눈부셔서 선글라스 꼈어요.' } },
+  { yes: ['요리 대회에 {옷}. 벌써 일등 같아.', '{을} 하니까 국이 더 맛있어 보여.', '{을} 했더니 냄비가 나를 선생님이라고 불러.'], none: ['옷도 없이 냄비 앞이라니. 재료 아니야.', '맨몸으로 냄비 옆에 있으면 오해받아. 저리 가자.'],
+    warm: ['불 앞에서 {옷}? 내가 먼저 끓겠어.', '{이} 더워서 국보다 내가 더 김이 나.'], summer: ['{을} 하고 국을 끓여. 바닷가 식당이야.', '{을} 했더니 메뉴가 냉국으로 바뀌었어.'], wet: ['{은} 국물 튈 때 좋아. 이상한데 똑똑해.'],
+    fancy: ['{을} 했는데 국물이 튀면 어떡해.', '{을} 했더니 심사위원인 줄 알고 국을 갖다 줘.'], party: ['{이} 국에 빠지려고 해. 안 어울려.', '{을} 보고 생일 미역국인 줄 알아. 축하해.'], odd: ['요리하는데 {옷}? 심사위원이 웃고 있어.', '{을} 보고 미역이 먼저 도망갔어.'],
+    one: { crown: '임금님이 드시는 국이야. 임금님도 나야.', clown: '코가 고춧가루처럼 빨개. 안 매워.', tube: '냄비에 빠질까 봐 튜브를 꼈어. 준비성 좋지?', octo: '문어 모자가 냄비를 무서워해. 잘못 데려왔어.', snork: '김이 나서 물안경을 꼈어. 이상한데 잘 보여.', duck: '오리야, 너는 재료 아니야. 걱정 마.' } },
+  { yes: ['잠옷 파티엔 {옷}. 벌써 졸려.', '{을} 하니까 이불이 필요 없어.', '{을} 했더니 베개가 옆으로 비켜 줬어.'], none: ['나는 원래 이렇게 자. 눈 뜨고.', '이불이 내 옷이야. 아무도 벗기지 마.'],
+    warm: ['{은} 포근해.', '{을} 했더니 이불이 섭섭하대.'], summer: ['자러 왔는데 {옷}? 꿈에서 바다 가려고.', '{을} 하고 자면 꿈에 파도가 쳐.'], wet: ['이불 속에서 {옷}? 이상해. 축축해.', '{을} 하고 누웠더니 이불에서 첨벙 소리가 나.'],
+    fancy: ['자는데 {옷}? 꿈에서 중요한 약속이 있어.', '{을} 했으니까 차렷 자세로 잘 거야.'], party: ['{은} 너무 신나. 잠이 다 깼어.', '{을} 했더니 다들 안 자. 내 탓이야.'], odd: ['{을} 하고 자면 이상한 꿈 꿀 것 같아.', '{을} 하고 누웠더니 조개가 불을 안 꺼.'],
+    one: { sun: '선글라스 끼면 눈 뜨고 자도 아무도 몰라.', crown: '왕관을 쓰고 누웠더니 베개에 구멍 났어.', cape: '망토가 이불이야. 영웅도 자야지.', tie: '넥타이 매고 자면 꿈에서도 회사 가.', bell: '뒤척일 때마다 딸랑거려. 방울은 잘못 골랐어.', space: '헬멧 쓰고는 베개를 못 베. 이상해.' } }
 ];
-const ROOM_TALK = ['집에서 {옷}. 아무도 안 보니까 괜찮아.', '방에서 {을} 하고 있어. 나갈 걸 그랬나?', '{은} 집에서 하기엔 좀 아까워.'];
-const MIX = ['{은} 딱인데 [은] 좀 이상해.', '{은} 맞게 골랐어. [은] 누가 골랐어?', '[이] 이상하다고? {을} 봐. 그건 어울리잖아.']; // {}는 어울리는 옷, []는 엉뚱한 옷
+const ROOM_TALK = ['집에서 {옷}. 아무도 안 보니까 괜찮아.', '방에서 {을} 하고 있어. 나갈 걸 그랬나?', '{은} 집에서 하기엔 좀 아까워.', '{을} 했는데 갈 데가 없어. 거울 앞으로 갈게.', '집에서 {옷}. 옷장이 뿌듯해해.', '{을} 하고 집을 지키는 중이야. 도둑도 웃고 갈걸.'];
+const MIX = ['{은} 딱인데 [은] 좀 이상해.', '{은} 맞게 골랐어. [은] 누가 골랐어?', '[이] 이상하다고? {을} 봐. 그건 어울리잖아.', '{은} 합격. [은] 내일 다시 오세요.', '{이} 아까워. 옆에 [이] 있어서.', '반은 맞고 반은 이상해. 이상한 반은 바로 [옷].']; // {}는 어울리는 옷, []는 엉뚱한 옷
 function fill(text, id, other) {
   const put = (t, a, b, i) => {
     const name = i && ITEMS[i].name, last = name && (name.charCodeAt(name.length - 1) - 0xAC00) % 28 > 0; // 받침이 있는지
@@ -341,6 +381,28 @@ function fill(text, id, other) {
     return name ? t.replace(new RegExp(`\\${a}(옷|은|이|을)\\${b}`, 'g'), (_, k) => name + j[k]) : t;
   };
   return put(put(text, '{', '}', id), '[', ']', other);
+}
+/* ---------- 사카 점수 ----------
+   어울리는 옷이 많을수록 오르고, 엉뚱한 옷이 섞일수록 내려간다. 사카 기분에 따라 한 칸쯤 흔들린다 */
+const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D'];
+const WHY = {
+  'A+': ['완벽해. 내가 봐도 나야.', '더 줄 점수가 없어.', '액자에 넣어 줘.'],
+  A: ['아주 좋아. 표정도 완벽했어.', '거의 만점. 나머지는 겸손함이야.', '엄마한테 보여 줄래.'],
+  B: ['좋은데 뭔가 배고파 보여.', '이 정도면 잘했지. 나치고는.', '조금만 더 하면 A야. 누가? 네가.'],
+  C: ['나쁘지 않아. 좋지도 않아.', '옷은 잘못 없어. 장소가 잘못했어.', '눈 감고 골랐지? 나는 눈을 못 감아.'],
+  D: ['너무 이상해서 마음에 들어.', '점수는 낮지만 제일 재밌었어.', 'D는 대단하다의 D야.'],
+  none: ['옷 점수는 없고 몸매 점수야.', '안 입었으니까 틀린 것도 없어.'],
+  duck: ['오리가 옆에서 점수를 올리래.', '오리 덕분에 한 칸 올랐어.'],
+  room: ['집이니까 후하게 줬어.', '아무도 안 볼 때가 제일 멋있어.']
+};
+function grade(no, wear) { // { g: 점수, why: 사카의 이유 }
+  const on = Object.values(wear).filter(Boolean), give = (n, k) => { const g = GRADES[Math.max(0, Math.min(GRADES.length - 1, n))]; return { g, why: pick(WHY[k || (g === 'A+' ? g : g[0])]) }; };
+  if (!on.length) return give(5, 'none');
+  if (no < 0) return give(Math.floor(Math.random() * 4), 'room');
+  const fit = on.filter(id => PLACES[no].fit.includes(id)).length, odd = on.length - fit;
+  if (fit >= 3 && !odd) return give(0);
+  const n = (fit ? 4 - 2 * (fit - 1) + odd : 5 + odd) + Math.floor(Math.random() * 3) - 1;
+  return wear.hat === 'duck' && n > 0 ? give(n - 1, 'duck') : give(n); // 사카는 오리에게 약하다
 }
 function comment(no, wear) { // 입은 옷과 장소를 견주어 한마디
   const on = Object.values(wear).filter(Boolean), t = TALK[no];
@@ -353,8 +415,8 @@ function comment(no, wear) { // 입은 옷과 장소를 견주어 한마디
   const id = pick(odd.length ? odd : fits);
   return fill(pick(fits.includes(id) ? t.yes : t[Object.keys(KIND).find(k => KIND[k].includes(id))]), id);
 }
-const IDLE = ['…', '이게 나야?', '거울에 누가 있어.', '밤바!', '나 지금 웃고 있어.', '지느러미는 꼬리뿐이야.'];
-const OFF = ['가벼워졌어.', '시원하다.', '원래 모습도 괜찮지?', '벌써 벗어?', '잘 개어 놔.', '마음에 들었는데.'];
+const IDLE = ['…', '이게 나야?', '거울에 누가 있어.', '밤바!', '나 지금 웃고 있어.', '지느러미는 꼬리뿐이야.', '콕 찌르면 콕 들어가.', '4억 6천만 년 동안 옷은 처음이야.', '나 방금 깜빡였어. 봤어?', '거기 말고 등 긁어 줘.', '찌를 때마다 나이를 먹어.', '커서가 맛있게 생겼어.', '놀랐어. 이게 놀란 얼굴이야.', '옷장이 나보다 커.'];
+const OFF = ['가벼워졌어.', '시원하다.', '원래 모습도 괜찮지?', '벌써 벗어?', '잘 개어 놔.', '마음에 들었는데.', '옷아, 수고했어.', '다시 물고기가 됐어.', '부끄러워. 뒤돌아 줘. 아니, 네가.', '방금 전이 내 전성기였어.'];
 
 /* ---------- 저장 ---------- */
 const $ = id => document.getElementById(id);
@@ -373,7 +435,7 @@ try {
     if (Array.isArray(s.have)) save.have = ids.filter(id => TUNE.startWith.includes(id) || s.have.includes(id));
     save.wear = cleanWear(s.wear);
     for (const [slot] of SLOTS) if (!save.have.includes(save.wear[slot])) save.wear[slot] = null;
-    if (Array.isArray(s.photos)) save.photos = s.photos.filter(p => p && Number.isInteger(p.p) && p.p >= -1 && p.p < PLACES.length).map(p => ({ p: p.p, n: Number(p.n) || 0, t: String(p.t || ''), w: cleanWear(p.w) })).slice(-TUNE.maxPhotos);
+    if (Array.isArray(s.photos)) save.photos = s.photos.filter(p => p && Number.isInteger(p.p) && p.p >= -1 && p.p < PLACES.length).map(p => ({ g: GRADES.includes(p.g) ? p.g : '', p: p.p, n: Number(p.n) || 0, t: String(p.t || ''), w: cleanWear(p.w) })).slice(-TUNE.maxPhotos);
   }
 } catch { /* 저장된 내용이 망가졌으면 처음부터 */ }
 const keep = () => store.set('saka-dress-save', JSON.stringify(save));
@@ -424,9 +486,19 @@ const sfx = {
   poke: () => tone(190, 240, 0.1, 'triangle', 0.14),
   lock: () => tone(200, 150, 0.12, 'triangle', 0.12),
   dice: () => [0, 1, 2, 3, 4].forEach(i => tone(380 + i * 70, 450 + i * 70, 0.06, 'triangle', 0.1, i * 0.05)),
+  fly: () => { tone(260, 190, 0.2, 'sine', 0.1); tone(240, 1300, 0.45, 'sine', 0.13, TUNE.flyTime / 2500); setTimeout(() => hiss(1300, 0.5, 0.3), TUNE.flyTime * 0.35); },
   walk: () => [0, 1, 2, 3].forEach(i => tone(210, 300, 0.1, 'sine', 0.12, i * 0.24)),
   count: () => tone(660, 660, 0.12, 'triangle', 0.14),
   snap: () => { hiss(3200, 0.07, 0.4); tone(1500, 700, 0.05, 'square', 0.05, 0.05); },
+  own: { // 몇 가지 옷은 자기 소리가 있다
+    duck: () => { tone(620, 940, 0.07, 'square', 0.05, 0.12); tone(900, 520, 0.13, 'square', 0.05, 0.2); },
+    bell: () => [0, 0.14, 0.28].forEach(d => { tone(2100, 2080, 0.25, 'sine', 0.06, 0.1 + d); tone(3150, 3120, 0.16, 'sine', 0.03, 0.1 + d); }),
+    bee: () => tone(170, 210, 0.6, 'sawtooth', 0.03, 0.05),
+    dino: () => [0.28, 0.6].forEach(d => tone(110, 50, 0.16, 'sine', 0.3, d)),
+    clown: () => { tone(300, 420, 0.09, 'square', 0.05, 0.1); tone(420, 260, 0.14, 'square', 0.05, 0.2); },
+    balloon: () => tone(300, 900, 0.5, 'sine', 0.06, 0.1)
+  },
+  stamp: () => { tone(170, 70, 0.14, 'sine', 0.3); hiss(500, 0.07, 0.25); },
   gift: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, f, 0.24, 'triangle', 0.12, 0.35 + i * 0.09))
 };
 
@@ -487,10 +559,10 @@ function sakaArt(wear, skip) { // 뒤쪽 것부터 차례로 겹쳐 그린다
   const over = wear.tail && ITEMS[wear.tail].top; // 꼬리 이음매에 다는 것은 몸 위에 그린다
   const body = wear.body && skip !== 'body' && ITEMS[wear.body].back;
   return wrap((body ? `<g data-slot="body">${body}</g>` : '') +
-    '<path d="M-104 0 C-122 -8 -134 -30 -154 -32 C-147 -12 -147 12 -154 32 C-134 30 -122 8 -104 0Z" fill="#A7ADB3"/>' + (over ? '' : on('tail')) +
+    '<g class="tailG"><path d="M-104 0 C-122 -8 -134 -30 -154 -32 C-147 -12 -147 12 -154 32 C-134 30 -122 8 -104 0Z" fill="#A7ADB3"/>' + (over ? '' : on('tail')) + '</g>' +
     `<path d="${BODY}" fill="#C5CACE" stroke="none"/><path d="M-113 1 C-60 18 0 26 79 12 C76 38 45 54 5 54 C-40 54 -85 30 -113 1Z" fill="#F1F2EF" stroke="none"/><path d="M-44 -22 l-10 7 M-50 -4 l-10 7 M-70 -12 l-8 6" fill="none" stroke-width="3"/>` +
-    (wear.body === 'tube' ? '' : on('body')) + `<path d="${BODY}" fill="none"/>` + (wear.body === 'tube' ? on('body') : '') + (over ? on('tail') : '') + on('neck') +
-    '<g class="open"><g fill="#fff" stroke-width="3"><circle cx="16" cy="-12" r="12"/><circle cx="62" cy="-12" r="12"/></g><g fill="#2B2A33" stroke="none"><circle cx="18" cy="-12" r="5"/><circle cx="64" cy="-12" r="5"/></g></g><path class="shut" d="M4 -12 H28 M50 -12 H74" fill="none"/>' +
+    (wear.body === 'tube' ? '' : on('body')) + `<path d="${BODY}" fill="none"/>` + (wear.body === 'tube' ? on('body') : '') + (over ? `<g class="tailG">${on('tail')}</g>` : '') + on('neck') +
+    '<g class="open"><g fill="#fff" stroke-width="3"><circle cx="16" cy="-12" r="12"/><circle cx="62" cy="-12" r="12"/></g><g fill="#2B2A33" stroke="none"><circle class="pupil" cx="18" cy="-12" r="5"/><circle class="pupil" cx="64" cy="-12" r="5"/></g></g><path class="shut" d="M4 -12 H28 M50 -12 H74" fill="none"/>' +
     '<g fill="#2B2A33" stroke="none"><ellipse cx="35" cy="0" rx="2.4" ry="3"/><ellipse cx="45" cy="0" rx="2.4" ry="3"/></g><path d="M28 12 H52 L40 31Z" fill="#111116" stroke="#111116" stroke-width="3"/>' +
     on('face') + on('hat'));
 }
@@ -522,15 +594,57 @@ function say(text) {
   $('say').style.top = Math.max($('hud').offsetTop + $('hud').offsetHeight + 6, top - $('say').offsetHeight) + 'px';
   clearTimeout(sayT); sayT = setTimeout(() => { $('say').hidden = true; }, TUNE.sayTime);
 }
-function showSaka(skip) { $('saka').innerHTML = `<g class="sakaG">${sakaArt(save.wear, skip)}</g>`; }
-function pop() { const s = $('saka'); s.classList.remove('pop'); void s.getBoundingClientRect(); s.classList.add('pop'); }
+function showSaka(skip) { $('saka').innerHTML = `<g class="sakaG"><path class="wind" d="M-176 -18 H-260 M-170 4 H-300 M-176 26 H-240" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>${sakaArt(save.wear, skip)}</g>`; lookAt(); }
+let gaze = null; // 커서나 손가락이 있는 곳. 없으면 앞을 본다
+function lookAt() {
+  const m = $('saka').getScreenCTM();
+  if (!m) return;
+  $('saka').querySelectorAll('.pupil').forEach((el, i) => {
+    const eye = i ? 62 : 16;
+    let x = eye + 2, y = -12;
+    if (gaze) {
+      const dx = (gaze.x - m.e) / m.a - eye, dy = (gaze.y - m.f) / m.d + 12, d = Math.hypot(dx, dy), k = d ? TUNE.eyeMove * Math.min(1, d / TUNE.eyeFar) / d : 0;
+      x = eye + dx * k; y = -12 + dy * k;
+    }
+    el.setAttribute('cx', x.toFixed(2)); el.setAttribute('cy', y.toFixed(2));
+  });
+}
+function gazeTo(e) { gaze = e ? { x: e.clientX, y: e.clientY } : null; lookAt(); }
+/* ---------- 입힐 때의 작은 반응 ----------
+   표정은 그대로 두고 몸짓과 둘레의 작은 그림으로만 보여 준다 */
+const MOVE = { hat: 'nod', face: 'shake', neck: 'stretch', body: 'jelly', tail: 'wag' }; // 입는 곳마다 기본 몸짓
+const MOVE_OWN = { duck: 'hop', party: 'hop', octo: 'jelly', cape: 'hop', medal: 'hop', tube: 'hop', space: 'float', balloon: 'float', bee: 'buzz', dino: 'stomp', crown: 'stretch', pj: 'float' };
+const EMO = { // 옷 종류(KIND)마다 튀어나오는 그림
+  warm: ['<path d="M0 8 C-13 -1 -9 -10 -4 -9 Q-1 -9 0 -4 Q1 -9 4 -9 C9 -10 13 -1 0 8Z" fill="#F27D72"/>'],
+  summer: [`<path d="${star(0, 0, 10, 0.7)}" fill="#FFD166"/>`, '<circle r="6" fill="#9BE1F2"/>'],
+  wet: ['<path d="M0 -10 C6 -1 7 3 5 6 Q0 11 -5 6 C-7 3 -6 -1 0 -10Z" fill="#9BE1F2"/>'],
+  fancy: ['<path d="M0 -12 Q1 -1 12 0 Q1 1 0 12 Q-1 1 -12 0 Q-1 -1 0 -12Z" fill="#FFF4B0"/>'],
+  party: ['<rect x="-6" y="-4" width="12" height="8" fill="#F27D72"/>', '<circle r="5" fill="#FFD166"/>', '<path d="M0 -7 L7 6 H-7Z" fill="#5CCFDB"/>', '<rect x="-4" y="-6" width="8" height="12" fill="#B58CF0"/>'],
+  odd: ['?', '!', '?', '…'].map(t => `<text text-anchor="middle" y="9" font-size="27" font-weight="700" fill="#fff" stroke-width="6" paint-order="stroke">${t}</text>`)
+};
+const EMO_OWN = { pj: ['<text text-anchor="middle" y="8" font-size="25" font-weight="700" fill="#D8F3F8" stroke-width="6" paint-order="stroke">z</text>'], bell: ['♪', '♫'].map(t => `<text text-anchor="middle" y="9" font-size="28" fill="#FFD166" stroke-width="5" paint-order="stroke">${t}</text>`), flower: ['<ellipse rx="8" ry="5" fill="#FF9FC4"/>'], lei: ['<ellipse rx="8" ry="5" fill="#FF9FC4"/>', '<ellipse rx="8" ry="5" fill="#fff"/>'] };
+const SPOT = { hat: [32, -66], face: [39, -10], neck: [0, 6], body: [-46, 0], tail: [-116, 0] }; // 그림이 튀어나오는 자리
+let moveT = 0;
+function react(id) {
+  const k = $('saka'), slot = ITEMS[id].slot, [x, y] = SPOT[slot];
+  const art = EMO_OWN[id] || EMO[Object.keys(KIND).find(n => KIND[n].includes(id))], turn = Math.random() * 6;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  g.setAttribute('class', 'emo');
+  g.innerHTML = wrap(Array.from({ length: 7 }, (_, i) => { const a = turn + i * 0.9, far = 56 + Math.random() * 30; return `<g transform="translate(${x} ${y})"><g class="bit" stroke-width="3" style="--x:${(Math.cos(a) * far).toFixed(0)}px;--y:${(Math.sin(a) * far - 16).toFixed(0)}px;--r:${(Math.random() * 80 - 40).toFixed(0)}deg;animation-delay:${i * 25}ms">${art[i % art.length]}</g></g>`; }).join(''));
+  k.append(g);
+  delete k.dataset.move; k.classList.remove('pop'); void k.getBoundingClientRect();
+  k.dataset.move = MOVE_OWN[id] || MOVE[slot];
+  clearTimeout(moveT); moveT = setTimeout(() => { delete k.dataset.move; for (const e of k.querySelectorAll('.emo')) e.remove(); }, 1600);
+  if (sfx.own[id]) sfx.own[id]();
+}
+function pop() { const s = $('saka'); delete s.dataset.move; s.classList.remove('pop'); void s.getBoundingClientRect(); s.classList.add('pop'); }
 const heard = {}; // 옷마다 방금 한 말
 function wearSay(id) { return heard[id] = pick([ITEMS[id].say, ...MORE[id]].filter(t => t !== heard[id])); }
 function offSay() { return heard.off = pick(OFF.filter(t => t !== heard.off)); }
 function putOn(id) {
   save.wear[ITEMS[id].slot] = id;
   fresh.delete(id);
-  keep(); sfx.wear(); showSaka(); showTabs(); showItems(); pop(); say(wearSay(id));
+  keep(); sfx.wear(); showSaka(); showTabs(); showItems(); react(id); say(wearSay(id));
 }
 function takeOff(slot) {
   if (!save.wear[slot]) return;
@@ -596,7 +710,7 @@ function dragEnd(e, cancel) {
   if (d.from ? inStage && near : inStage) putOn(d.id);
   else if (d.from) takeOff(d.from);
 }
-function poke() { sfx.poke(); pop(); say(pick(IDLE)); }
+function poke() { sfx.poke(); pop(); say(heard.idle = pick(IDLE.filter(t => t !== heard.idle))); }
 $('items').addEventListener('pointerdown', e => { const b = e.target.closest('[data-id]'); if (b) startDrag(e, b.dataset.id); });
 $('items').addEventListener('click', e => {
   if (justDragged) return;
@@ -615,6 +729,10 @@ $('saka').addEventListener('pointerdown', e => {
   else if (e.target !== $('saka')) poke();
 });
 addEventListener('pointermove', dragMove);
+addEventListener('pointermove', gazeTo);
+addEventListener('pointerdown', gazeTo);
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType !== 'mouse') gazeTo(null); }); // 손가락을 떼면 다시 앞을 본다
+document.documentElement.addEventListener('pointerleave', () => gazeTo(null));
 addEventListener('pointerup', e => dragEnd(e, false));
 addEventListener('pointercancel', e => dragEnd(e, true));
 $('stage').addEventListener('contextmenu', e => e.preventDefault());
@@ -637,11 +755,19 @@ async function takePhoto() {
   if (busy) return;
   busy = true;
   const free = mode === 'free', no = free ? bgNo : now(), p = placeOf(no), wear = { ...save.wear }, t = $('trip');
+  $('app').inert = true; $('say').hidden = true;
+  if (!free && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // 오른쪽으로 슝
+    const k = $('saka');
+    k.style.setProperty('--flyTime', TUNE.flyTime + 'ms');
+    k.style.setProperty('--flyTo', Math.round(($('stage').clientWidth / k.getScreenCTM().a) + 320) + 'px');
+    k.classList.remove('pop'); k.classList.add('fly'); sfx.fly();
+    await wait(TUNE.flyTime);
+  }
   t.className = 'over walk'; t.hidden = false;
   $('shot').innerHTML = scene(no, wear);
   $('caption').style.visibility = 'hidden'; $('after').style.visibility = 'hidden';
-  $('capText').textContent = p.name; $('capSub').textContent = '\u00a0'; $('gift').innerHTML = '';
-  const text = comment(no, wear); $('talk').textContent = text; $('talk').hidden = true;
+  $('capText').textContent = p.name; $('capSub').textContent = '\u00a0'; $('gift').innerHTML = ''; $('stamp').hidden = true;
+  const text = comment(no, wear), mark = grade(no, wear); $('talk').textContent = text; $('talk').hidden = true;
   sfx.walk();
   await wait(1400);
   $('talk').hidden = false; sfx.poke();
@@ -650,13 +776,16 @@ async function takePhoto() {
   $('count').textContent = '찰칵!';
   sfx.snap(); $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on');
   $('talk').hidden = true;
+  $('stamp').textContent = mark.g; $('stamp').hidden = false;
+  $('count').textContent = `사카 점수 ${mark.g}`; $('why').textContent = mark.why;
+  setTimeout(sfx.stamp, 250);
   let gifts = [];
   if (!free) {
     save.n++; gifts = giveGifts();
     save.wear = cleanWear(); // 다녀오면 옷을 벗고 새로 고른다
     store.set('saka-dress-best', String(Math.max(save.n, Number(store.get('saka-dress-best')) || 0)));
   }
-  save.photos.push({ p: no, n: free ? 0 : save.n, t: `“${text}”`, w: wear });
+  save.photos.push({ g: mark.g, p: no, n: free ? 0 : save.n, t: `“${text}”`, w: wear });
   save.photos = save.photos.slice(-TUNE.maxPhotos);
   keep();
   t.className = 'over snap';
@@ -669,15 +798,15 @@ async function takePhoto() {
 }
 const sub = p => p.n ? `${placeOf(p.p).name} · ${p.n}번째 외출` : placeOf(p.p).name;
 function goHome() {
-  $('trip').hidden = true; $('count').textContent = ''; busy = false;
+  $('trip').hidden = true; $('app').inert = false; $('saka').classList.remove('fly'); $('count').textContent = ''; busy = false;
   showSaka(); openTab(tab); showMode();
   const b = $('items').querySelector('.new'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (mode === 'trip') say('다음엔 뭐 입지.');
 }
 function openAlbum() {
   if (busy) return;
-  $('albumTitle').textContent = `사진첩 ${save.photos.length}장 · 옷 ${save.have.length}/${ids.length}`;
-  $('photos').innerHTML = save.photos.length ? [...save.photos].reverse().map(p => `<button type="button" class="photo"><svg viewBox="0 0 400 300" aria-hidden="true">${scene(p.p, p.w)}</svg><b>${esc(p.t)}</b><span>${sub(p)}</span></button>`).join('') : '<p>아직 사진이 없어요. 옷을 입고 외출해 보세요.</p>';
+  $('albumTitle').textContent = `사진첩 ${save.photos.length}장 · 옷 ${save.have.length}/${ids.length} · A+ ${save.photos.filter(p => p.g === 'A+').length}장`;
+  $('photos').innerHTML = save.photos.length ? [...save.photos].reverse().map(p => `<button type="button" class="photo"><svg viewBox="0 0 400 300" aria-hidden="true">${scene(p.p, p.w)}</svg>${p.g ? `<i class="stamp">${p.g}</i>` : ''}<b>${esc(p.t)}</b><span>${sub(p)}</span></button>`).join('') : '<p>아직 사진이 없어요. 옷을 입고 외출해 보세요.</p>';
   $('reset').textContent = '옷과 사진을 모두 지우고 처음부터'; delete $('reset').dataset.sure;
   $('album').hidden = false; $('album').scrollTop = 0;
   $('albumClose').focus({ preventScroll: true });
