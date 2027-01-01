@@ -32,7 +32,10 @@ const REWARDS = {
   pot: { game: 'cook', from: '사카네 밥상', how: '한 번 차려 먹기', ok: () => num('saka-cook-best') >= 1 },
   apron: { game: 'cook', from: '사카네 밥상', how: '다섯 번 차려 먹기', ok: () => num('saka-cook-best') >= 5 },
   dino: { game: 'fossil', from: '사카 화석 뽑기', how: '박물관 10% 채우기', ok: () => num('saka-fossil-best') >= 10 },
-  round: { game: 'fossil', from: '사카 화석 뽑기', how: '박물관 50% 채우기', ok: () => num('saka-fossil-best') >= 50 }
+  round: { game: 'fossil', from: '사카 화석 뽑기', how: '박물관 50% 채우기', ok: () => num('saka-fossil-best') >= 50 },
+  band: { game: 'bubble', from: '사카 버블 파이터', how: '산호 시장 통과하기', ok: () => num('saka-bubble-clear') >= 1 },
+  glove: { game: 'bubble', from: '사카 버블 파이터', how: '가라앉은 배 통과하기', ok: () => num('saka-bubble-clear') >= 2 },
+  belt: { game: 'bubble', from: '사카 버블 파이터', how: '바다 화산 통과하기', ok: () => num('saka-bubble-clear') >= 3 }
 };
 
 /* ---------- 옷 그림 ----------
@@ -65,6 +68,9 @@ const ITEMS = {
   apron: { slot: 'body', name: '앞치마', say: '흘려도 돼. 앞치마가 먹을 거야.', art: cloth('#FFF4D6', bars([-80, -62, -44, -26], '#F27D72', 7) + '<path d="M-66 8 H-36 V30 Q-51 40 -66 30Z" fill="#fff" stroke-width="3"/><path d="M-51 27 C-62 19 -56 12 -51 17 C-46 12 -40 19 -51 27Z" fill="#F27D72" stroke="none"/>') },
   racer: { slot: 'hat', name: '레이싱 헬멧', say: '부릉. 입으로 낸 소리야.', art: onHead('<path d="M-46 9 C-50 -48 50 -48 46 9 Q0 -7 -46 9Z" fill="#F27D72"/><path d="M-10 -33 Q0 -35 10 -33 L11 2 Q0 0 -11 2Z" fill="#fff" stroke-width="3"/><path d="M-49 9 Q0 -8 49 9" fill="none" stroke-width="13"/><path d="M-49 9 Q0 -8 49 9" fill="none" stroke="#FFD166" stroke-width="6"/>') },
   miner: { slot: 'hat', name: '광부 헬멧', say: '앞이 밝아졌어. 여전히 모르겠어.', art: onHead('<path d="M-33 0 C-34 -46 34 -46 33 0Z" fill="#FFD166"/><path d="M-13 -26 V-6 M13 -26 V-6" fill="none" stroke="#D9A52F" stroke-width="5"/><path d="M-46 2 Q0 -12 46 2 Q0 14 -46 2Z" fill="#FFD166"/><circle cy="-17" r="12" fill="#8B979B"/><circle cy="-17" r="6.5" fill="#FFF8D0" stroke-width="2.5"/>') },
+  band: { slot: 'hat', name: '격투가 머리띠', say: '강해 보여? 표정은 그대로야.', art: onHead('<path d="M-42 6 C-58 -8 -72 -12 -86 -6 L-80 6 C-68 2 -58 8 -46 16Z" fill="#D9483B"/><path d="M-44 8 C-56 14 -62 24 -74 30 L-64 38 C-52 32 -46 24 -38 14Z" fill="#F27D72"/><path d="M-45 9 Q0 -9 46 9" fill="none" stroke-width="20"/><path d="M-45 9 Q0 -9 46 9" fill="none" stroke="#F27D72" stroke-width="12"/><circle cx="-43" cy="9" r="9" fill="#D9483B"/>') },
+  glove: { slot: 'tail', name: '꼬리 글러브', say: '손이 없어서 꼬리에 꼈어.', art: '<path d="M-118 -24 C-130 -44 -172 -40 -174 -6 C-176 28 -146 42 -118 26Z" fill="#F27D72"/><path d="M-132 -31 C-122 -50 -146 -58 -154 -42" fill="#F27D72"/><path d="M-160 -18 Q-165 -4 -160 10" fill="none" stroke="#fff" stroke-width="6"/><path d="M-120 -26 H-102 V28 H-120Z" fill="#fff"/><path d="M-111 -14 V16" fill="none" stroke="#F27D72" stroke-width="5"/>' },
+  belt: { slot: 'body', name: '챔피언 벨트', say: '내가 제일 세대. 누가 그랬지?', art: `<g clip-path="url(#bodyClip)"><path d="M-42 -62 Q-60 0 -42 66" fill="none" stroke-width="32"/><path d="M-42 -62 Q-60 0 -42 66" fill="none" stroke="#7A5238" stroke-width="24"/></g><ellipse cx="-50" cy="6" rx="23" ry="25" fill="#FFD166"/><path d="${star(-50, 5, 15)}" fill="#fff" stroke-width="3"/>` },
 };
 // 정면을 볼 때의 얼굴과 목. 모자는 옆모습 그림을 머리 위로 옮겨 쓴다. 몸과 꼬리는 얼굴에 가려 안 보인다
 const FRONT = {
@@ -79,6 +85,7 @@ const FRONT = {
 const BACK_CLIP = '<clipPath id="backClip"><ellipse rx="70" ry="58"/></clipPath>';
 const backCloth = (color, extra) => `${BACK_CLIP}<g clip-path="url(#backClip)"><rect x="-80" y="-70" width="160" height="140" fill="${color}" stroke="none"/>${extra}</g><ellipse rx="70" ry="58" fill="none"/>`;
 const REAR_BODY = {
+  belt: '<ellipse rx="67" ry="55" fill="none" stroke-width="25"/><ellipse rx="67" ry="55" fill="none" stroke="#7A5238" stroke-width="17"/>',
   tube: '<ellipse rx="68" ry="56" fill="none" stroke-width="31"/><ellipse rx="68" ry="56" fill="none" stroke="#fff" stroke-width="23"/><ellipse rx="68" ry="56" fill="none" stroke="#F27D72" stroke-width="23" stroke-linecap="butt" stroke-dasharray="32.6 32.6"/>',
   pj: backCloth('#8F86D6', [[-44, -14, 9], [-22, -40, 7], [30, -36, 9], [48, 2, 8], [-34, 26, 8], [30, 32, 9]].map(([x, y, r]) => `<path d="${star(x, y, r)}" fill="#FFE9A8" stroke="none"/>`).join('')),
   rain: backCloth('#FFD166', '<path d="M0 -60 V60" fill="none" stroke-width="3"/><path d="M-72 22 Q0 46 72 22" fill="none" stroke="#fff" stroke-width="9"/>'),
@@ -86,6 +93,7 @@ const REAR_BODY = {
   dino: '<path d="M-30 -48 L-36 -74 L-14 -62 L0 -88 L14 -62 L36 -74 L30 -48Z" fill="#FF9F80"/>' + backCloth('#8CCB6E', '<g fill="#6BAA50" stroke="none"><circle cx="-42" cy="-10" r="9"/><circle cx="-24" cy="-34" r="7"/><circle cx="36" cy="-26" r="9"/><circle cx="46" cy="10" r="7"/><circle cx="-36" cy="26" r="8"/></g>')
 };
 const REAR = {
+  glove: '<path d="M-24 14 C-34 -24 -14 -42 4 -40 C28 -38 34 -10 26 14Z" fill="#F27D72"/><path d="M-22 -8 C-40 -14 -38 12 -23 12" fill="#F27D72"/><path d="M-20 12 H24 V30 H-20Z" fill="#fff"/>',
   ribbon: '<path d="M0 4 L-25 -14 V22Z M0 4 L25 -14 V22Z" fill="#FF9FC4"/><circle cy="4" r="8.5" fill="#FF9FC4"/>',
   scarf: '<path d="M-60 38 Q0 84 60 38" fill="none" stroke-width="25"/><path d="M-60 38 Q0 84 60 38" fill="none" stroke="#5FA8D3" stroke-width="17"/><path d="M-36 46 L-41 58 M0 54 V67 M36 46 L41 58" stroke="#fff" stroke-width="5"/>',
   snork: '<path d="M-68 -14 Q0 -2 68 -14" fill="none" stroke-width="12"/><path d="M-68 -14 Q0 -2 68 -14" fill="none" stroke="#FF9F80" stroke-width="5"/><path d="M-80 6 V-64" fill="none" stroke-width="13"/><path d="M-80 6 V-64" fill="none" stroke="#FFD166" stroke-width="6"/>'

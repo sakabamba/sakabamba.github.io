@@ -155,6 +155,7 @@
   <p id="result"></p>
   <div class="row"><button class="main" id="retryBtn">다시 하기</button><button id="toMapBtn">지도로</button><a class="link" href="../../index.html">오락실로</a></div>
 </div>
+<script src="../../closet.js"></script>
 <script>
 'use strict';
 /* ========== 자주 바꾸는 값 ========== */
@@ -317,6 +318,7 @@ function sprite(pose) {
   const cos = Math.cos(q.rot), sin = Math.sin(q.rot), S = q.size || TUNE.size, T = TONES[q.tone] || TONES.gray;
   const body = side ? P.body : P.front, belly = side ? P.belly : q.view === 'front' ? P.frontBelly : P.none;
   const at = (x, y) => { const a = (x + .5 - OX) / S, b = (y + .5 - OY) / S; return [(a * cos + b * sin) / q.sx, (b * cos - a * sin) / q.sy]; };
+  const curl = far => DRESS.stiff && q.wear ? far * .42 : far * far / 90; // 꼬리가 휘는 모양. 글러브를 끼면 모양이 안 늘어나게 곧게 기운다
   const hit = (p, u, v) => probe.isPointInPath(p, u, v);
   const inBody = new Uint8Array(FW * FH), inTail = new Uint8Array(FW * FH);
   const each = f => { for (let y = 6; y < FH - 6; y++) for (let x = 1; x < FW - 1; x++) f(x, y, y * FW + x); };
@@ -325,7 +327,7 @@ function sprite(pose) {
     inBody[i] = Math.abs(v) < 62 && u < 84 && u > -118 && hit(body, u, v) ? 1 : 0;
     if (side) {
       const far = Math.max(0, -95 - u);
-      inTail[i] = u < -84 && hit(P.tail, -104 + (u + 104) / q.len, v - q.bend * far * far / 90) ? 1 : 0;
+      inTail[i] = u < -84 && hit(P.tail, -104 + (u + 104) / q.len, v - q.bend * curl(far)) ? 1 : 0;
     } else if (q.view === 'back') inTail[i] = Math.abs(u - q.bend * 14) < 8 + Math.abs(v + 2) * .18 && Math.abs(v + 2) < 40 ? 1 : 0;
   });
   const put = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
@@ -335,7 +337,9 @@ function sprite(pose) {
     const out = [i - 1, i + 1, i - FW, i + FW].some(j => !inTail[j] && (!side ? true : !inBody[j]));
     put(x, y, out ? C.ink : T.tail);
   });
-  if (side) tail();
+  const wear = (name, warp) => { if (q.wear) dress(put, name, at, S, warp); };
+  const wag = (u, v) => { const far = Math.max(0, -95 - u); return u < -95 ? [-104 + (u + 104) / q.len, v - q.bend * curl(far)] : [u, v]; }; // 꼬리에 단 것은 꼬리를 따라 흔들린다
+  if (side) { wear('back'); tail(); }
   each((x, y, i) => {
     if (!inBody[i]) return;
     if (edge(inBody, i)) return put(x, y, C.ink);
@@ -346,7 +350,8 @@ function sprite(pose) {
     if (q.glow && v < 0) c = q.glow;
     put(x, y, c);
   });
-  if (q.view === 'back') tail();
+  if (q.view === 'back') { wear('rearBody'); tail(); wear('rear'); }
+  if (side) wear('mid', wag);
   const spot = (u, v) => [Math.round(OX + (u * q.sx * cos - v * q.sy * sin) * S), Math.round(OY + (u * q.sx * sin + v * q.sy * cos) * S)];
   const stamp = (rows, x, y) => rows.forEach((r, j) => [...r].forEach((ch, k) => KEY[ch] && put(x + k, y + j, KEY[ch])));
   if (side) {
@@ -356,15 +361,51 @@ function sprite(pose) {
     for (const k of [left, left + gap]) stamp(q.blink ? SHUT : EYE, x + k, y - (q.blink ? 0 : 3));
     stamp(NOSE, x - 2, y + 3);
     stamp(q.open ? MOUTH_BIG : MOUTH, x - (q.open ? 5 : 4), y + 6);
+    wear('face'); wear('hat');
   } else if (q.view === 'front') {
     const [x, y] = spot(0, -10);
     const far = Math.round(40 * S);
     for (const k of [-far - 4, far - 5]) stamp(q.blink ? ['#########'] : BIG_EYE, x + k, y - (q.blink ? 0 : 4));
     stamp(NOSE, x - 2, y + 3);
     stamp(MOUTH_BIG, x - 5, y + 6);
+    wear('front');
   }
   cache.set(key, cv);
   return cv;
+}
+/* 공용 옷장의 옷을 도트로 바꿔 입힌다. 옷 그림의 좌표가 몸과 같아서 자세를 따라 함께 휘고 눌린다 */
+const DRESS = { x: -180, y: -150, w: 310, h: 260, layers: {} }; // layers: 이름 → fabric이 만든 것
+function fabric(raw) { // 점마다 색 번호를 미리 매겨 둔다. 0은 빈 곳. near는 옷이 있는 곳 가까이(여덟 칸씩 묶음)
+  const F = { no: new Uint16Array(DRESS.w * DRESS.h), cols: ['', C.ink], near: new Set() }, seen = new Map([[C.ink, 1]]);
+  for (let b = 0, n = 0; b < DRESS.h; b++) for (let a = 0; a < DRESS.w; a++, n++) {
+    const [r, g, l, al] = [raw[n * 4], raw[n * 4 + 1], raw[n * 4 + 2], raw[n * 4 + 3]]; if (al < 50) continue;
+    const c = al > 200 && r < 75 && g < 75 && l < 85 ? C.ink : `rgba(${r >> 4 << 4 | 8},${g >> 4 << 4 | 8},${l >> 4 << 4 | 8},${al > 200 ? 1 : .4})`;
+    if (!seen.has(c)) { seen.set(c, F.cols.length); F.cols.push(c); }
+    F.no[n] = seen.get(c);
+    if (!(a % 8) || !(b % 8) || a % 8 === 7 || b % 8 === 7 || (a % 8 === 4 && b % 8 === 4)) for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) F.near.add(((b >> 3) + y) * 99 + (a >> 3) + x);
+  }
+  return F;
+}
+const votes = new Float32Array(4096);
+function dress(put, name, at, S, warp) {
+  const F = DRESS.layers[name]; if (!F) return;
+  const [ox, oy] = at(0, 0), [ax, ay] = at(1, 0), [bx, by] = at(0, 1), dx = ax - ox, dy = ay - oy, ex = bx - ox, ey = by - oy, hit = [];
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+    let u = ox + dx * x + ex * y, v = oy + dy * x + ey * y; const u0 = u, v0 = v, bend = warp && u < -90;
+    if (bend) [u, v] = warp(u, v);
+    if (!F.near.has((Math.floor(v) - DRESS.y >> 3) * 99 + (Math.floor(u) - DRESS.x >> 3))) continue;
+    let n = 0; hit.length = 0;                         // 한 칸 안의 아홉 점 중 가장 많은 색을 고른다
+    for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+      u = u0 + (dx * i + ex * j) / 3; v = v0 + (dy * i + ey * j) / 3;
+      if (bend) [u, v] = warp(u, v);
+      const a = Math.floor(u) - DRESS.x, b = Math.floor(v) - DRESS.y;
+      if (a < 0 || b < 0 || a >= DRESS.w || b >= DRESS.h) continue;
+      const c = F.no[b * DRESS.w + a]; if (!c) continue;
+      if (!votes[c]) hit.push(c); votes[c] += c === 1 ? 1.3 : 1; n++;
+    }
+    let best = 0, most = 0; for (const c of hit) { if (votes[c] > most) { best = c; most = votes[c]; } votes[c] = 0; }
+    if (n > 4) put(x, y, F.cols[best]);
+  }
 }
 function drawSaka(g, x, y, pose, flip = 1, upside = false) {
   g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(flip, upside ? -1 : 1);
@@ -432,6 +473,24 @@ const ANIMS = [
   { name: '이겼다', n: 12,
     at: i => ({ pose: { view: 'front', sx: i % 6 < 1 ? 1.1 : 1, sy: i % 6 < 1 ? .88 : 1 }, y: -[0, 5, 9, 10, 8, 4][i % 6] }) }
 ];
+
+/* ========== 공용 옷장에서 입은 옷 ========== */
+const CLOSET = window.SakaCloset || { bake() {}, draw() { return false; }, watch() {}, wear: {} };
+CLOSET.bake(); CLOSET.watch();
+let worn = '', wornAt = 0;
+function tryOn() { // 입은 옷이 바뀌면 도트 그림을 새로 만든다
+  if (clock < wornAt) return; wornAt = clock + .3;
+  const names = ['back', 'mid', 'face', 'hat', 'front', 'rearBody', 'rear'], tiny = document.createElement('canvas').getContext('2d');
+  const now = JSON.stringify(CLOSET.wear) + names.filter(n => CLOSET.draw(tiny, n)); if (now === worn) return;
+  worn = now; DRESS.layers = {}; DRESS.stiff = CLOSET.wear.tail === 'glove';
+  for (const n of names) {
+    const c = document.createElement('canvas'); c.width = DRESS.w; c.height = DRESS.h;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.translate(-DRESS.x, -DRESS.y);
+    try { if (CLOSET.draw(g, n)) DRESS.layers[n] = fabric(g.getImageData(0, 0, DRESS.w, DRESS.h).data); } catch { /* 그림을 못 읽는 환경에서는 옷 없이 한다 */ }
+  }
+  cache.clear(); choresFor = '';
+}
+const mine1 = toneId => net.on ? toneId === (net.guest ? color2 : color) : toneId === color || duo && toneId === color2; // 이 기기의 사카만 입는다
 
 /* ========== 도구 ========== */
 const $ = id => document.getElementById(id);
@@ -1191,7 +1250,7 @@ function shadow(x, y, w, k) {
   for (let j = -Math.floor(h); j <= h; j++) { const r = Math.round(w * Math.sqrt(1 - j * j / (h * h + 1))); ctx.fillRect(Math.round(x) - r, Math.round(y) + j, r * 2, 1); }
   ctx.globalAlpha = 1;
 }
-const poseOf = (n, i, k, toneId) => { const s = ANIMS[n].at(i); return { s, pose: { ...s.pose, size: TUNE.size * k, tone: toneId } }; };
+const poseOf = (n, i, k, toneId) => { const s = ANIMS[n].at(i); return { s, pose: { ...s.pose, size: TUNE.size * k, tone: toneId, wear: mine1(toneId) || undefined } }; };
 function tag(p, x, y) { // 머리 위 1P, 2P 표시
   const second = p === G.players[1], rows = second ? ['##.', '..#', '.#.', '#..', '###'] : ['.#.', '##.', '.#.', '.#.', '###'];
   ctx.fillStyle = C.ink; ctx.fillRect(x - 6, y - 8, 13, 9); ctx.fillRect(x - 2, y + 1, 5, 2); ctx.fillStyle = second ? '#9BE1F2' : C.gold; ctx.fillRect(x - 5, y - 7, 11, 7); ctx.fillRect(x - 1, y, 3, 2);
@@ -1299,7 +1358,7 @@ function cutIn(u) { // 필살기: 무표정한 얼굴이 크게 지나간다
   ctx.save(); ctx.beginPath(); ctx.rect(0, y - h, W, h * 2); ctx.clip();
   ctx.fillStyle = '#FFD166'; ctx.fillRect(0, y - h, W, h * 2);
   ctx.fillStyle = '#FFE9A8'; for (let i = 0; i < 16; i++) ctx.fillRect((i * 83 - Math.floor(u.t * 900)) % (W + 80) + (i % 2 ? 60 : W), y - 44 + i * 6, 70, 2);
-  const c = sprite({ view: 'front', tone: u.p.tone, size: .28 }), x = W / 2 + Math.round((.45 - u.t) * 50);
+  const c = sprite({ view: 'front', tone: u.p.tone, size: .28, wear: mine1(u.p.tone) || undefined }), x = W / 2 + Math.round((.45 - u.t) * 50);
   ctx.drawImage(c, x - OX * 3, y - OY * 3 + 6, c.width * 3, c.height * 3);
   ctx.restore();
 }
@@ -1427,9 +1486,9 @@ function drawMap(dt) {
   for (const q of PLACES) if (q.stage <= cleared()) { const x = q.x + [0, 12, -34, -32][q.stage], y = q.y - 48; g.fillStyle = C.ink; g.fillRect(x, y, 2, 26); g.fillRect(x + 2, y, 17, 12); g.fillStyle = '#FF6B5E'; g.fillRect(x + 2, y + 1, 16, 10); g.fillStyle = C.gold; g.fillRect(x + 7, y + 4, 5, 4); } // 통과 깃발
   const [x, y] = road(trip.at), going = trip.at !== trip.goal, s = ANIMS[going ? 1 : 0].at(going ? tick * 2 % 8 : tick % 32);
   if (trip.at !== was) trip.flip = Math.sign(trip.goal - was);
-  if (duo) drawSaka(g, x - 30 * (trip.flip || 1), y - 15 - (s.y || 0), { ...s.pose, size: .19, tone: color2 }, trip.flip || 1);
+  if (duo) drawSaka(g, x - 30 * (trip.flip || 1), y - 15 - (s.y || 0), { ...s.pose, size: .19, tone: color2, wear: mine1(color2) || undefined }, trip.flip || 1);
   g.globalAlpha = .3; g.fillStyle = C.ink; g.fillRect(Math.round(x) - 14, Math.round(y) + 11, 28, 3); g.globalAlpha = 1;
-  drawSaka(g, x, y - 5 + (s.y || 0), { ...s.pose, size: .215, tone: color }, trip.flip || 1);
+  drawSaka(g, x, y - 5 + (s.y || 0), { ...s.pose, size: .215, tone: color, wear: mine1(color) || undefined }, trip.flip || 1);
 }
 const ids = Object.keys(TONES);
 let leaving = 0; // 고른 사카가 한 바퀴 도는 동안
@@ -1802,6 +1861,7 @@ $('netBack').onclick = () => { const top = !$('netPick').hidden; hang(); if (top
 // 자주 쓰는 그림을 미리 조금씩 만들어 두어 싸울 때 끊기지 않게 한다
 let chores = [], choresFor = '', foesFor = 0;
 function prepare(busy) {
+  tryOn();
   if (choresFor !== color + (duo && color2)) {
     choresFor = color + (duo && color2); chores = [];
     for (let s = 0; s < TUNE.steps; s++) { const k = TUNE.far + (TUNE.near - TUNE.far) * s / (TUNE.steps - 1); for (const n of [1, 0, 2, 4, 3, 5, 6, 7, 8, 9]) for (let i = 0; i < ANIMS[n].n; i++) for (const c of duo ? [color, color2] : [color]) chores.push([n, i, k, c]); }
@@ -1818,16 +1878,16 @@ function prepare(busy) {
 const hero = $('hero').getContext('2d'), last = $('overSaka').getContext('2d');
 function idle(dt) {
   const i = Math.floor(clock * TUNE.fps);
-  if (mode === 'title') { const a = i % 40 < 20 ? 1 : 4, s = ANIMS[a].at(a === 1 ? i % 8 : Math.min(13, i % 20)); hero.clearRect(0, 0, 120, 60); drawSaka(hero, 54 + (s.x || 0), 30 + (s.y || 0), { ...s.pose, size: .28, tone: color }, s.flip); }
+  if (mode === 'title') { const a = i % 40 < 20 ? 1 : 4, s = ANIMS[a].at(a === 1 ? i % 8 : Math.min(13, i % 20)); hero.clearRect(0, 0, 120, 60); drawSaka(hero, 54 + (s.x || 0), 30 + (s.y || 0), { ...s.pose, size: .28, tone: color, wear: true }, s.flip); }
   if (mode === 'select') {
     for (const c of cards) {
       const mine = c.id === picked(), go = leaving && mine ? Math.floor((clock - leaving) * 14) : 0, [v, f] = go && go < 9 ? TURN[(go + 1) % 4] : ['front', 1];
-      c.g.clearRect(0, 0, 74, 56); drawSaka(c.g, v === 'side' ? 37 + 4 * f : 37, 32 - (mine && !leaving ? [0, 2, 4, 5, 4, 2][i % 6] : 0), { view: v, size: .28, tone: c.id, blink: !mine && i % 40 === c.id.length }, f);
+      c.g.clearRect(0, 0, 74, 56); drawSaka(c.g, v === 'side' ? 37 + 4 * f : 37, 32 - (mine && !leaving ? [0, 2, 4, 5, 4, 2][i % 6] : 0), { view: v, size: .28, tone: c.id, wear: mine || undefined, blink: !mine && i % 40 === c.id.length }, f);
     }
     if (leaving && clock - leaving > 1.1) { leaving = 0; openMap(); }
   }
   if (mode === 'map') drawMap(dt);
-  if (mode === 'over') { const s = ANIMS[G.won ? 9 : 7].at(G.won ? i % 12 : 4 + i % 28); const w = duo ? 150 : 80; if (last.canvas.width !== w) { last.canvas.width = w; last.canvas.style.width = w * 2 + 'px'; } last.clearRect(0, 0, w, 60); G.players.forEach((p, n) => drawSaka(last, n ? 106 : 44, 34 + (s.y || 0) * .7, { ...s.pose, size: .28, tone: p.tone }, n ? -1 : 1, s.upside)); }
+  if (mode === 'over') { const s = ANIMS[G.won ? 9 : 7].at(G.won ? i % 12 : 4 + i % 28); const w = duo ? 150 : 80; if (last.canvas.width !== w) { last.canvas.width = w; last.canvas.style.width = w * 2 + 'px'; } last.clearRect(0, 0, w, 60); G.players.forEach((p, n) => drawSaka(last, n ? 106 : 44, 34 + (s.y || 0) * .7, { ...s.pose, size: .28, tone: p.tone, wear: mine1(p.tone) || undefined }, n ? -1 : 1, s.upside)); }
 }
 newGame(); $('say').textContent = ''; show('title');
 let before = 0;
