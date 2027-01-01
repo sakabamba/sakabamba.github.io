@@ -37,9 +37,14 @@
   dialog h2 { margin: 0 0 8px; font-size: 20px; }
   dialog ul { list-style: none; margin: 0 0 14px; padding: 0; }
   dialog li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 2px solid #2B2A33; }
-  dialog li div { flex: 1; }
+  dialog li div { flex: 1; min-width: 0; }
+  dialog li .btn { flex: none; }
   dialog li p { margin: 2px 0 0; font-size: 14px; color: #BFD6DA; }
-  #closeBtn { width: 100%; }
+  dialog > .btn { width: 100%; margin-top: 8px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  #keepBtn { background: #FFD166; }
+  .faces { display: flex; gap: 2px; margin-top: 4px; }
+  .faces svg { flex: 0 1 27px; min-width: 0; height: 27px; }
   @media (max-width: 640px) {
     #stage { grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 12px; }
     .fish svg { max-height: 13vh; }
@@ -61,8 +66,9 @@
 <p id="help" aria-live="polite">사카를 눌러 깨워 주세요.</p>
 <div id="beats" aria-hidden="true"></div>
 <main id="stage"></main>
-<footer><button class="btn" id="stopBtn" type="button">모두 쉬기</button><button class="btn" id="bookBtn" type="button"></button></footer>
-<dialog id="book" aria-labelledby="bookTitle"><h2 id="bookTitle">숨은 장면</h2><ul id="bookList"></ul><button class="btn" id="closeBtn" type="button">닫기</button></dialog>
+<footer><button class="btn" id="stopBtn" type="button">모두 쉬기</button><button class="btn" id="bookBtn" type="button"></button><button class="btn" id="songsBtn" type="button">내 노래</button></footer>
+<dialog id="book" aria-labelledby="bookTitle"><h2 id="bookTitle">숨은 장면</h2><p>그림 속 세 사카가 알맞은 소리를 함께 내면 나타나요.</p><ul id="bookList"></ul><button class="btn" id="closeBtn" type="button">닫기</button></dialog>
+<dialog id="songs" aria-labelledby="songsTitle"><h2 id="songsTitle">내 노래</h2><p id="songsSay" aria-live="polite"></p><ul id="songList"></ul><button class="btn" id="keepBtn" type="button">지금 노래 담기</button><button class="btn" id="songsClose" type="button">닫기</button></dialog>
 <script src="../../closet.js"></script>
 <script>
 'use strict';
@@ -150,11 +156,11 @@ const LEVEL = [[1, 1.7, 1.4], [1.5, 1.2, 1.7], [0.85, 0.85, 1.7], [0.64, 0.52, 0
 /* ---------- 숨은 조합 ----------
    need: 함께 나야 하는 소리 이름. 나머지 사카는 무엇을 하든 괜찮다. front: 사카들 앞에 그린다 */
 const SECRETS = [
-  { id: 'whale', name: '고래 손님', need: ['와우와우', '아아~', '음~'], hint: '길고 느린 소리 셋을 모으면 커다란 손님이 와요.' },
-  { id: 'dance', name: '다 함께 춤을', need: ['둠칫카', '밤밤', '빠밤'], hint: '북과 나팔이 있으면 몸이 저절로 움직여요.', front: true },
-  { id: 'bubble', name: '거품 잔치', need: ['뽀글뽀글', '또로록', '두비두와'], hint: '동글동글 굴러가는 소리를 좋아하는 것이 있어요.', front: true },
-  { id: 'night', name: '해파리 불빛', need: ['우와~', '라라라', '찰찰찰'], hint: '감탄하며 노래하고 찰랑찰랑 흔들면 불이 켜져요.' },
-  { id: 'baby', name: '아기 사카 행진', need: ['둠둠', '합! 합!', '삐삐'], hint: '씩씩한 구호와 삐삐 소리에 꼬마들이 줄을 서요.', front: true }
+  { id: 'whale', name: '고래 손님', need: ['와우와우', '아아~', '음~'], hint: '둠 사카는 “와우!” 하고 놀라고, 아 사카는 “아” 하고 길게, 음 사카는 콧노래를 길게 불러요.' },
+  { id: 'dance', name: '다 함께 춤을', need: ['둠칫카', '밤밤', '빠밤'], hint: '북 사카는 “카!”로 끝나는 북소리, 둠 사카는 맛있는 밤을 두 번, 음 사카는 나팔 소리를 내요.', front: true },
+  { id: 'bubble', name: '거품 잔치', need: ['뽀글뽀글', '또로록', '두비두와'], hint: '북 사카는 물이 끓는 소리, 딱 사카는 구슬이 굴러가는 소리, 음 사카는 “두”로 시작하는 노래를 불러요.', front: true },
+  { id: 'night', name: '해파리 불빛', need: ['우와~', '라라라', '찰찰찰'], hint: '아 사카는 멋진 걸 보고 놀란 소리, 삐 사카는 신나서 부르는 노래, 딱 사카는 찰랑찰랑 흔드는 소리를 내요.' },
+  { id: 'baby', name: '아기 사카 행진', need: ['둠둠', '합! 합!', '삐삐'], hint: '둠 사카와 삐 사카는 자기 이름을 두 번 부르고, 아 사카는 태권도처럼 기합을 넣어요.', front: true }
 ];
 const SCENE_BARS = 4; // 장면이 이어지는 마디 수
 
@@ -347,12 +353,12 @@ function whaleCall(t) {
   o.connect(g).connect(mixer.input);
   o.start(t); o.stop(t + 2.2);
 }
-function replay(x) { // 찾은 조합을 한꺼번에 다시 부른다
+const replay = x => singAll(SINGERS.map(s => s.sounds.findIndex(v => x.need.includes(v.name)))); // 찾은 장면 다시 보기
+function singAll(list) { // 사카마다 낼 소리 번호를 받아 한꺼번에 부른다. -1은 쉬기
   stopAll(); wake();
   scenes = [];
   parts.forEach((p, i) => {
-    const k = SINGERS[i].sounds.findIndex(s => x.need.includes(s.name));
-    if (k >= 0) { p.sound = k; p.want = true; }
+    if (list[i] >= 0) { p.sound = list[i]; p.want = true; }
   });
   start(); schedule(); show();
 }
@@ -539,7 +545,13 @@ function openBook() {
     const got = found.includes(x.id);
     b.textContent = got ? x.name : '???';
     t.textContent = got ? x.need.join(' + ') : x.hint;
-    d.append(b, t); li.append(d);
+    const who = SINGERS.map((g, i) => g.sounds.some(v => x.need.includes(v.name)) ? i : -1).filter(i => i >= 0); // 필요한 사카의 얼굴
+    const f = document.createElement('div');
+    f.className = 'faces';
+    f.setAttribute('role', 'img');
+    f.setAttribute('aria-label', '필요한 사카: ' + who.map(i => SINGERS[i].name).join(', '));
+    f.innerHTML = who.map(miniFace).join('');
+    d.append(b, f, t); li.append(d);
     if (got) {
       const again = document.createElement('button');
       again.className = 'btn'; again.type = 'button'; again.textContent = '다시 보기';
@@ -550,10 +562,66 @@ function openBook() {
     return li;
   }));
   book.showModal();
+  book.scrollTop = 0;
 }
 bookBtn.onclick = openBook;
 document.getElementById('closeBtn').onclick = () => book.close();
 book.onclick = e => { if (e.target === book) book.close(); };
+
+/* ---------- 내 노래 ----------
+   지금 부르는 조합을 담아 둔다. 소리 번호로 저장하므로 SINGERS와 sounds의 순서를 바꾸지 않고 뒤에만 더한다 */
+const MAX_SONGS = 5;
+const NAME_A = ['졸린', '둥실둥실', '멍한', '배고픈', '신나는', '느긋한', '반짝이는', '수줍은', '통통한', '엉뚱한'];
+const NAME_B = ['고래', '조개', '해파리', '문어', '거북이', '소라', '불가사리', '새우', '꽃게', '가오리'];
+const songsBox = document.getElementById('songs'), songList = document.getElementById('songList'), songsSay = document.getElementById('songsSay'), keepBtn = document.getElementById('keepBtn');
+let songs = []; // { name: 이름, sounds: 사카마다 낼 소리 번호 }
+try { songs = JSON.parse(store.get('saka-choir-songs')) || []; } catch { /* 저장 내용이 깨졌으면 새로 시작 */ }
+songs = Array.isArray(songs) ? songs.filter(s => s && typeof s.name === 'string' && Array.isArray(s.sounds))
+  .map(s => ({ name: s.name, sounds: SINGERS.map((g, i) => g.sounds[s.sounds[i]] ? s.sounds[i] : -1) }))
+  .filter(s => s.sounds.some(k => k >= 0)).slice(0, MAX_SONGS) : [];
+const nowSinging = () => parts.map(p => p.want ? p.sound : -1);
+const miniFace = i => `<svg viewBox="-88 -112 176 176"><g stroke="#2B2A33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><ellipse rx="70" ry="58" fill="#C5CACE"/><path d="M-69 10 Q0 32 69 10 C62 42 34 58 0 58 C-34 58 -62 42 -69 10Z" fill="#F1F2EF" stroke="none"/><ellipse rx="70" ry="58" fill="none"/><g fill="#fff"><circle cx="-38" cy="-10" r="17"/><circle cx="38" cy="-10" r="17"/></g><path d="M-18 14 H18 L0 41Z" fill="#111116" stroke="#111116"/>${PROPS[i]}</g></svg>`;
+const button = (text, label, act) => {
+  const b = document.createElement('button');
+  b.className = 'btn'; b.type = 'button'; b.textContent = text; b.onclick = act;
+  b.setAttribute('aria-label', label);
+  return b;
+};
+function keepSongs() { store.set('saka-choir-songs', JSON.stringify(songs)); }
+function showSongs(say = '') {
+  const awake = parts.some(p => p.want), full = songs.length >= MAX_SONGS;
+  songsSay.textContent = say || (full ? '다섯 칸이 모두 찼어요. 하나를 지우면 담을 수 있어요.' : awake ? `지금 부르는 노래를 담아 보세요. (${songs.length}/${MAX_SONGS})` : '사카를 깨워 노래를 만든 뒤에 담을 수 있어요.');
+  keepBtn.disabled = !awake || full;
+  songList.replaceChildren(...songs.map(s => {
+    const li = document.createElement('li'), d = document.createElement('div'), b = document.createElement('b'), f = document.createElement('div');
+    b.textContent = s.name;
+    f.className = 'faces';
+    f.setAttribute('role', 'img');
+    f.setAttribute('aria-label', s.sounds.map((k, i) => k < 0 ? '' : SINGERS[i].sounds[k].name).filter(Boolean).join(', '));
+    f.innerHTML = s.sounds.map((k, i) => k < 0 ? '' : miniFace(i)).join('');
+    d.append(b, f);
+    const play = button('듣기', s.name + ' 듣기', () => { songsBox.close(); singAll(s.sounds); });
+    const del = button('지우기', s.name + ' 지우기', () => { // 실수로 지우지 않게 두 번 눌러야 지운다
+      if (!del.sure) { del.sure = true; del.textContent = '정말?'; del.setAttribute('aria-label', s.name + ' 정말 지우기'); return; }
+      songs = songs.filter(x => x !== s); keepSongs(); showSongs(`"${s.name}"를 지웠어요.`); keepBtn.disabled ? songsClose.focus() : keepBtn.focus();
+    });
+    li.append(d, play, del);
+    return li;
+  }));
+}
+keepBtn.onclick = () => {
+  const sounds = nowSinging(), same = songs.find(s => s.sounds.join() === sounds.join());
+  if (same) { showSongs(`이미 담은 노래예요: ${same.name}`); return; }
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  let name;
+  do name = `${pick(NAME_A)} ${pick(NAME_B)}의 노래`; while (songs.some(s => s.name === name));
+  songs.push({ name, sounds }); keepSongs();
+  showSongs(`"${name}"를 담았어요!`);
+};
+const songsClose = document.getElementById('songsClose');
+document.getElementById('songsBtn').onclick = () => { showSongs(); songsBox.showModal(); };
+songsClose.onclick = () => songsBox.close();
+songsBox.onclick = e => { if (e.target === songsBox) songsBox.close(); };
 
 function frame() {
   const now = audio ? audio.currentTime : 0;
@@ -581,7 +649,7 @@ muteBtn.onclick = () => {
 };
 document.getElementById('stopBtn').onclick = stopAll;
 addEventListener('keydown', e => { // 숫자 1~6으로도 누를 수 있다
-  if (!book.open && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key >= '1' && e.key <= String(SINGERS.length)) toggle(e.key - 1);
+  if (!document.querySelector('dialog[open]') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key >= '1' && e.key <= String(SINGERS.length)) toggle(e.key - 1);
 });
 show();
 frame();

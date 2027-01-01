@@ -42,6 +42,7 @@
 | `bubble` | `saka-bubble-clear` | 몇 번째 판까지 깼는지 (1~3). 옷 세 벌을 얻는 조건 |
 | `choir` | `saka-choir-best` | 찾은 숨은 장면 수 (0~5) |
 | `choir` | `saka-choir-found` | 찾은 숨은 장면의 이름 목록 |
+| `choir` | `saka-choir-songs` | 내 노래. 이름과 사카마다 낼 소리 번호 (-1은 쉬기) |
 | 함께 | `saka-muted`, `saka-closet`, `saka-online` | 소리 끔, 공용 옷장, 내 이름 |
 
 게임 파일에 있는 아래 코드도 그대로 둔다.
