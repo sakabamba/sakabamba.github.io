@@ -60,7 +60,9 @@
   .game p { margin: 0; font-size: 16px; line-height: 1.5; }
   .game .best { margin-top: 8px; font-weight: 700; color: #0F6478; }
   .game .top { margin-top: 4px; font-weight: 700; }
-  .game .plays { margin-top: 4px; font-size: 15px; color: #4A555B; }
+  .game .plays { margin-top: 4px; font-size: 16px; font-weight: 700; color: #4A555B; }
+  a.game { position: relative; }
+  .hot { position: absolute; top: 10px; left: 10px; padding: 3px 11px; border: 3px solid var(--ink); border-radius: 12px; background: var(--sun); font-size: 16px; line-height: 1.4; }
   .soon { background: #15596B; color: #D8F3F8; border-style: dashed; border-color: #5FA8B5; }
   .soon svg { border-bottom-style: dashed; border-color: #5FA8B5; }
   footer { background: var(--sand); color: var(--ink); border-top: 4px solid var(--ink); padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); text-align: center; font-size: 15px; line-height: 1.6; }
@@ -571,11 +573,17 @@ if (O && $('nameBox').showModal) {
     await O.sendPlays();
     let all;
     try { all = await O.plays(); } catch { return; } // 인터넷이 안 되면 안 보여 준다
+    const counts = Object.keys(cards).map(g => all[g] || 0);
     for (const [game, a] of Object.entries(cards)) {
       if (!(all[game] > 0)) continue;
       let p = a.querySelector('.plays');
       if (!p) { p = document.createElement('p'); p.className = 'plays'; a.querySelector('div').append(p); }
       p.textContent = `모두 ${all[game].toLocaleString()}번 플레이`;
+      const place = 1 + counts.filter(n => n > all[game]).length; // 많이 한 순서. 같으면 같은 등수
+      let hot = a.querySelector('.hot');
+      if (place > 3) { if (hot) hot.remove(); continue; }
+      if (!hot) { hot = document.createElement('b'); hot.className = 'hot'; a.append(hot); }
+      hot.textContent = `인기 ${place}위`;
     }
   };
 
