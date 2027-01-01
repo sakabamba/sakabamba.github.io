@@ -20,7 +20,7 @@
 | `index.html` | 첫 화면, 내 옷장, 돌아보는 사카 |
 | `closet.js` | 공용 옷장: 옷 그림, 얻는 조건, 게임에 입히기, 선물 장면 |
 | `online.js` | 모두의 플레이 수, 1등과 내 등수, 내 이름. 헤엄과 레이싱의 최고 기록을 읽어 서버로 보낸다 |
-| `firebase-rules.json` | 서버 잠금 규칙. 고친 뒤 Firebase 콘솔에 붙여 넣어야 적용된다. `rooms`와 `relay`는 버블 파이터의 온라인 2인용이 쓴다 |
+| `firebase-rules.json` | 서버 잠금 규칙. 고친 뒤 Firebase 콘솔에 붙여 넣어야 적용된다. `rooms`와 `relay`는 버블 파이터의 온라인 2인용과 레이싱의 온라인 경주가 함께 쓴다 |
 | `icon.svg` | 탭 아이콘 |
 
 ## 3. 지우거나 이름을 바꾸면 안 되는 것
@@ -32,7 +32,9 @@
 | `swim` | `saka-best` | 최고 점수 |
 | `grow` | `saka-grow-best` | 가장 많이 키운 단계 (1~12) |
 | `adventure` | `saka-adventure-best`, `saka-adventure-2-best` | 1장, 2장을 끝낸 가장 빠른 시간(초) |
-| `race` | `saka-race-best` | 가장 빠른 시간(초) |
+| `race` | `saka-race-best` | 세 바다 일주의 가장 빠른 시간(초). 옷과 순위는 이것만 읽는다 |
+| `race` | `saka-race-forest-best`, `saka-race-ice-best`, `saka-race-city-best` | 다른 길의 가장 빠른 시간(초) |
+| `race` | `saka-race-map`, `saka-race-who`, `saka-race-tone` | 마지막에 고른 길, 선수, 사카 몸 색 |
 | `dig` | `saka-dig-best`, `saka-dig-save`의 `gift` | 한 판 최고 밤바, 왕할아버지를 만났는지 |
 | `wash` | `saka-wash-best` | 씻긴 횟수 |
 | `dress` | `saka-dress-best` | 외출한 횟수 |
