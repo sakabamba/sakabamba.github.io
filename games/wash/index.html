@@ -424,7 +424,7 @@ const local = (px, py) => { const p = place(); return { x: (px - p.x) / p.s, y: 
 
 function press(px, py, key = false) {
   if (mode === 'out' && modeT > 0.4) { startBath(); return; }
-  if (!(mode === 'tub' && tool === 'wand') && nearDuck(px, py)) { quack(); if (mode === 'tub' && !key) { duck.drag = true; duck.head = false; duck.dx = px; duck.dy = py; } else if (mode === 'tub') duck.head = !duck.head; return; }
+  if (!(mode === 'tub' && tool === 'wand') && nearDuck(px, py)) { quack(); if (key) duck.head = !duck.head; else { duck.drag = true; duck.head = false; duck.dx = px; duck.dy = py; } return; }
   if (mode === 'tub') {
     washing = true;
     if (tool === 'wand') grow = { x: px, y: py, r: 5 };
@@ -478,9 +478,10 @@ function stopWash() {
   washing = false;
   if (duck.drag) { // 머리 근처에 놓으면 머리 위에 앉는다
     duck.drag = false;
-    const t = tubSpot();
-    if (mode === 'tub' && Math.hypot(duck.dx - t.x, duck.dy - (t.face - 58 * t.s)) < 65 * t.s) { duck.head = true; sfx.pop(); say(pick(['무거워.', '모자야?', '높은 데가 좋대.'])); warm += TUNE.tubPlay * 2; }
-    else { duck.swim = clamp((duck.dx - t.x) / (62 * t.s), -1, 1); if (mode === 'tub') splash(duckSpot().x, t.water); } // 어디에 놓아도 물 위로 퐁당
+    const h = headSpot();
+    if (Math.hypot(duck.dx - h.x, duck.dy - h.y) < 70 * h.s) { duck.head = true; sfx.pop(); say(pick(['무거워.', '모자야?', '높은 데가 좋대.'])); if (mode === 'tub') warm += TUNE.tubPlay * 2; }
+    else if (mode === 'tub') { const t = tubSpot(); duck.swim = clamp((duck.dx - t.x) / (62 * t.s), -1, 1); splash(duckSpot().x, t.water); } // 어디에 놓아도 물 위로 퐁당
+    else if (mode === 'bath' || mode === 'dry') { tipText = '오리를 머리 위로 끌어 봐요'; tip = 2.5; } // 바닥 제자리로 돌아간다
   }
 }
 /* ---------- 바디워시, 수건, 욕조, 오리 ---------- */
@@ -599,14 +600,18 @@ function tubSpot() { // 욕조와 물, 얼굴 자리
   const base = H - low - Math.max(0, (H - top - low - 215 * s) * 0.4), water = base - 104 * s;
   return { s, x: W / 2, base, water, face: water - 26 * s + (calm ? 0 : Math.sin(time * 1.4) * 2 * s) };
 }
+function headSpot() { // 오리가 앉는 머리 꼭대기 (욕조, 옆모습, 정면)
+  if (mode === 'tub') { const t = tubSpot(); return { x: t.x, y: t.face - 72 * t.s, s: t.s * 0.9 }; }
+  const p = place(), side = cur().name === 'side';
+  return { x: W / 2 + (side ? 59 * p.s * turnWidth() : 0), y: p.y - (side ? 62 : 70) * p.s, s: p.s * 0.75 };
+}
 function duckSpot() {
-  if (duck.drag) return { x: duck.dx, y: duck.dy, s: tubSpot().s };
+  if (duck.drag) return { x: duck.dx, y: duck.dy, s: headSpot().s };
+  if (duck.head) return headSpot();
   if (mode === 'tub') {
     const t = tubSpot();
-    if (duck.head) return { x: t.x, y: t.face - 72 * t.s, s: t.s * 0.9 };
     return { x: t.x + duck.swim * 92 * t.s, y: t.water - 8 * t.s + (calm ? 0 : Math.sin(time * 2.2) * 2 * t.s), s: t.s };
   }
-  if (duck.head && cur().name === 'front') { const p = place(); return { x: p.x, y: p.y - 70 * p.s, s: p.s * 0.75 }; }
   const s = H < 480 ? 1.1 : 1.6;
   return { x: Math.max(38, W / 2 - 330), y: H - 62 - 12 * s - (H < 480 ? 0 : 42), s };
 }
@@ -893,8 +898,7 @@ function drawWet(side) { // 젖은 곳은 은은한 물빛, 물방울은 큼직�
   }
 }
 function drawDuck() {
-  if (mode === 'turn' || mode === 'soak' || mode === 'title') return;
-  if (duck.head && cur().name !== 'front') return;
+  if (mode === 'title' || (!duck.head && (mode === 'turn' || mode === 'soak'))) return; // 머리 위에 있으면 돌아설 때도 함께
   const d = duckSpot();
   ctx.save();
   ctx.translate(d.x, d.y - Math.sin(duck.hop * Math.PI) * 12 * d.s); ctx.scale(d.s * (1 + duck.hop * 0.12), d.s * (1 - duck.hop * 0.12));
@@ -948,13 +952,12 @@ function drawSaka(side, dirty = true, blink = false) {
     ctx.rotate(t.tilt); drawThing(t.id); ctx.restore();
   }
 }
+function turnWidth() { // 돌아설 때 얇아졌다가 다른 면이 나온다
+  if (mode !== 'turn') return 1;
+  return modeT < 1 ? 1 - clamp((modeT - 0.7) / 0.3, 0, 0.95) : clamp((modeT - 1) / 0.3, 0.05, 1);
+}
 function drawBath() {
-  const s = cur(), p = place();
-  let sx = 1;
-  if (mode === 'turn') { // 얇아졌다가 다른 면이 나온다
-    const t = modeT - 1;
-    sx = t < 0 ? 1 - clamp((modeT - 0.7) / 0.3, 0, 0.95) : clamp(t / 0.3, 0.05, 1);
-  }
+  const s = cur(), p = place(), sx = turnWidth();
   dot(W / 2, H - 38, Math.min(W * 0.36, 260), 13, '#A98955');
   const w = calm ? 0 : Math.sin(time * 26) * 0.025 * wobble;
   ctx.save();
@@ -1004,7 +1007,7 @@ function drawBubble() {
   const w = ctx.measureText(bubble.text).width + 28;
   const inTub = mode === 'tub', t = tubSpot();
   const head = inTub ? t.x + 108 * t.s : p.x + (sideNo ? 34 : 40) * p.s, x = clamp(head, w / 2 + 10, W - w / 2 - 10);
-  const y = Math.max(H < 480 ? 82 : W >= 900 ? 120 : 184, inTub ? t.face - 62 * t.s : p.y - (duck.head && sideNo ? 88 : v.h / 2) * p.s - 34);
+  const y = Math.max(H < 480 ? 82 : W >= 900 ? 120 : 184, inTub ? t.face - 62 * t.s : p.y - (duck.head ? 88 : v.h / 2) * p.s - 34);
   ctx.beginPath(); ctx.roundRect(x - w / 2, y - 18, w, 36, 14);
   ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 7, y + 16); ctx.lineTo(x, y + 29); ctx.lineTo(x + 7, y + 16); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
