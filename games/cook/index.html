@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사카네 밥상 - 사카밤바 오락실</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<style>
+  :root { --ink: #2B2A33; --foam: #F1F2EF; --sun: #FFD166; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0A3642; }
+  body { color: #fff; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  button, a { font: inherit; color: var(--ink); touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+  canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #hud { position: fixed; left: calc(14px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); right: 14px; display: flex; flex-direction: column; align-items: flex-start; pointer-events: none; text-shadow: 0 2px 0 var(--ink), 0 0 5px var(--ink); }
+  #what { max-width: calc(100vw - 215px);  font-size: 20px; font-weight: 700; line-height: 1.25; }
+  #how { order: 3; margin-top: 4px; font-size: 16px; font-weight: 700; line-height: 1.3; }
+  #dots { display: flex; gap: 5px; margin-top: 4px; }
+  #dots i { width: 13px; height: 13px; border: 2px solid var(--ink); border-radius: 50%; background: #0A3642; }
+  #dots .on { background: var(--sun); } #dots .now { background: #fff; }
+  #btns { position: fixed; z-index: 4; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); display: flex; gap: 6px; }
+  #btns > * { min-width: 58px; height: 44px; padding: 0 7px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ink); border-radius: 10px; background: var(--foam); font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap; }
+  #main { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-width: 170px; height: 54px; padding: 0 20px; border: 4px solid var(--ink); border-radius: 16px; background: #F27D72; font-weight: 700; font-size: 19px; white-space: nowrap; animation: come .3s ease-out; }
+  @keyframes come { from { transform: translate(-50%, 80px); } }
+  #say { position: fixed; left: 0; top: 0; max-width: min(240px, 56vw); padding: 7px 13px; border: 3px solid var(--ink); border-radius: 14px 14px 14px 2px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.35; pointer-events: none; }
+  #card { position: fixed; z-index: 3; inset: 0; display: flex; align-items: center; justify-content: center; padding: 64px 12px 12px; background: rgba(10,54,66,.78); }
+  #card > div { width: 100%; max-width: 620px; max-height: 100%; overflow: auto; padding: 16px; border: 4px solid var(--ink); border-radius: 16px; background: var(--foam); color: var(--ink); text-align: center; }
+  #card h1 { margin: 0 0 4px; font-size: 25px; }
+  #card p { margin: 0 0 12px; line-height: 1.5; white-space: pre-line; }
+  #menu { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+  #menu button { position: relative; padding: 0 0 8px; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; background: #fff; }
+  #menu canvas { display: block; width: 100%; aspect-ratio: 39 / 33; border-bottom: 3px solid var(--ink); background: repeating-linear-gradient(90deg, rgba(255,255,255,.45) 0 14px, transparent 14px 28px), repeating-linear-gradient(rgba(255,255,255,.45) 0 14px, transparent 14px 28px), var(--mat); }
+  #menu b { display: block; margin-top: 6px; font-size: 17px; line-height: 1.3; }
+  #menu button:disabled { background: #DDE2E3; color: #4A555B; cursor: default; } #menu button:disabled canvas { filter: grayscale(1) brightness(.55) contrast(.5); }
+  #menu small { display: block; font-size: 12px; }
+  #menu .did { color: #1F7A46; font-weight: 700; font-size: 13px; }
+  #endPic { width: min(260px, 70%); aspect-ratio: 13 / 10; }
+  #stamp { position: absolute; margin: 4px 0 0 -62px; width: 82px; height: 82px; display: inline-flex; align-items: center; justify-content: center; border: 5px solid #D9304F; border-radius: 50%; background: rgba(255,255,255,.9); color: #D9304F; font-size: 38px; font-weight: 700; transform: rotate(12deg); animation: stamp .3s .2s ease-in backwards; }
+  @keyframes stamp { from { transform: rotate(12deg) scale(2.6); opacity: 0; } }
+  .big { min-height: 50px; width: 100%; border: 3px solid var(--ink); border-radius: 12px; background: var(--sun); font-weight: 700; font-size: 18px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (min-width: 700px) and (min-height: 600px) { #what { font-size: 28px; } #how { font-size: 21px; } #say { max-width: 330px; font-size: 21px; } #dots i { width: 18px; height: 18px; } #main { height: 62px; font-size: 23px; } }
+  @media (max-width: 420px) { #btns > * { min-width: 52px; font-size: 13px; } #what { font-size: 18px; } #how { font-size: 14px; } }
+  @media (orientation: portrait) { #dots { min-height: 17px; } #how { margin-top: 6px; } }
+  @media (orientation: landscape) and (max-height: 520px) { #main { left: 22%; height: 48px; min-width: 140px; font-size: 17px; } #hud { right: auto; max-width: 46vw; } #card { padding: 60px 12px 8px; } #card > div { padding: 10px 14px; } #endPic { width: 130px; } #stamp { width: 64px; height: 64px; font-size: 28px; } }
+  @media (prefers-reduced-motion: reduce) { #main, #stamp { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" role="img" aria-label="사카와 장을 보고 요리해서 먹는 게임. 누르거나 끌어서 하고, 키보드는 스페이스로 합니다."></canvas>
+<div id="hud" hidden><div id="what"></div><div id="how"></div><div id="dots"></div></div>
+<div id="say" hidden></div>
+<button id="main" type="button" hidden></button>
+<div id="btns"><a href="../../index.html">오락실</a><button id="menuBtn" type="button" hidden>요리책</button><button id="muteBtn" type="button">소리 끔</button></div>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle"><div><h1 id="cardTitle"></h1><div id="endBox" hidden><canvas id="endPic" width="520" height="400"></canvas><span id="stamp"></span></div><p id="cardText"></p><div id="menu"></div><button id="again" class="big" type="button" hidden>다른 요리 하기</button></div></div>
+<div id="news" class="sr" aria-live="polite"></div>
+
+<script src="../../closet.js"></script>
+<script>
+'use strict';
+const CLOSET = window.SakaCloset || { bake() {}, draw() {}, watch() {}, wear: {} }; // 오락실 공용 옷장에서 입은 옷
+CLOSET.bake();
+CLOSET.watch(); // 새 옷을 얻으면 선물 장면을 보여 준다
+
+/* ---------- 조정하기 쉬운 값 ---------- */
+const TUNE = {
+  flyTime: 1.5,      // 다음 장소로 슝 날아가는 시간(초)
+  openFirst: 4,      // 처음부터 할 수 있는 요리 수 (한 번 먹을 때마다 하나씩 늘어난다)
+  stirTurns: 5,      // 휘젓기에서 저어야 하는 양 (바퀴 수쯤)
+  stirGood: [0.5, 3.0], // 딱 좋은 빠르기 (1초에 몇 바퀴)
+  foamPops: 10,      // 터뜨려야 하는 거품 수
+  foamRise: 0.075,   // 거품이 차오르는 빠르기 (클수록 빨리 넘친다)
+  flips: 3,          // 뒤집는 횟수
+  fryTime: 2.6,      // 한 면이 노릇해지는 시간(초)
+  kneads: 14,        // 반죽을 치대는 횟수
+  bakeTime: 6,       // 오븐에서 딱 좋게 익는 시간(초)
+  bites: 7           // 다 먹기까지 먹는 횟수
+};
+
+/* ---------- 재료 그림 ----------
+   한가운데가 (0, 0), 크기는 60쯤. [길, 색, 선 색(없으면 진한 선, 0이면 선 없음), 선 굵기] */
+const INK = '#2B2A33';
+const ell = (x, y, a, b = a) => `M${x - a} ${y}a${a} ${b} 0 1 0 ${a * 2} 0a${a} ${b} 0 1 0 ${-a * 2} 0Z`;
+const star = (x, y, r, k = 0.48) => 'M' + Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, q = i % 2 ? r * k : r; return `${(x + Math.sin(a) * q).toFixed(1)} ${(y - Math.cos(a) * q).toFixed(1)}`; }).join('L') + 'Z';
+const ITEM = { // say: 집었을 때 사카의 말
+  seaweed: { name: '미역', say: '밥보다 미역.', art: [['M-20 26C-34 6-10 2-22-26C-2-20-8-2 0 26ZM0 26C-10 4 12-2 2-30C22-20 14 0 16 26ZM12 26C12 10 28 6 24-14C36 0 32 16 26 26Z', '#4E8A55'], ['M-14 18Q-16 2-14-10M8 18Q10-2 9-16', 0, '#2F5C3A', 3]] },
+  clam: { name: '조개', say: '안에 누구 계세요?', art: [['M0 22C-34 18-34-16 0-22C34-16 34 18 0 22Z', '#F7D9C4'], ['M0 20V-18M-2 20L-18-12M2 20L18-12M-4 20L-27 0M4 20L27 0', 0, '#C99A85', 3]] },
+  tofu: { name: '두부', say: '떨고 있어. 말랑말랑.', art: [['M-28-14L-14-26H30V12L16 24H-28Z', '#FFF8EC'], ['M-28-14H16V24M16-14L30-26', 0]] },
+  egg: { name: '달걀', say: '떨어뜨리면 안 돼. 나도 알이었어.', art: [['M0-26C18-26 25 2 20 14C14 28-14 28-20 14C-25 2-18-26 0-26Z', '#FFE3C4'], ['M-9-10Q-7-17-2-18', 0, '#fff', 4]] },
+  rice: { name: '쌀밥', say: '밥심으로 헤엄친다.', art: [['M-26 0C-28-26 28-26 26 0Z', '#fff'], ['M-30 0H30Q26 26 10 26H-10Q-26 26-30 0Z', '#5FA8D3'], ['M-12-10l5 2M4-12l5-2M0-4l5 1M-18-3l4 1', 0, '#C5CACE', 3]] },
+  carrot: { name: '당근', say: '눈이 좋아진대. 이미 커.', art: [['M14-16C30-10 22 4 10 10L-28 28C-30 20-8-16 14-16Z', '#FF9F40'], ['M17-15C12-30 20-30 21-18C26-32 34-26 25-14C38-16 36-8 23-9Z', '#7CB85C'], ['M2-6l6 6M-8 4l5 5', 0, '#D97A22', 3]] },
+  ketchup: { name: '케첩', say: '한 방울에 그림 한 장.', art: [['M-6-18H6L9-30H-9Z', '#fff'], ['M-14-16H14Q20-6 18 26H-18Q-20-6-14-16Z', '#F2564B'], [ell(0, 7, 9), '#fff', 0], [star(0, 7, 6), '#F2564B', 0]] },
+  milk: { name: '우유', say: '키 크면 어떡하지.', art: [['M-16-12L-8-28H10L18-12V28H-16Z', '#fff'], ['M-16 0H18V18H-16Z', '#5FA8D3'], ['M-16-12H18M-8-28L2-12', 0]] },
+  flour: { name: '밀가루', say: '에취. 아직 안 했어.', art: [['M-20-22Q0-30 20-22L24 26Q0 32-24 26Z', '#FFF4D6'], ['M-20-22Q0-14 20-22', 0], ['M0 18V0M0 4Q-10 2-10-7Q0-6 0 4M0 4Q10 2 10-7Q0-6 0 4M0 13Q-10 11-10 3Q0 4 0 13M0 13Q10 11 10 3Q0 4 0 13', '#E9B44C', INK, 2.5]] },
+  berry: { name: '딸기', say: '하나만 먹어 보면 안 돼?', art: [['M0 28C-28 10-28-16-8-16Q0-18 8-16C28-16 28 10 0 28Z', '#F2564B'], ['M-16-16Q-6-28 0-18Q6-28 16-16Q6-8 0-14Q-6-8-16-16Z', '#7CB85C'], ['M-10-2v3M0 2v3M10-2v3M-5 11v3M6 11v3', 0, '#FFD166', 3]] },
+  tomato: { name: '토마토', say: '얼굴 빨개졌어. 얘가.', art: [[ell(0, 3, 26, 23), '#F2564B'], ['M0-18L-14-22L-6-14L-10-4L0-11L10-4L6-14L14-22Z', '#7CB85C', INK, 3], ['M-17 2Q-16-7-10-9', 0, '#fff', 4]] },
+  cheese: { name: '치즈', say: '쥐가 오면 내가 지킬게.', art: [['M-28 4L20-22L28 4V24H-28Z', '#FFD166'], ['M-28 4H28', 0], [ell(-10, 14, 5), '#E0A93A', INK, 2.5], [ell(13, 15, 4), '#E0A93A', INK, 2.5], [ell(13, -6, 5, 4), '#E0A93A', INK, 2.5]] },
+  mushroom: { name: '버섯', say: '우산이 작네.', art: [['M-9 2H9L12 26Q0 31-12 26Z', '#FFF4D6'], ['M-28 4C-28-32 28-32 28 4Q0 12-28 4Z', '#C98A5E'], [ell(-11, -9, 5, 4), '#F4DCC0', 0], [ell(9, -13, 6, 4), '#F4DCC0', 0]] },
+  gim: { name: '김', say: '나보다 까맣다.', art: [['M-26-22H22L28 22H-20Z', '#33463C'], ['M-18-12H14M-15 0H18M-12 12H21', 0, '#4E6A58', 3]] },
+  cucumber: { name: '오이', say: '아삭. 소리만 냈어.', art: [['M-28 16C-34 6 10-28 24-22C34-16-8 26-28 16Z', '#7CB85C'], ['M-18 9l3 3M-5 0l3 3M9-10l3 3', 0, '#4E8A3E', 4]] },
+  ricecake: { name: '떡', say: '목 막혀. 천천히.', art: [['M-28-14Q-28-24-16-24H18Q28-24 28-14T18-4H-16Q-28-4-28-14Z', '#fff'], ['M-28 14Q-28 4-16 4H18Q28 4 28 14T18 24H-16Q-28 24-28 14Z', '#fff'], [ell(20, -14, 4, 7), '#E6E8E6', INK, 2.5], [ell(20, 14, 4, 7), '#E6E8E6', INK, 2.5]] },
+  fishcake: { name: '어묵', say: '이름이 좀 무서워.', art: [['M-24-18Q-12-28 0-20T26-18V14Q12 24 0 16T-24 18Z', '#E3B07A'], ['M-14-8Q-4-14 4-8M-4 6Q6 0 14 6', 0, '#B9824E', 3]] },
+  gochujang: { name: '고추장', say: '매워. 아직 뚜껑도 안 열었는데.', art: [['M-24-10H24V20Q24 28 16 28H-16Q-24 28-24 20Z', '#D9304F'], ['M-27-24H27V-9H-27Z', '#F2667F'], ['M-8 2Q8-2 8 12Q2 20-6 18Q4 12-8 2Z', '#FFD166', INK, 2.5]] },
+  onion: { name: '대파', say: '안 울어. 원래 이런 눈이야.', art: [['M-20 28L-26 20L4-6C2-22 10-30 20-32C18-22 20-16 30-20C28-8 18-2 8 0Z', '#8CCB6E'], ['M-20 28L-26 20L-8 4L0 11Z', '#fff'], ['M-23 24l-6 4', 0]] },
+  ice: { name: '얼음', say: '머리가 띵해. 아직 안 먹었어.', art: [['M-26-12L0-26L26-12V14L0 28L-26 14Z', '#BFE9F7'], ['M-26-12L0 2L26-12M0 2V28', 0], ['M-17 0V9', 0, '#fff', 4]] },
+  redbean: { name: '팥', say: '하나 둘 셋… 많아.', art: [['M-24-10H24L20 26H-20Z', '#D9B98A'], [ell(-12, -12, 9, 7), '#8E3B3B', INK, 3], [ell(4, -16, 9, 7), '#8E3B3B', INK, 3], [ell(15, -10, 9, 7), '#8E3B3B', INK, 3], ['M-12 8H12', 0]] },
+  choco: { name: '초콜릿', say: '녹기 전에 가자. 빨리.', art: [['M-22-26H22V26H-22Z', '#7A4B32'], ['M-22-9H22M-22 9H22M0-26V26', 0, INK, 3], ['M-25 2H25V29H-25Z', '#F27D72']] },
+  bun: { name: '햄버거 빵', say: '폭신해. 베고 자도 돼?', art: [['M-28 2C-30-32 30-32 28 2Z', '#E9A85B'], ['M-28 6H28Q30 24 16 24H-16Q-30 24-28 6Z', '#E9A85B'], ['M-12-14l4 2M0-19l4 1M11-13l3 3M-2-9l4 1', 0, '#FFF4D6', 4]] },
+  patty: { name: '고기', say: '이건 누구 고기야? 나는 아니지?', art: [['M-28 2C-30-22 30-22 28 2C30 24-30 24-28 2Z', '#9A5A3A'], ['M-16-4l6 4M2-8l6 4M-4 8l6 3M14 4l5 3', 0, '#6B3A24', 3.5]] },
+  lettuce: { name: '양상추', say: '머리에 쓰면 모자야.', art: [['M0 26C-20 28-32 16-28 2C-34-8-24-22-12-20C-6-30 10-30 14-20C28-22 34-6 28 4C32 18 18 28 0 26Z', '#9BDE8B'], ['M0 22V-12M0 6Q-10 0-16-8M0 2Q10-4 15-12M0 14Q-9 12-16 6M0 12Q9 10 16 4', 0, '#5FA84C', 3]] },
+  noodle: { name: '라면', say: '꼬불꼬불. 파마했네.', art: [['M-28-20H28V22H-28Z', '#FFD166'], ['M-22-12q5-6 11 0t11 0t11 0t11 0M-22-2q5-6 11 0t11 0t11 0t11 0M-22 8q5-6 11 0t11 0t11 0t11 0M-22 17q5-6 11 0t11 0t11 0t11 0', 0, '#D98E2B', 3.5]] },
+  cone: { name: '과자 콘', say: '뾰족해. 마이크 아니야.', art: [['M-20-22H20L0 30Z', '#E9B060'], ['M-13-20L7 10M0-22L12-4M13-20L-7 10M0-22L-12-4', 0, '#B9782F', 2.5], ['M-24-28H24V-18H-24Z', '#F2C98A']] },
+  // 아래는 목록에 절대 안 나오지만 사카가 사고 싶어 하는 것 (비밀 재료)
+  duck: { name: '고무 오리', odd: true, say: '얘는 먹는 거 아니야. 친구야.', eat: '국물에서 꽥 소리가 나.', art: [['M-28 2C-18 6-12 2-6-2C-12-26 18-32 20-12C22-6 18-4 17-1C26 6 20 20 4 20H-12C-24 20-28 10-28 2Z', '#FFD166'], ['M19-15C30-16 32-8 19-8Z', '#FF8A4D'], [ell(9, -15, 2.8), INK, 0], ['M-12 7Q-4 15 4 7', 0]] },
+  sock: { name: '양말 한 짝', odd: true, say: '한 짝이라 반값이야.', eat: '양말이 씹혀. 쫄깃한데 이상해.', art: [['M-12-28H12V4Q14 10 24 12Q34 24 20 27H0Q-14 26-12 8Z', '#B58CF0'], ['M-12-18H12M-12-8H12', 0, '#FFF4D6', 5]] },
+  candy: { name: '별사탕', odd: true, say: '딱 하나만. 백 개 들었지만.', eat: '별이 와작와작. 달콤한 밤하늘 맛.', art: [[star(-9, -7, 17, 0.62), '#FF9FC4'], [star(12, 10, 15, 0.62), '#9BE1F2'], [star(-13, 17, 10, 0.62), '#FFD166']] },
+  rock: { name: '돌멩이', odd: true, say: '고향 생각이 나서.', eat: '돌이 나왔어. 내가 넣었어.', art: [['M-28 18C-32-4-14-22 6-20C28-18 34 8 26 20Q0 28-28 18Z', '#A7ADB3'], ['M-12-4l8 6M8-8l5 7', 0, '#7E858C', 3]] },
+  boot: { name: '장화', odd: true, say: '요리할 때 국물 튀잖아.', eat: '장화 국물이 제일 깊은 맛이래. 장화 깊이만큼.', art: [['M-14-28H10V6Q26 6 28 24H-16Z', '#4E8FD6'], ['M-16-24H12', 0, '#FFD166', 6], ['M-16 24H28', 0, INK, 7]] }
+};
+const MORE_SAY = { // 집었을 때 하는 말을 더 늘린 것
+  seaweed: ['흔들흔들 친구야.', '머리에 쓰면 가발이지.'],
+  clam: ['똑똑. 이사 왔어요.', '진주 나오면 반반이야.'],
+  tofu: ['지우개 아니야. 지워 봤어.', '얘보다 말랑한 건 나뿐이야.'],
+  egg: ['굴러가면 내가 잡을게. 입으로.', '누가 먼저야? 닭이야, 달걀이야?'],
+  rice: ['김 나는 밥이 최고야.', '쌀 한 톨도 안 남길 거야.'],
+  carrot: ['토끼가 쳐다봐.', '눈사람 코 하나 샀습니다.'],
+  ketchup: ['케첩이 맞아, 케찹이 맞아?', '옷에 묻으면 안 입은 척해야지.'],
+  milk: ['콧수염 생기는 음료수야.', '흔들지 마. 놀란대.'],
+  flour: ['하얀 가루 나라에 온 걸 환영해.', '재채기하면 눈사람 돼.'],
+  berry: ['씨가 밖에 있어. 신기해.', '빨간 게 맛있대. 얘 말이야.'],
+  tomato: ['과일이야, 채소야? 얘도 모른대.', '통통하다. 친구 하자.'],
+  cheese: ['구멍은 누가 먹었어?', '쭈욱 늘어날 생각에 신나.'],
+  mushroom: ['비 오면 같이 쓰자.', '점은 콕콕 누가 찍었지?'],
+  gim: ['밤하늘 한 장 주세요.', '바스락. 몰래 못 먹어.'],
+  cucumber: ['얼굴에 붙이면 피부 좋아진대.', '시원하게 생겼네.'],
+  ricecake: ['쫀득쫀득. 볼 같아.', '베개로 써도 되겠다.'],
+  fishcake: ['사촌은 아니지? 확인했어.', '물결 모양이네. 바다 생각나.'],
+  gochujang: ['보기만 해도 땀나.', '용감한 물고기만 살 수 있어.'],
+  onion: ['깃발 대신 흔들까?', '길쭉하다. 나는 통통한데.'],
+  ice: ['녹기 전에 뛰자. 헤엄치자.', '투명해서 안 산 줄 알았어.'],
+  redbean: ['콩 심은 데 콩 나고 팥 산 데 빙수 난다.', '한 알씩 이름 지어 줄까?'],
+  choco: ['한 조각은 배달비야.', '이건 밤에 먹으면 더 맛있어.'],
+  bun: ['빵 사이에 누우면 나도 버거야.', '깨 떨어졌다. 주워 먹자.'],
+  patty: ['지글지글 소리가 벌써 들려.', '고기 앞에선 모두 평등해.'],
+  lettuce: ['치마 입은 채소야.', '겹겹이 입었네. 추웠구나.'],
+  noodle: ['미용실에서 본 머리야.', '부스러기는 내 거야.'],
+  cone: ['고깔모자로 써도 되겠다.', '바삭. 아직 안 깨물었어.'],
+  duck: ['목욕탕에서 본 애다!', '꽥. 계산은 얘가 한대.'],
+  sock: ['나머지 한 짝은 어디 있을까.', '발은 없지만 마음에 들어.'],
+  candy: ['하늘에서 떨어진 거래. 믿어.', '이 닦으면 되지. 이가 없네.'],
+  rock: ['단단하고 말이 없어. 좋은 친구야.', '이름은 돌돌이야.'],
+  boot: ['물고기한테 장화라니. 사자.', '비 오면 물 담아 놓을게.']
+};
+const pickSay = id => [ITEM[id].say, ...MORE_SAY[id]];
+const small = d => d.replace(/(-?\d+)[ ]?(-?\d+)/g, (_, x, y) => `${small.x(x)} ${(y * 0.23).toFixed(1)} `); // 사카 그림을 토핑 크기로 줄인다
+small.x = x => +((Number(x) + 37) * 0.23).toFixed(1);
+const TOPPING = { // 꾸미기에 쓰는 것 (집에 있던 것)
+  chili: [['M-20-12C-4-20 14-8 24 16C4 18-16 8-20-12Z', '#E2332B', INK, 3], ['M-20-12Q-28-14-30-22', 0, '#4E8A3E', 5], ['M-10-6Q2-6 10 4', 0, '#fff', 3]],
+  leaf: [['M0 14C-16 4-12-14 0-18C12-14 16 4 0 14Z', '#7CB85C', INK, 3], ['M0 12V-8', 0, '#4E8A3E', 2.5]],
+  cstar: [[star(0, 0, 15, 0.55), '#FF9F40', INK, 3]],
+  heart: [['M0 14C-26-2-14-20 0-8C14-20 26-2 0 14Z', '#F2667F', INK, 3]],
+  saka: [ // 작은 사카 (옆모습을 줄인 것)
+    [small('M-104 0C-122-8-134-30-154-32C-147-12-147 12-154 32C-134 30-122 8-104 0Z'), '#A7ADB3', INK, 2.6],
+    [small('M-115 0C-80-40-30-58 15-52C60-46 80-20 80 4C80 36 45 54 5 54C-40 54-85 30-115 0Z'), '#C5CACE', INK, 2.6],
+    [small('M-106 6C-60 20 0 27 76 14C72 36 42 49 5 49C-36 49-78 30-106 6Z'), '#F1F2EF', 0],
+    [ell(small.x(16), -2.8, 3.1) + ell(small.x(62), -2.8, 3.1), '#fff', INK, 1.6], [ell(small.x(18), -2.6, 1.3) + ell(small.x(64), -2.6, 1.3), INK, 0],
+    [small('M28 12L52 12L40 31Z'), '#111116', '#111116', 1]],
+  tslice: [[ell(0, 0, 14), '#F2564B', INK, 3], [ell(-5, 0, 3, 5) + ell(5, 0, 3, 5), '#FFC4A8', 0]],
+  cherry: [[ell(0, 5, 11), '#D9304F', INK, 3], ['M0-5Q2-16 11-18', 0, '#4E8A3E', 3.5], ['M-5 2Q-4-1-1-2', 0, '#fff', 3]],
+  cream: [['M-15 10Q-20 0-8-2Q-8-12 2-17Q0-10 8-4Q20 0 15 10Q0 16-15 10Z', '#fff', INK, 3]],
+  cbit: [['M-12 8L2-12L12 8Z', '#FFD166', INK, 3]],
+  flag: [['M-6 16V-18', 0, INK, 4], ['M-6-18H14L8-11L14-4H-6Z', '#5CCFDB', INK, 3]],
+  gimbit: [['M-13-9L9-13L14 8L-9 13Z', '#33463C', INK, 3], ['M-6-4L6-6', 0, '#5E7D69', 2.5]],
+  sesame: [['M-9-5l4 3M4-9l3 4M-4 6l4 3M8 4l-3 4', 0, '#C98A3E', 4]]
+};
+
+/* ---------- 요리 ----------
+   need: 살 것, steps: 요리 순서, top: 꾸미기 재료, sauce: 뿌리는 소스 [이름, 색] */
+const ORDER = ['soup', 'omu', 'cake1', 'burger', 'icecream', 'pizza', 'gimbap', 'sakapan', 'tteok', 'ramen', 'bingsu', 'mandu', 'party', 'tteokguk'];
+const RECIPES = [
+  { id: 'soup', name: '미역국', need: { seaweed: 1, clam: 2, tofu: 1 }, liquid: '#CFE0B0', top: ['cstar', 'leaf', 'sesame', 'saka'],
+    steps: [['chop', 'tofu', 4], ['drop', 'pot', ['seaweed', 'clam', 'tofu']], ['stir', 'pot'], ['foam'], ['salt', '소금', '#fff'], ['deco']] },
+  { id: 'omu', name: '오므라이스', need: { egg: 2, rice: 1, carrot: 1, ketchup: 1 }, liquid: '#FFE07A', top: ['leaf', 'tslice', 'saka', 'flag'], sauce: ['케첩', '#E23D34'],
+    steps: [['crack', 2], ['stir', 'bowl'], ['chop', 'carrot', 5], ['drop', 'pan', ['rice', 'carrot']], ['flip', '#FFD95E'], ['deco']] },
+  { id: 'cake1', name: '팬케이크', need: { flour: 1, egg: 1, milk: 1, berry: 1 }, liquid: '#FBE8B8', top: ['berry', 'cream', 'cherry', 'saka'], sauce: ['꿀', '#E9962E'],
+    steps: [['crack', 1], ['drop', 'bowl', ['flour', 'milk']], ['stir', 'bowl'], ['flip', '#F6D38A'], ['chop', 'berry', 3], ['deco']] },
+  { id: 'pizza', name: '피자', need: { flour: 1, tomato: 1, cheese: 1, mushroom: 2 }, liquid: '#E2553F', top: ['tslice', 'cbit', 'leaf', 'saka'], sauce: ['치즈 소스', '#FFE07A'],
+    steps: [['knead'], ['chop', 'tomato', 4], ['chop', 'mushroom', 4], ['drop', 'dough', ['tomato', 'mushroom', 'cheese']], ['bake', 'pizza'], ['deco']] },
+  { id: 'gimbap', name: '김밥', need: { gim: 1, rice: 1, carrot: 1, cucumber: 1 }, liquid: '#fff', top: ['sesame', 'cstar', 'leaf', 'saka'],
+    steps: [['chop', 'carrot', 5], ['chop', 'cucumber', 5], ['drop', 'gim', ['rice', 'carrot', 'cucumber']], ['roll'], ['chop', 'rolled', 6], ['deco']] },
+  { id: 'tteok', name: '떡볶이', need: { ricecake: 2, fishcake: 1, gochujang: 1, onion: 1 }, liquid: '#E2482F', top: ['sesame', 'leaf', 'heart', 'saka'],
+    steps: [['chop', 'fishcake', 4], ['chop', 'onion', 6], ['drop', 'pot', ['ricecake', 'fishcake', 'gochujang', 'onion']], ['stir', 'pot'], ['salt', '고춧가루', '#F2564B'], ['foam'], ['deco']] },
+  { id: 'bingsu', name: '팥빙수', need: { ice: 2, redbean: 1, milk: 1, berry: 1 }, liquid: '#EAF8FD', top: ['berry', 'cherry', 'cream', 'flag', 'saka'], sauce: ['초코 시럽', '#6B4029'],
+    steps: [['stir', 'ice'], ['chop', 'berry', 4], ['drop', 'bowl', ['milk', 'redbean', 'berry']], ['deco']] },
+  { id: 'party', name: '초코 케이크', need: { flour: 1, egg: 2, milk: 1, choco: 1 }, liquid: '#9A6547', top: ['berry', 'cream', 'cherry', 'heart', 'saka'], sauce: ['생크림', '#FFFFFF'],
+    steps: [['crack', 2], ['chop', 'choco', 5], ['drop', 'bowl', ['flour', 'milk', 'choco']], ['stir', 'bowl'], ['salt', '설탕', '#fff'], ['bake', 'party'], ['deco']] },
+  { id: 'burger', name: '햄버거', need: { bun: 1, patty: 1, lettuce: 1, tomato: 1, cheese: 1 }, liquid: '#E9A85B', top: ['leaf', 'tslice', 'cbit', 'flag', 'saka'], sauce: ['케첩', '#E23D34'],
+    steps: [['chop', 'lettuce', 4], ['chop', 'tomato', 3], ['flip', '#A8623E'], ['stack', ['bun0', 'lettuce', 'patty', 'cheese', 'tomato', 'bun1']], ['deco']] },
+  { id: 'icecream', name: '아이스크림', need: { cone: 1, milk: 1, berry: 1, choco: 1, ice: 1 }, liquid: '#FFF4E4', top: ['cherry', 'berry', 'heart', 'cstar', 'saka'], sauce: ['초코 시럽', '#6B4029'],
+    steps: [['stir', 'ice'], ['chop', 'choco', 4], ['drop', 'bowl', ['milk', 'berry', 'choco']], ['stir', 'bowl'], ['stack', ['cone', 'scoop1', 'scoop2', 'scoop3']], ['deco']] },
+  { id: 'sakapan', name: '사카빵', need: { flour: 1, milk: 1, egg: 1, redbean: 1 }, liquid: '#F7DDAE', top: ['berry', 'cream', 'heart', 'leaf', 'saka'], sauce: ['꿀', '#E9962E'],
+    steps: [['crack', 1], ['drop', 'bowl', ['flour', 'milk', 'redbean']], ['stir', 'bowl'], ['pour', 2], ['bake', 'sakapan'], ['deco']] },
+  { id: 'ramen', name: '라면', need: { noodle: 1, egg: 1, onion: 1, mushroom: 1 }, liquid: '#E8893A', top: ['chili', 'leaf', 'sesame', 'gimbit', 'saka'],
+    steps: [['chop', 'onion', 6], ['chop', 'mushroom', 3], ['drop', 'pot', ['noodle', 'mushroom', 'onion']], ['salt', '스프', '#F2A23E'], ['foam'], ['deco']] },
+  { id: 'mandu', name: '만둣국', need: { flour: 1, tofu: 1, onion: 1, mushroom: 1 }, liquid: '#F1E6C8', top: ['chili', 'leaf', 'cstar', 'sesame', 'saka'],
+    steps: [['knead'], ['chop', 'tofu', 5], ['drop', 'bowl', ['tofu', 'onion', 'mushroom']], ['fold', 2], ['salt', '소금', '#fff'], ['deco']] },
+  { id: 'tteokguk', name: '떡국', need: { ricecake: 2, egg: 1, onion: 1, gim: 1 }, liquid: '#F4EFE0', top: ['gimbit', 'cstar', 'leaf', 'sesame', 'saka'],
+    steps: [['chop', 'ricecake', 6], ['chop', 'gim', 5], ['drop', 'pot', ['ricecake', 'egg', 'onion']], ['stir', 'pot'], ['salt', '소금', '#fff'], ['deco']] }
+];
+RECIPES.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)); // 요리책에 나오는 차례이자 열리는 차례
+
+/* ---------- 사카의 말 ---------- */
+const LINES = {
+  mart: ['목록대로만 살 거야. 정말로.', '카트 타면 안 되지?', '배고플 때 장 보면 큰일 나.', '카트 바퀴 하나가 꼭 삐걱거려.', '오늘의 할인은 나야. 안 팔아.', '쪽지는 내가 봤어. 까먹었지만.', '시원한 냉장 코너에서 살고 싶다.'],
+  again: ['그건 다 샀어.', '그만 사. 카트가 울어.', '하나면 돼. 욕심쟁이.', '그거 벌써 카트에서 자고 있어.', '쪽지 다시 봐 봐.'],
+  odd: ['목록엔 없는데… 하나만.', '이건 꼭 필요해. 왜인지는 몰라.', '눈이 마주쳤어. 사야 해.', '쓸모는 나중에 생각하자.', '엄마한테는 비밀이야.'],
+  full: ['참아야 해. 지갑이 얇아졌어.', '비밀 재료는 하나면 돼.', '비밀이 두 개면 비밀이 아니야.', '손이 모자라. 원래 없지만.'],
+  got: ['다 샀다! 계산하러 가자.', '쪽지에 체크 다 했다! 뿌듯해.', '빠진 거 없지? 나 챙겼어?', '장보기 달인 사카 나가신다.'],
+  scan: ['삑. 나도 해 보고 싶었어.', '삑 소리 중독돼.', '삑. 내 이름도 찍히나?'],
+  paid: ['다 찍었다! 삑삑 소리가 아직 들려.', '계산 끝! 배고파. 빨리 가자.', '영수증이 나보다 길어.', '문어 아저씨, 또 올게요.', '봉투에 나도 들어갈 뻔했어.'],
+  flyK: ['주방으로 슝!', '배고프니까 전속력!', '배에서 꼬르륵. 출발!', '길 비켜라. 배고픈 물고기 간다!'], flyT: ['식탁으로 슝!', '식기 전에 슝!', '국물 쏟지 마. 나한테 하는 말이야.', '냄새가 나보다 먼저 도착했대!'],
+  chop: ['탁탁탁. 나 지금 멋있지?', '리듬이 중요해.', '손 조심. 나는 손이 없어.', '도마 위의 음악가야.', '얇게도 좋고 두껍게도 좋아.', '칼은 셰프만 잡는 거야. 너 말이야.'],
+  tooThin: ['거긴 방금 썰었어.', '너무 얇아. 종이야?'],
+  crack: ['톡. 안녕?', '미안, 동생아.', '노른자야, 세상은 이렇게 밝아.', '껍데기 안에 나 없지?', '동그란 해가 떴어.'], twin: ['노른자가 두 개야! 쌍둥이!'],
+  drop: { // 담는 곳마다 다른 말
+    pot: ['퐁당.', '목욕 잘해.', '물 온도 괜찮아?', '다음 손님 들어가세요.'],
+    bowl: ['쏙.', '다 같이 모여.', '자리 많아. 천천히 들어와.', '섞이기 전에 인사해.'],
+    pan: ['치익. 뜨거우면 말해.', '볶으면 친해진대.', '지글지글. 배고픈 소리야.'],
+    dough: ['여기 누워. 푹신해.', '피자 이불 덮을 사람?', '자리 비워 둬. 치즈 온대.'],
+    gim: ['김 이불 위에 눕자.', '줄 맞춰. 차렷.', '꾹꾹 펴. 돌돌 말 거니까.', '옆 친구랑 사이좋게.']
+  },
+  stirFast: ['으악, 튀었어! 표정은 그대로야.', '얼굴에 튀었어. 맛은 좋아.', '태풍이다! 꼭 잡아!', '나 방금 세수했어. 소스로.'], stirSlow: ['졸려. 좀 더 빨리.', '숟가락이 자고 있어.', '달팽이가 지나갔어.'], stir: ['빙글빙글. 좋은 빠르기야.', '나도 들어가서 돌고 싶다.', '이 빠르기, 아주 맛있어.', '회오리 안에 소원 빌었어.', '냄새가 올라온다. 킁.'],
+  foam: ['보글보글. 터뜨려!', '넘친다, 넘친다!', '거품이 나보고 놀러 오래.', '톡톡톡. 기분 좋은 소리.'], over: ['넘쳤다! 바닥이 먼저 먹었어.', '으악, 거품 산이다!', '냄비가 재채기했어.'],
+  salt: ['솔솔. 조금만, 조금만.', '눈 내리는 것 같아.', '톡톡. 흔들흔들. 춤추는 거야?', '간은 마음으로 보는 거래.'], saltMuch: ['멈춰! 바다가 되겠어.', '그만! 미역도 짜대!', '소금아, 이제 집에 가.'],
+  toss: ['높이!', '돈다 돈다!', '날아라!', '빙글! 착지까지 봐야 해.', '와, 천장에 붙는 줄 알았어.'], head: ['모자가 생겼어. 따끈해.', '앗, 머리로 받았어. 이것도 실력이야.', '따뜻한 베레모야.', '머리카락이 생겼다! 맛있는 머리카락.'], early: ['아직 하얘. 그래도 돌았어.', '얘 아직 잠이 덜 깼어.', '말랑말랑. 조금 더 기다려 주지.'], burnt: ['조금 탔어. 조금… 많이.', '까만 것도 매력이야.', '숯 친구가 생겼어.'], gold: ['노릇노릇! 완벽해.', '황금이다! 부자 됐어.', '이 색깔, 상 줘야 해.'],
+  knead: ['에잇. 에잇. 화난 거 아니야.', '말랑말랑해졌어. 나 같아.', '더 세게!', '반죽아, 미안. 사랑해서 그래.', '스트레스가 쫙 풀려.', '빵빵해져라!'],
+  bake: ['아직이야. 안 열어 볼게.', '부푼다, 부푼다.', '냄새 좋다. 지금인가?', '오븐 안이 여름이야.', '문 열면 안 돼. 참아. 참아.', '땡 소리 기다리는 중.'],
+  roll: ['돌돌. 이불 같아.', '나도 말아 줘.', '이불 정리 잘하네.', '꼭꼭 숨어라. 당근 보일라.'],
+  stack: ['흔들흔들. 잘 보고 떨어뜨려!', '높은 데는 무서워. 안 무서운 얼굴이지만.', '나는 안 흔들려. 네가 흔들려.', '하늘까지 쌓자. 접시가 허락하면.'], stackGood: ['딱! 자석이야?', '완벽한 자리야.', '소름. 비늘이 섰어.', '건축가야?'], stackSo: ['조금 삐딱해. 멋이야.', '기울었어. 나도 같이 기울일게.', '이것도 예술이야.', '바람이 불었나 봐.'], stackMiss: ['미끄러졌다! 다시.', '도망갔어. 바닥으로.', '재료가 수영하러 갔어.', '으악. 못 본 척할게.'], stackOdd: ['내가 산 것도 올릴 거야. 말리지 마.'],
+  fold: ['꼬집꼬집. 살살.', '만두 입을 다물려 줘.', '주름이 생겼어. 할머니 만두야.', '예쁘다. 만두 미용실이야.', '한 땀 한 땀.'], foldBody: ['옆구리는 안 돼! 터진다!', '배를 누르면 나도 싫어.'],
+  pour: ['나처럼 생긴 틀이야. 잘생겼다.', '꾹 누르고 있으면 쭈욱.', '쪼르르. 듣기 좋다.', '내 몸매가 이렇게 생겼구나.'], pourLow: ['조금만 더. 꼬리가 비었어.'], pourOver: ['넘쳤다! 통통한 내가 됐어.', '흘렀어. 살쪘다고 하자.', '반죽이 탈출한다!', '배부른 사카가 됐어.'], pourGood: ['딱 맞아. 붕어빵이네. 아니, 사카빵.', '거울인 줄 알았어.', '꼬리 끝까지 완벽해.'],
+  deco: ['예술이야. 먹기 아까워. 거짓말이야.', '어, 나잖아? 나는 먹지 마.', '작은 나를 올려 줘. 많이.', '더 올려. 더.', '화가 선생님, 사인해 주세요.', '여기에도 하나. 저기에도 하나.', '이 접시는 박물관에 보내자.', '나 몰래 하나 먹어도 돼?']
+};
+const LOVE = { // 쓰다듬고 찌를 때, 혼자 있을 때의 반응
+  pet: ['더. 거기 좋아.', '쓰담쓰담 일등이야.', '나 지금 웃고 있어. 안 보이지?', '꼬리가 저절로 흔들려.', '요리보다 이게 더 좋은데.', '미끌미끌하지? 타고났어.', '한 번 더. 아니, 두 번 더.', '녹는다. 버터처럼.', '4억 년 만의 쓰담이야.', '손이 따뜻하네.', '잠들 것 같아. 눈 뜨고.', '나도 네가 좋아. 이 얼굴로 말하는 거야.', '손길이 국물보다 따뜻해.', '이마 말고 정수리. 어, 거기.', '쓰다듬으면 키 큰대. 내가 지었어.', '골골골. 고양이한테 배웠어.', '비늘이 반짝반짝해졌어.', '셰프가 이렇게 귀여워도 돼? 나 말이야.'],
+  long: ['이러다 국 탄다. 그래도 계속해.', '나 오늘 일 안 할래.', '행복 게이지가 꽉 찼어. 표정은 그대로고.'],
+  poke: ['왜.', '콕. 나도 콕.', '불렀어?', '나는 재료 아니야.', '배고픈 거 들켰어?', '볼살 아니고 아가미야.', '누르면 밤바 소리 나. 밤바.', '간 보라고? 아.', '간지러워. 히히. 말로 웃었어.', '초인종 아니야. 딩동.', '누구세요?', '한 번 더 누르면 소원 들어줄게. 작은 거.', '말랑하지? 비결은 미역이야.'],
+  end: ['벌써 끝이야?', '손 어디 갔어.', '…조금만 더 하지.'],
+  good: ['우리 손발이 잘 맞네. 나는 둘 다 없지만.', '방금 그거 멋있었어!', '박수. 마음으로 쳤어.', '제자로 받아 줄래?', '셰프님이라고 불러도 돼?', '와, 나 방금 눈 깜빡이는 것도 잊었어.', '주방의 마법사다!'],
+  bad: ['괜찮아. 내 입은 너그러워.', '이런 맛도 세상에 필요해.', '못 본 걸로 할게. 눈은 뜨고 있었지만.', '실수는 양념이야.', '배에 들어가면 다 똑같아.'],
+  idle: { // 단계마다 혼잣말
+    chop: ['도마야, 괜찮아?', '탁탁 소리 들으면 배고파져.'], crack: ['껍데기는 모자로 쓸래.', '살살. 아기 다루듯이.'], drop: ['빠뜨린 거 없나? 나 말고.', '다 들어갔어?'],
+    stir: ['저으면서 노래해도 돼. 밤바밤바.', '회오리다. 작은 회오리.'], foam: ['왕거품이 나보다 잘생겼으면 어떡해.', '뜨끈뜨끈. 목욕탕 같아.'], salt: ['눈 감고 넣지 마. 나는 못 감아.', '솔솔. 눈 온다.'],
+    flip: ['팬 잘 봐. 나 말고 팬.', '머리 위 조심할게.'], knead: ['반죽이 말을 걸어. 아야래.', '나도 한번 눌러 볼래.'], bake: ['오븐이랑 눈싸움 중이야.', '배에서 꼬르륵. 오븐 소리 아니야.'], roll: ['돌돌 말면 나도 김밥이야.'],
+    stack: ['무너지면 먹으면 돼.', '숨 참을게. 흔들릴까 봐.'], fold: ['만두도 표정이 나랑 비슷하네.', '주름이 예술이야.'], pour: ['나를 먹는 건 좀 이상하지만 맛있으면 돼.', '꼬리까지 꽉 채워 줘.'],
+    deco: ['사카 모양 올리면 가산점. 내 마음속에서.', '배고파. 근데 천천히 해.'], eat: ['아. 입 벌리고 있어.', '식기 전에 한 입만.', '냄새만 맡아도 행복해.'], mart: ['저 양말이 나를 불러.', '카트 밀 때가 제일 신나.', '시식 코너는 어디야?']
+  }
+};
+const TASTE = { // 먹을 때 하는 말. 단계마다 잘했을 때(good)와 아쉬울 때(bad)
+  chop: { good: ['한입에 쏙. 크기가 딱 좋아.', '똑같이 썰었네. 자로 쟀어?'], bad: ['어떤 건 크고 어떤 건 없어.', '이 조각은 산이고 저 조각은 먼지야.'] },
+  crack: { good: ['달걀 껍데기가 하나도 없어. 대단해.'], bad: ['바삭해. 달걀 껍데기야?'] },
+  stir: { good: ['골고루 잘 섞였어. 내 마음처럼.', '부드러워. 팔 아팠지?'], bad: ['덩어리가 있어. 보물찾기 같아.', '절반은 벽에 튀고 절반만 먹는 맛이야.'] },
+  foam: { good: ['국물이 맑아. 바닥까지 보여.'], bad: ['바닥이 제일 배불러. 많이 넘쳤거든.'] },
+  saltLow: ['싱거워. 물이 밥인 척해.', '맛이 숨었어. 나와.'], saltOk: ['간이 딱이야! 천재 아니야?', '이 맛이야. 한 그릇 더.'], saltHigh: ['짜! 바다 맛이야. 고향 생각나.', '물. 물. 아, 나 물속에 살지.'],
+  spicyLow: ['안 매워. 떡볶이가 수줍어.'], spicyOk: ['매콤달콤. 콧구멍이 시원해.'], spicyHigh: ['매워! 불 나온다. 표정은 안 나와.'],
+  sweetLow: ['안 달아. 건강해질 것 같아. 싫어.'], sweetOk: ['달콤해. 꼬리가 저절로 흔들려.'], sweetHigh: ['너무 달아! 이가 없어서 다행이야.'],
+  flip: { good: ['겉은 노릇, 속은 폭신. 최고야.', '세 번 돌아서 어지러운 맛이야.'], bad: ['숯 맛이 나. 캠핑 온 것 같아.', '머리에 얹었던 맛이 나.'] },
+  knead: { good: ['쫄깃해. 에잇에잇 한 보람이 있어.'], bad: ['쫄깃해.'] },
+  bake: { good: ['딱 알맞게 구웠어. 오븐이랑 마음이 통했어.'], bad: ['까맣거나 하얗거나. 중간이 없어.'] },
+  roll: { good: ['꽉 말았네. 나보다 단단해.'], bad: ['풀어진다. 비빔밥인가?'] },
+  stack: { good: ['반듯하게 쌓았네. 무너뜨리기 아까워. 와앙.', '탑을 먹는 기분이야.'], bad: ['삐딱해서 고개를 돌려 먹었어.', '피사의 맛이야. 기울었거든.'] },
+  fold: { good: ['옆구리가 안 터졌어. 만두 장인이야.'], bad: ['옆구리가 터져서 국물이 더 맛있어.'] },
+  pour: { good: ['모양이 나랑 똑같아. 거울 먹는 기분이야.'], bad: ['꼬리가 통통해. 누구 닮았지?'] },
+  deco: { good: ['예뻐서 못 먹겠… 먹었어.', '그림을 먹는 기분이야.'], bad: ['꾸민 게 없네. 맨얼굴 요리야.'] },
+  any: ['냠.', '우물우물.', '맛있어. 이게 맛있는 얼굴이야.', '한 입 더.', '누가 만들었어? 나구나.', '접시도 먹어도 돼?', '식당 차릴까?', '오물오물. 행복해.', '이 맛은 상 받아야 해.', '접시가 점점 보여. 슬퍼.', '혀가 춤춰. 표정은 안 춰.', '배 안에서 박수 소리 나.', '너도 한 입 줄까? 싫으면 내가 먹고.', '와앙.', '이건 꿈이야. 깨우지 마.', '비늘 하나하나가 좋아해.', '천천히 먹으려고 했는데 실패.', '내일도 이거 해 줘.', '말 시키지 마. 먹는 중이야.']
+};
+const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D'];
+const ENDWORD = { A: ['식당 차리자. 나는 먹는 일만 할게.', '접시까지 핥았어. 비밀이야.', '이 맛을 4억 년 기다렸어.', '별 다섯 개. 내가 그렸어.', '이 요리 이름은 이제 행복이야.', '감동해서 눈물이 날 뻔. 물속이라 티 안 나.'], B: ['맛있어! 다음엔 두 그릇 해 줘.', '배부르다. 좋은 하루야.', '엄마 손맛은 아니지만 네 손맛이야.', '따봉. 엄지가 없어서 말로 했어.', '한 그릇 뚝딱. 나 잘 먹지?', '다음엔 내가 해 줄게. 아마.'], C: ['이상한데 자꾸 손이 가. 손은 없지만.', '배는 불러. 그게 중요해.', '처음 먹어 보는 맛이야. 칭찬이야. 반쯤.', '접시가 예뻤어.'], D: ['D는 대단하다의 D야. 대단한 맛이었어.', '다 먹었어. 나 용감하지?', '용감한 맛이었어. 나 말고 네가.', '이 맛은 잊지 못해. 못 잊어.'] };
+
+/* ---------- 저장 ---------- */
+const $ = id => document.getElementById(id);
+const pick = l => l[Math.floor(Math.random() * l.length)];
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* 저장이 막힌 환경 */ } }
+};
+const save = { n: 0, best: {} }; // n: 먹은 횟수, best: 요리마다 가장 좋은 점수 (요리책에는 만들어 봤는지만 보인다)
+try {
+  const s = JSON.parse(store.get('saka-cook-save'));
+  if (s && Number.isInteger(s.n) && s.n >= 0) {
+    save.n = s.n;
+    for (const r of RECIPES) {
+      if (GRADES.includes((s.best || {})[r.id])) save.best[r.id] = s.best[r.id];
+    }
+  }
+} catch { /* 저장된 내용이 망가졌으면 처음부터 */ }
+const keep = () => store.set('saka-cook-save', JSON.stringify(save));
+
+/* ---------- 소리 ---------- */
+let audio = null, noiseBuf = null, muted = store.get('saka-muted') === '1';
+function wakeAudio() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    if (!noiseBuf) { noiseBuf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  } catch { audio = null; }
+}
+function tone(from, to, len, type = 'sine', vol = 0.12, delay = 0) {
+  if (muted || !audio) return;
+  const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + 0.01);
+}
+function hiss(freq, len, vol, delay = 0) {
+  if (muted || !audio || !noiseBuf) return;
+  const t = audio.currentTime + delay, s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.1;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(audio.destination); s.start(t, Math.random() * 0.6, len + 0.02);
+}
+const LADDER = [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568]; // 잘할수록 올라가는 음
+const rung = i => LADDER[Math.min(i, LADDER.length - 1)];
+const sfx = {
+  tap: () => tone(520, 660, 0.07, 'triangle', 0.1),
+  cart: i => { tone(300, 180, 0.1, 'triangle', 0.16); tone(rung(i), rung(i), 0.14, 'triangle', 0.1, 0.05); },
+  no: () => tone(210, 150, 0.14, 'triangle', 0.14),
+  beep: () => tone(1480, 1480, 0.1, 'square', 0.05),
+  cash: () => { hiss(3000, 0.12, 0.12); [1047, 1319, 1568].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.1, 0.08 + i * 0.07)); },
+  fly: () => { tone(220, 1300, 0.6, 'sine', 0.12); hiss(1200, 0.9, 0.3); },
+  chop: i => { hiss(1900, 0.05, 0.4); tone(170, 70, 0.07, 'sine', 0.3); tone(rung(i), rung(i), 0.13, 'triangle', 0.1, 0.02); },
+  crack: () => { hiss(4200, 0.05, 0.3); tone(900, 500, 0.05, 'square', 0.04); },
+  plop: () => { tone(620, 150, 0.16, 'sine', 0.22); hiss(900, 0.14, 0.12, 0.05); },
+  swish: v => hiss(500 + v * 300, 0.16, 0.07),
+  splat: () => { hiss(700, 0.2, 0.3); tone(240, 90, 0.16, 'sine', 0.2); },
+  pop: i => tone(rung(i % 11), rung(i % 11) * 1.5, 0.07, 'sine', 0.16),
+  shake: () => hiss(5200, 0.05, 0.12),
+  sizzle: () => hiss(4200, 0.4, 0.07),
+  toss: () => tone(300, 900, 0.3, 'sine', 0.13),
+  land: () => { hiss(2400, 0.35, 0.22); tone(160, 90, 0.09, 'sine', 0.25); },
+  punch: () => { tone(130, 55, 0.13, 'sine', 0.4); hiss(400, 0.08, 0.2); },
+  ding: () => { tone(1568, 1560, 0.6, 'sine', 0.16); tone(3136, 3120, 0.3, 'sine', 0.05); },
+  munch: () => [0, 0.11, 0.22].forEach(d => { hiss(1100, 0.07, 0.3, d); tone(190, 120, 0.06, 'triangle', 0.1, d); }),
+  burp: () => tone(150, 85, 0.45, 'sawtooth', 0.07),
+  good: () => [659, 784, 988].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.12, i * 0.07)),
+  done: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.26, 'triangle', 0.13, i * 0.1))
+};
+
+/* ---------- 배경음악 (오리지널 곡) ----------
+   한 마디 8칸. '-'는 쉼표. 장소에 따라 빠르기만 바뀐다 */
+const SONG = {
+  volume: 0.45,
+  speed: { mart: 300, cook: 360, eat: 260 }, // 1분에 지나가는 칸 수
+  melody: ['G4 - B4 D5 - B4 G4 -', 'A4 - C5 E5 - C5 - -', 'F#5 - E5 D5 - C5 A4 -', 'B4 - D5 - G4 - - -', 'G4 - B4 D5 - G5 D5 -', 'E5 - C5 A4 - C5 E5 -', 'D5 C5 B4 A4 F#4 - A4 -', 'G4 - - B4 G4 - - -'].join(' ').split(' '),
+  chords: ['G', 'Am', 'D', 'G', 'G', 'C', 'D', 'G']
+};
+const CHORDS = { G: [43, 59, 62], Am: [45, 60, 64], D: [38, 57, 66], C: [36, 60, 64] };
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const midi = n => SEMI[n[0]] + (n[1] === '#' ? 1 : 0) + (Number(n.slice(-1)) + 1) * 12;
+const music = { gain: null, level: 0, step: 0, next: 0 };
+function note(type, m, t, len, vol) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = 440 * 2 ** ((m - 69) / 12);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(music.gain); o.start(t); o.stop(t + len + 0.02);
+}
+function updateMusic() {
+  if (!audio || audio.state !== 'running') return;
+  if (!music.gain) { music.gain = audio.createGain(); music.gain.gain.value = 0; music.gain.connect(audio.destination); }
+  const now = audio.currentTime, want = muted || document.hidden ? 0 : SONG.volume;
+  if (want !== music.level) { music.level = want; music.gain.gain.cancelScheduledValues(now); music.gain.gain.setTargetAtTime(want, now, want ? 0.25 : 0.02); }
+  if (!want) return;
+  if (music.next < now) music.next = now + 0.08;
+  while (music.next < now + 0.25) {
+    const len = 60 / (SONG.speed[place] || 300), s = music.step % 8, [root, a, b] = CHORDS[SONG.chords[Math.floor(music.step / 8)]];
+    if (s === 0 || s === 4) note('triangle', root + (s ? 7 : 0), music.next, len * 2, 0.16);
+    if (s % 4 === 2) { note('sine', a, music.next, len * 1.1, 0.06); note('sine', b, music.next, len * 1.1, 0.06); }
+    const n = SONG.melody[music.step];
+    if (n !== '-') { note('triangle', midi(n), music.next, len * 1.7, 0.09); note('sine', midi(n) + 12, music.next, len * 0.8, 0.025); }
+    music.next += len; music.step = (music.step + 1) % SONG.melody.length;
+  }
+}
+function showMute() { $('muteBtn').textContent = muted ? '소리 켬' : '소리 끔'; }
+function toggleMute() { muted = !muted; store.set('saka-muted', muted ? '1' : '0'); wakeAudio(); showMute(); updateMusic(); }
+
+/* ---------- 화면과 그리기 도구 ----------
+   무대는 세로 화면 400x640, 가로 화면 720x420. 작업대(DESK)는 한가운데가 (0, 0)이고 가로 ±150, 세로 ±130쯤이다 */
+const canvas = $('game');
+let ctx = canvas.getContext('2d'), W = 0, H = 0, U = 1, OX = 0, OY = 0, land = false;
+let STAGE = { w: 400, h: 640 }, DESK = { x: 200, y: 440, k: 1.15 }, FACE = { x: 138, y: 200, s: 1 };
+function resize() {
+  W = innerWidth; H = innerHeight;
+  const d = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  land = W / H > 1.05;
+  STAGE = land ? { w: 720, h: 420 } : { w: 400, h: 640 };
+  DESK = land ? { x: 490, y: 260, k: 1.1 } : { x: 200, y: 445, k: 1.15 };
+  FACE = land ? { x: 150, y: 186, s: 1.1 } : { x: 138, y: 205, s: 1 };
+  U = Math.min(W / STAGE.w, H / STAGE.h); OX = (W - STAGE.w * U) / 2; OY = (H - STAGE.h * U) / 2;
+  if (scene === 'mart') placeShelf();
+}
+const paths = new Map();
+let thin = 1; // 크게 그릴 때 선이 너무 굵어지지 않게
+const path = d => { let p = paths.get(d); if (!p) { p = new Path2D(d); if (paths.size < 900) paths.set(d, p); } return p; };
+function P(d, fill, stroke = INK, lw = 3.5) {
+  const p = path(d);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(p); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw * thin; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(p); }
+}
+function at(x, y, s, r, f) { ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r); if (Array.isArray(s)) ctx.scale(s[0], s[1]); else if (s !== 1) ctx.scale(s, s); f(); ctx.restore(); }
+const ROLLED = [['M-58-20H58Q66 0 58 20H-58Q-66 0-58-20Z', '#33463C', INK, 2], [ell(58, 0, 9, 20), '#fff', INK, 2], [ell(58, -5, 3, 4), '#FF9F40', 0], [ell(58, 6, 3, 4), '#7CB85C', 0], ['M-44-10H36M-44 2H30', 0, '#4E6A58', 1.5]];
+const artOf = id => id === 'rolled' ? ROLLED : ITEM[id] ? ITEM[id].art : TOPPING[id];
+const drawArt = id => { for (const a of artOf(id)) P(...a); };
+const art = (id, x, y, s = 1, r = 0) => at(x, y, s, r, () => drawArt(id));
+function label(text, x, y, size, color = '#fff', line = INK, align = 'center') {
+  ctx.font = `700 ${size}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (line) { ctx.strokeStyle = line; ctx.lineWidth = size / 4; ctx.strokeText(text, x, y); }
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+function box(x, y, w, h, r, fill, lw = 4) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(); } }
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), clamp(t, 0, 1))).toString(16).padStart(2, '0')).join('');
+
+/* ---------- 사카 ---------- */
+const BODY = 'M-115 0C-80-40-30-58 15-52C60-46 80-20 80 4C80 36 45 54 5 54C-40 54-85 30-115 0Z';
+const pet = { on: false, x: 0, y: 0, dist: 0, amt: 0, lean: 0, told: 0 }; // 쓰다듬기: amt는 좋아하는 정도(0~1)
+let mood = { kind: '', t: 0 }, moodWait = 6; // 혼자 하는 몸짓: hop 깡충, tilt 갸웃, peek 쏙 숨기, shiver 덜덜
+const cheeks = (...l) => { if (pet.amt < 0.05) return; ctx.globalAlpha = Math.min(1, pet.amt * 1.4) * 0.75; for (const [x, y, a] of l) P(ell(x, y, a, a * 0.62), '#FF9FB4', 0); ctx.globalAlpha = 1; };
+let blink = 0, blinkWait = 3, jolt = 0, splats = []; // jolt: 놀라서 출렁이는 정도, splats: 얼굴에 튄 것
+function sakaSide(x, y, s, r = 0, wag = 0) {
+  if (pet.amt > 0.1) wag += Math.sin(time * 16) * 0.35 * pet.amt;
+  at(x, y - (mood.kind === 'hop' ? Math.abs(Math.sin(mood.t * 7)) * 14 : 0), s, r + pet.lean * 0.12, () => {
+    CLOSET.draw(ctx, 'back');
+    at(-104, 0, 1, wag, () => P('M0 0C-18-8-30-30-50-32C-43-12-43 12-50 32C-30 30-18 8 0 0Z', '#A7ADB3', INK, 4));
+    P(BODY, '#C5CACE', 0); P('M-113 1C-60 18 0 26 79 12C76 38 45 54 5 54C-40 54-85 30-113 1Z', '#F1F2EF', 0); P('M-44-22l-10 7M-50-4l-10 7M-70-12l-8 6', 0, INK, 3); P(BODY, 0, INK, 4);
+    CLOSET.draw(ctx, 'mid');
+    if (blink > 0 || pet.amt > 0.4) P('M4-12H28M50-12H74', 0, INK, 4);
+    else { P(ell(16, -12, 12) + ell(62, -12, 12), '#fff', INK, 3); P(ell(18, -12, 5) + ell(64, -12, 5), INK, 0); }
+    P(ell(35, 0, 2.4, 3) + ell(45, 0, 2.4, 3), INK, 0); P('M28 12H52L40 31Z', '#111116', '#111116', 3); cheeks([12, 10, 9], [68, 10, 8]);
+    CLOSET.draw(ctx, 'face'); CLOSET.draw(ctx, 'hat');
+  });
+}
+function sakaFront(x, y, s, look = { x: 0, y: 1 }, chew = 0) {
+  const q = 1 + Math.sin(jolt * 22) * 0.07 * Math.min(1, jolt * 2);
+  const m = mood.t, k = mood.kind, dy = k === 'hop' ? -Math.abs(Math.sin(m * 7)) * 16 : k === 'peek' ? Math.sin(clamp(1 - m / 1.5, 0, 1) * Math.PI) * 92 : 0, dx = k === 'shiver' ? Math.sin(time * 60) * 2.2 : 0;
+  at(x + dx + pet.lean * 10, y + dy, [s * q, s / q], pet.lean * 0.13 + (k === 'tilt' ? Math.sin(clamp(1 - m / 1.5, 0, 1) * Math.PI) * 0.2 : 0), () => {
+    const body = ell(0, 0, 70, 58);
+    P(body, '#C5CACE', 0); P('M-69 10Q0 32 69 10C62 42 34 58 0 58C-34 58-62 42-69 10Z', '#F1F2EF', 0); P(body, 0, INK, 4);
+    if (blink > 0 || pet.amt > 0.4) P('M-54-10H-26M26-10H54', 0, INK, 4);
+    else { P(ell(-40, -10, 15) + ell(40, -10, 15), '#fff', INK, 4); P(ell(-40 + look.x * 6, -10 + look.y * 6, 6) + ell(40 + look.x * 6, -10 + look.y * 6, 6), INK, 0); }
+    P(ell(-8, 0, 3, 4) + ell(8, 0, 3, 4), INK, 0);
+    at(0, 14, [1, 1 - chew * 0.45], 0, () => P('M-18 0H18L0 27Z', '#111116', '#111116', 3));
+    cheeks([-44, 15, 13], [44, 15, 13]);
+    if (place === 'cook' && act && !pet.on && pet.amt < 0.05 && ['foam', 'bake', 'flip'].includes(act.kind)) { const w = (time * 0.45) % 1; ctx.globalAlpha = 1 - w; P(`M56 ${-30 + w * 34}q9 12 0 17q-9-5 0-17Z`, '#9BE1F2', INK, 2.5); ctx.globalAlpha = 1; } // 더우면 땀이 난다 (쓰다듬을 때는 안 난다)
+    CLOSET.draw(ctx, 'front');
+    if (!CLOSET.wear.hat && place === 'cook') at(0, -52, 1.25, 0, () => { P('M-25-12C-52-18-44-50-22-44C-16-64 16-64 22-44C44-50 52-18 25-12Z', '#fff'); P('M-26-15H26V3Q0 10-26 3Z', '#fff'); });
+    for (const b of splats) { ctx.globalAlpha = clamp(b.t, 0, 1); P(`M${b.x - b.r} ${b.y}a${b.r} ${b.r} 0 1 1 ${b.r * 2} 0q0 ${b.r * 2.4}-${b.r * 0.7} ${b.r * 2.2}q-${b.r * 0.6} 0-${b.r * 0.6}-${b.r}q-${b.r * 0.7} ${b.r * 0.2}-${b.r * 0.7}-${b.r * 1.2}Z`, b.c, INK, 2.5); ctx.globalAlpha = 1; }
+  });
+}
+function splatFace(color, n = 1) { for (let i = 0; i < n; i++) splats.push({ x: rand(-50, 50), y: rand(-34, 30), r: rand(5, 11), c: color, t: 5 }); splats = splats.slice(-9); jolt = 1; }
+function blob(x, y, s, color) { // 계산원 문어
+  at(x, y, s, 0, () => {
+    const legs = 'M-40 50Q-62 66-58 40M40 50Q62 66 58 40M-16 54Q-22 74-32 66M16 54Q22 74 32 66';
+    P(legs, 0, INK, 22); P(legs, 0, color, 14);
+    P('M-44 50C-76-50 76-50 44 50Q0 66-44 50Z', color, INK, 4); P(ell(-16, 6, 9) + ell(16, 6, 9), '#fff', INK, 3); P(ell(-14, 8, 4) + ell(18, 8, 4), INK, 0); P('M-9 24Q0 33 9 24', 0, INK, 4);
+    P('M-30-20Q0-36 30-20L26-34Q0-46-26-34Z', '#FFD166', INK, 4);
+  });
+}
+
+/* ---------- 튀는 것들 (모두 무대 좌표) ---------- */
+let bits = [], flies = [], pops = [], shake = 0;
+const toStage = (x, y) => [DESK.x + x * DESK.k, DESK.y + y * DESK.k];
+function burst(x, y, n, colors, power = 160, up = 120) { for (let i = 0; i < n; i++) { const a = rand(0, 6.28), v = rand(0.3, 1) * power; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up * Math.random(), g: 520, t: rand(0.4, 0.8), r: rand(2.5, 6), c: pick(colors) }); } if (bits.length > 220) bits = bits.slice(-220); }
+function popText(text, x, y, color = '#FFD166', size = 24) { pops.push({ text, x, y, t: 1, color, size }); }
+function throwItem(id, a, b, o = {}) { flies.push({ id, x: a[0], y: a[1], tx: b[0], ty: b[1], t: 0, d: o.d || 0.45, h: o.h ?? 80, s: o.s || 1, e: o.e || o.s || 1, spin: o.spin ?? rand(-5, 5), done: o.done }); }
+let sayT = 0, lastSay = ''; const said = [];
+function say(text, hold = 2.6) {
+  const all = Array.isArray(text) ? text : [text], list = all.filter(t => !said.includes(t)); // 얼마 전에 한 말은 빼고 고른다
+  lastSay = pick(list.length ? list : all); said.push(lastSay); if (said.length > 14) said.shift(); sayT = hold;
+  $('say').textContent = lastSay; $('say').hidden = false; moveSay();
+}
+let speaker = null; // 말하는 얼굴의 위치 [x, y]
+function moveSay() {
+  const el = $('say'), [x, y] = speaker || [FACE.x + 58 * FACE.s, FACE.y - 34 * FACE.s];
+  el.style.transform = `translate(${clamp(OX + x * U, 8, Math.max(8, W - el.offsetWidth - 8))}px,${Math.max(64, OY + y * U - el.offsetHeight)}px)`;
+}
+function hud(what, how) { $('what').textContent = what; $('how').textContent = how; $('news').textContent = `${what}. ${how}`; }
+function mainButton(text, f) { $('main').hidden = !text; $('main').textContent = text || ''; mainDo = f; if (text) { $('main').style.animation = 'none'; void $('main').offsetWidth; $('main').style.animation = ''; } }
+let mainDo = null;
+
+/* ---------- 게임 흐름 ---------- */
+let scene = 'menu', place = 'mart', act = null, recipe = RECIPES[0], time = 0;
+let cart = [], secret = null, secretIn = false, stepNo = 0, marks = [], dish = null, brown = 0, mixed = [], gaze = null;
+// marks: 단계마다 [종류, 점수(0~1), 덧붙임]
+function start(r) {
+  recipe = r; cart = []; secret = null; secretIn = false; marks = []; mixed = []; brown = 0; stepNo = 0; splats = [];
+  dish = { brown: 0, deco: [], lines: [], stack: null };
+  $('card').hidden = true; $('hud').hidden = false; $('menuBtn').hidden = false;
+  scene = place = 'mart'; placeShelf(); act = mart; mart.start();
+  canvas.focus({ preventScroll: true });
+}
+function goFly(from, to, line, then) { // 슝
+  scene = 'fly'; act = null; mainButton('');
+  fly = { from, to, t: 0, then }; $('hud').hidden = true;
+  speaker = [STAGE.w / 2 + 40, STAGE.h / 2 - 60]; say(line, 1.4); sfx.fly();
+}
+let fly = null;
+function nextStep() {
+  mainButton('');
+  if (stepNo >= recipe.steps.length) { finishDish(); return; }
+  scene = place = 'cook'; speaker = null; $('hud').hidden = false;
+  const [kind, ...args] = recipe.steps[stepNo];
+  act = STEPS[kind](...args); act.kind = kind; act.over = false;
+  $('dots').innerHTML = recipe.steps.map((_, i) => `<i class="${i < stepNo ? 'on' : i === stepNo ? 'now' : ''}"></i>`).join('');
+  if (Array.isArray(LINES[kind])) say(LINES[kind]); else if (kind === 'drop') say(LINES.drop[args[0]]);
+}
+function endStep(score, extra) { // 한 단계가 끝났다
+  if (!act || act.over) return;
+  act.over = true; mainButton('');
+  marks.push([act.kind, clamp(score, 0, 1), extra]);
+  if (act.kind !== 'deco' && Math.random() < 0.55) later(0.3, () => say(score > 0.75 ? LOVE.good : score < 0.5 ? LOVE.bad : LOVE.good)); if (score > 0.85) mood = { kind: 'hop', t: 1 };
+  const word = score > 0.85 ? '최고!' : score > 0.55 ? '좋아!' : '됐어!';
+  popText(word, DESK.x, DESK.y - 95 * DESK.k, score > 0.85 ? '#FFD166' : '#fff', 40);
+  if (score > 0.85) { sfx.good(); burst(DESK.x, DESK.y - 40, 26, ['#FFD166', '#FF9FC4', '#5CCFDB', '#fff'], 240, 200); } else sfx.tap();
+  const mine = act;
+  later(1.15, () => { if (act === mine) { stepNo++; nextStep(); } });
+}
+let timers = [];
+const later = (t, f) => timers.push({ t, f });
+function finishDish() {
+  dish.brown = +brown.toFixed(2);
+  goFly('cook', 'eat', LINES.flyT, () => { scene = place = 'eat'; $('hud').hidden = false; $('dots').innerHTML = ''; act = eat; eat.start(); });
+}
+
+/* ---------- 마트 ---------- */
+let shelf = [];
+function placeShelf() {
+  const cols = land ? 4 : 3;
+  shelf.forEach((s, i) => { const c = i % cols, r = Math.floor(i / cols); s.x = land ? 356 + c * 98 : 76 + c * 124; s.y = land ? 104 + r * 108 : 168 + r * 84; });
+}
+const CART = () => land ? [226, 322] : [292, 560];
+const mart = {
+  start() {
+    const need = Object.keys(recipe.need), other = Object.keys(ITEM).filter(i => !need.includes(i));
+    const odd = other.filter(i => ITEM[i].odd).sort(() => Math.random() - 0.5).slice(0, 3);
+    shelf = [...need, ...odd, ...other.filter(i => !ITEM[i].odd).sort(() => Math.random() - 0.5).slice(0, 12 - need.length - odd.length)].sort(() => Math.random() - 0.5).map(id => ({ id, x: 0, y: 0, hop: 0 }));
+    placeShelf(); this.grab = null; this.roll = 0;
+    hud(`${recipe.name} 장보기`, '쪽지에 적힌 재료를 카트에 담아요'); $('dots').innerHTML = '';
+    speaker = land ? [150, 262] : [150, 505]; say(LINES.mart);
+  },
+  left: id => (recipe.need[id] || 0) - cart.filter(c => c === id).length,
+  done: () => Object.keys(recipe.need).every(id => mart.left(id) <= 0),
+  take(s, from) {
+    const id = s.id, n = recipe.need[id];
+    if (flies.some(f => f.id === id)) return;
+    if (n && this.left(id) <= 0) { sfx.no(); s.hop = 1; say(LINES.again); return; }
+    if (!n && secret) { sfx.no(); s.hop = 1; say(secret === id ? '하나면 충분해.' : LINES.full); return; }
+    if (!n) secret = id;
+    cart.push(id);
+    const [cx, cy] = CART(); s.hop = 1;
+    say(n || Math.random() < 0.6 ? pickSay(id) : LINES.odd);
+    throwItem(id, from, [cx, cy - 20], { s: 1, e: 0.72, h: 90, done: () => { this.roll = 1; sfx.cart(cart.length); burst(cx, cy - 25, 6, ['#FFD166', '#fff'], 90, 60); if (this.done()) { say(LINES.got); mainButton('계산하러 가기', () => { act = pay; pay.start(); }); } } });
+  },
+  down(p) {
+    const s = shelf.find(s => Math.abs(p.x - s.x) < (land ? 47 : 58) && Math.abs(p.y - s.y) < 40);
+    if (s) { this.grab = s; sfx.tap(); return; }
+    const [cx, cy] = CART();
+    if (secret && Math.hypot(p.x - cx, p.y - cy) < 75) { // 카트를 누르면 비밀 재료를 돌려놓는다
+      cart.splice(cart.indexOf(secret), 1); const back = shelf.find(s => s.id === secret); throwItem(secret, [cx, cy - 20], [back.x, back.y], { s: 0.8, e: 1 }); secret = null; sfx.no(); say('제자리에. 안녕.');
+    }
+  },
+  up(p) { const s = this.grab; this.grab = null; if (!s) return; const moved = Math.hypot(p.x - s.x, p.y - s.y) > 50, [cx, cy] = CART(); if (!moved || Math.hypot(p.x - cx, p.y - cy) < 110) this.take(s, [p.x, p.y]); },
+  key() { const s = shelf.find(s => this.left(s.id) > 0); if (s) this.take(s, [s.x, s.y]); },
+  update(dt) { this.roll = Math.max(0, this.roll - dt * 2.5); for (const s of shelf) s.hop = Math.max(0, s.hop - dt * 3); },
+  draw() {
+    const cols = land ? 4 : 3, rows = 12 / cols;
+    for (let r = 0; r < rows; r++) { const s = shelf[r * cols]; box(land ? 304 : 12, s.y + 31, land ? 400 : 376, 13, 5, '#B98A5E'); }
+    for (const s of shelf) {
+      const q = Math.sin(s.hop * Math.PI);
+      ctx.globalAlpha = this.grab === s ? 0.35 : 1; art(s.id, s.x, s.y - 2 - q * 12, 1.14); ctx.globalAlpha = 1;
+    }
+    // 장보기 쪽지
+    const need = Object.keys(recipe.need), nx = land ? 14 : 20, ny = land ? 84 : 66, nw = land ? 274 : 360;
+    at(nx, ny, 1, -0.008, () => {
+      box(0, 0, nw, 58, 6, '#FFF8DC');
+      need.forEach((id, i) => { const x = nw / need.length * (i + 0.5), left = this.left(id); art(id, x - 13, 27, 0.62); if (left > 0) label(`×${left}`, x + 17, 28, 18, INK, 0); else P(`M${x + 6} 28l8 9l14-18`, 0, '#2E9E5B', 6); });
+    });
+    const [cx, cy] = CART(), sway = Math.sin(this.roll * 18) * 5 * this.roll;
+    sakaSide(cx - (land ? 128 : 150), cy - 8 + Math.sin(time * 2) * 3, 0.62, Math.sin(time * 2) * 0.03, Math.sin(time * 5) * 0.15);
+    drawCart(cx + sway, cy, cart.filter((id, i) => !flies.some(f => f.done && f.id === id) || cart.indexOf(id) !== i));
+    if (this.grab && pointer.down) art(this.grab.id, pointer.x, pointer.y, 1.15, Math.sin(time * 14) * 0.08);
+  }
+};
+function drawCart(x, y, list) {
+  at(x, y, 1, 0, () => {
+    P('M-74-40H-58L-44 30H52', 0, INK, 10); P('M-74-40H-58L-44 30H52', 0, '#F27D72', 4);
+    list.forEach((id, i) => art(id, -36 + (i % 4) * 27, -8 - Math.floor(i / 4) * 26 + (i % 2) * 5, 0.72, (i * 37 % 7 - 3) * 0.09));
+    P('M-56-30H66L54 22H-46Z', 'rgba(216,243,248,.45)', INK, 4); P('M-34-30L-28 22M-8-30L-4 22M18-30L20 22M44-30L38 22M-51-8H61', 0, INK, 2.5);
+    for (const q of [-34, 40]) { P(ell(q, 42, 10), '#4A4856', INK, 4); P(ell(q, 42, 3), '#fff', 0); }
+  });
+}
+
+/* ---------- 계산 ---------- */
+const pay = {
+  start() {
+    scene = 'pay'; this.queue = cart.map(id => ({ id, x: 300, out: 0 })); this.last = null; this.done = false; this.flash = 0; this.bag = 0; this.grab = null; mainButton('');
+    hud('계산하기', '물건을 톡톡 눌러 삑 찍어요'); speaker = land ? [24, FACE.y - 64] : [FACE.x + 48, FACE.y - 30]; say(['어서 오세요. 문어 마트입니다.', '오늘도 오셨네요. 다리 여덟 개로 환영해요.', '봉투 필요하세요? 벌써 담았어요.']);
+  },
+  scan(q) { if (q.scanned) return; q.scanned = true; this.last = q.id; this.flash = 1; sfx.beep(); popText('삑!', ...toStage(0, -30), '#FF6B5E', 26); if (Math.random() < 0.35) say(LINES.scan); if (this.queue.every(q => q.scanned)) { this.done = true; later(0.5, () => { sfx.cash(); say(LINES.paid); popText('계산 끝!', DESK.x, DESK.y - 30, '#FFD166', 34); burst(DESK.x, DESK.y, 24, ['#FFD166', '#FFF4B0', '#fff'], 240, 180); }); later(1.6, () => goFly('mart', 'cook', LINES.flyK, () => { place = 'cook'; nextStep(); })); } },
+  down(p) {
+    const l = p.desk;
+    const q = this.queue.find(q => !q.scanned); if (q && l.y > -60 && l.y < 80) this.scan(q);
+  },
+  key() { const q = this.queue.find(q => !q.scanned); if (q) this.scan(q); },
+  update(dt) {
+    this.flash = Math.max(0, this.flash - dt * 4); let i = 0;
+    for (const q of this.queue) { if (q.scanned) { q.out = Math.min(1, q.out + dt * 2.6); if (q.out >= 1 && !q.in) { q.in = true; this.bag++; } } else q.x += (70 + i++ * 70 - q.x) * Math.min(1, dt * 7); }
+  },
+  draw() {
+    blob(FACE.x, FACE.y - 6, 1.05, '#F08CA8'); drawCounter('#96714F', '#7A5238');
+    at(DESK.x, DESK.y, DESK.k, 0, () => {
+      box(-150, -128, 300, 52, 10, '#3A4A52'); label(this.last ? ITEM[this.last].name : '어서 오세요', -134, -102, 21, '#7CF29A', 0, 'left'); label(`${this.queue.filter(q => q.scanned).length}/${this.queue.length}`, 136, -102, 23, '#9BE1F2', 0, 'right');
+      box(-150, 24, 300, 32, 10, '#4A4856'); for (let i = 0; i < 9; i++) { const x = -140 + ((i * 34 - time * 20) % 300 + 300) % 300; P(`M${x} 30l-6 20`, 0, '#6E6C7E', 3); }
+      if (this.flash > 0) { ctx.globalAlpha = this.flash; P('M-6-60L-26 26H26L6-60Z', '#FF6B5E', 0); ctx.globalAlpha = 1; }
+      box(-14, -72, 28, 18, 5, '#F2564B');
+      for (const q of this.queue) if (!q.in && (q.scanned || q.x < 165)) { const x = q.scanned ? lerp(q.sx ?? (q.sx = q.x), -108, q.out) : q.x; art(q.id, x, q.scanned ? -2 - Math.sin(q.out * Math.PI) * 26 : -4, q.scanned ? 1 - q.out * 0.25 : 1); }
+      drawBag(-108, 4, 0.9, this.bag);
+    });
+  }
+};
+function drawBag(x, y, s, full = 3) { at(x, y, s, 0, () => { if (full) { at(-10, -34, 0.9, -0.2, () => drawArt(cart[0] || 'onion')); if (full > 1) at(14, -32, 0.8, 0.2, () => drawArt(cart[1] || 'carrot')); } P('M-34-30H34L30 48H-30Z', '#D9B98A', INK, 4); P('M-34-30L-26-20L-16-30L-6-20L4-30L14-20L24-30L34-22', 0, INK, 3); P(star(0, 12, 14), '#F27D72', INK, 3); }); }
+
+/* ---------- 요리 단계 ----------
+   단계마다 { update, draw, down, move, up, key }를 돌려준다. 좌표는 작업대 기준 */
+function vessel(kind, inside) { // 냄비, 그릇
+  if (kind === 'pot') { P('M-112-20H-138Q-146-20-146-8T-130 4H-110M112-20H138Q146-20 146-8T130 4H110', 0, INK, 14); P('M-112-20H-138Q-146-20-146-8T-130 4H-110M112-20H138Q146-20 146-8T130 4H110', 0, '#C95C55', 6); P('M-116-24V58Q-112 98 0 100Q112 98 116 58V-24Z', '#F27D72', INK, 5); }
+  else P('M-120-24Q-112 92 0 98Q112 92 120-24Z', kind === 'ice' ? '#9BD3E8' : '#FFF4D6', INK, 5);
+  P(ell(0, -24, 118, 44), kind === 'pot' ? '#C95C55' : kind === 'ice' ? '#7CB8D0' : '#E8D9B0', INK, 5);
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, -20, 106, 36, 0, 0, 7); ctx.clip(); inside(); ctx.restore();
+  ctx.beginPath(); ctx.ellipse(0, -20, 106, 36, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke();
+}
+function soupInside(turn, level = 1) { // 안에 든 것. 빙글빙글 돈다
+  ctx.fillStyle = recipe.liquid; ctx.fillRect(-120, -70, 240, 110);
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, -20, 30 + i * 28, 9 + i * 9.5, 0, turn + i * 2.1, turn + i * 2.1 + 1.9); ctx.stroke(); }
+  mixed.forEach((m, i) => { const a = turn * m.v + m.a; art(m.id, Math.cos(a) * m.r, -20 + Math.sin(a) * m.r * 0.33, m.s * level, a); });
+}
+function addMixed(id) { const n = ['ketchup', 'milk', 'flour', 'gochujang', 'egg'].includes(id) ? 0 : ITEM[id].odd ? 1 : 3; for (let i = 0; i < n; i++) mixed.push({ id, a: rand(0, 6.28), r: rand(18, 88), v: rand(0.8, 1.1), s: n === 1 ? 0.75 : 0.42 }); }
+function gauge(x, y, w, v, lo, hi, color = '#FFD166') { box(x, y, w, 20, 10, '#0A3642'); ctx.fillStyle = '#4FB56B'; ctx.fillRect(x + w * lo, y + 2, w * (hi - lo), 16); const k = x + 5 + (w - 10) * clamp(v, 0, 1); P(`M${k - 8} ${y - 9}H${k + 8}L${k} ${y + 4}Z`, color, INK, 3); ctx.fillStyle = '#fff'; ctx.fillRect(k - 2, y + 2, 4, 16); }
+const STEPS = {
+  /* 썰기: 누른 자리를 썬다. 끌어도 되고, 고르게 썰수록 점수가 높다 */
+  chop(id, n) {
+    const S = id === 'rolled' ? 2.1 : 2.7, half = id === 'rolled' ? 62 : 27;
+    hud(`${id === 'rolled' ? '김밥' : ITEM[id].name} 썰기`, '원하는 곳을 탁탁! 고르게 썰어요');
+    const cuts = []; let knife = { x: 0, y: -60, hit: 0 }, spread = 0, lastX = null, bump = 0;
+    const cut = x => {
+      if (this.over || cuts.length >= n) return;
+      if (Math.abs(x) > half * 0.96) return;
+      if (cuts.some(c => Math.abs(c - x) < half * 0.11)) { if (!bump) { bump = 1; sfx.no(); say(LINES.tooThin); } return; }
+      cuts.push(x); cuts.sort((a, b) => a - b); knife.x = x * S; knife.hit = 1; shake = 1; spread = 0;
+      sfx.chop(cuts.length); burst(...toStage(x * S, 0), 10, [artOf(id)[0][1] || '#fff', '#fff'], 190, 160); popText('탁!', ...toStage(x * S, -70), '#fff', 20 + cuts.length * 2); jolt = Math.max(jolt, 0.3);
+      if (cuts.length === n) { const e = [-half, ...cuts, half], w = e.slice(1).map((v, i) => v - e[i]), avg = 2 * half / w.length, off = w.reduce((a, v) => a + Math.abs(v - avg), 0) / w.length / avg; endStep(1.15 - off); }
+    };
+    return {
+      down(p) { lastX = p.desk.x; cut(p.desk.x / S); }, move(p) { if (!pointer.down) { knife.x = p.desk.x; return; } if (lastX !== null && Math.abs(p.desk.x - lastX) > half * S * 0.28) { lastX = p.desk.x; cut(p.desk.x / S); } }, up() { lastX = null; },
+      key() { const e = [-half, ...cuts, half]; let b = 0; e.forEach((v, i) => { if (i && v - e[i - 1] > e[b + 1] - e[b]) b = i - 1; }); cut((e[b] + e[b + 1]) / 2); },
+      update(dt) { knife.hit = Math.max(0, knife.hit - dt * 7); bump = Math.max(0, bump - dt * 3); spread = Math.min(1, spread + dt * 6); },
+      draw() {
+        box(-148, -58, 296, 142, 18, '#D9A86C', 5); P('M-120-30H60M-90 62H110', 0, '#C08F55', 4); P(ell(128, 12, 8), '#7A5238', INK, 3);
+        const e = [-half - 6, ...cuts, half + 6];
+        for (let i = 0; i < e.length - 1; i++) at((i - (e.length - 2) / 2) * 5, 8 + Math.sin(spread * Math.PI) * (i % 2 ? -7 : -3), S, 0, () => { ctx.beginPath(); ctx.rect(e[i], -40, e[i + 1] - e[i], 80); ctx.clip(); thin = id === 'rolled' ? 1 : 0.55; drawArt(id); thin = 1; });
+        const y = lerp(-62, 2, knife.hit); at(clamp(knife.x, -120, 120), y, 1, 0, () => { P('M-7-62H7V46Q-14 30-7-62Z', '#DDE5E8', INK, 4); P('M-7-60H7V-104Q0-110-7-104Z', '#F27D72', INK, 4); });
+        label(`${cuts.length}/${n}`, 124, 104, 22);
+      }
+    };
+  },
+  /* 달걀 깨기: 세 번 톡톡톡 */
+  crack(n) {
+    hud('달걀 깨기', '달걀을 톡톡톡 두드려요');
+    let egg = 0, hits = 0, wob = 0, open = 0, wait = 0; const yolks = []; let twin = false;
+    const hit = () => {
+      if (wait > 0 || egg >= n) return;
+      hits++; wob = 1; sfx.crack(); burst(...toStage(0, -70), 5, ['#FFE3C4', '#fff'], 100, 60);
+      if (hits < 3) return;
+      wait = 0.9; open = 0.001; twin = Math.random() < 0.22; sfx.plop(); if (twin) say(LINES.twin); else say(LINES.crack);
+      later(0.35, () => { for (let i = 0; i < (twin ? 2 : 1); i++) yolks.push({ x: rand(-55, 55), y: rand(-28, -10) }); burst(...toStage(0, -25), 8, ['#FFD166', '#fff'], 120, 120); });
+      later(0.9, () => { egg++; hits = 0; open = 0; if (egg === n) endStep(1); });
+    };
+    return {
+      down: hit, key: hit,
+      update(dt) { wob = Math.max(0, wob - dt * 4); wait = Math.max(0, wait - dt); if (open) open = Math.min(1, open + dt * 2.5); },
+      draw() {
+        vessel('bowl', () => { ctx.fillStyle = '#FFF4D6'; ctx.fillRect(-120, -70, 240, 110); for (const y of yolks) { P(ell(y.x, y.y, 30, 12), 'rgba(255,255,255,.9)', 0); P(ell(y.x, y.y - 2, 13, 8), '#FFB52E', INK, 2.5); } });
+        if (egg < n) {
+          const r = Math.sin(wob * 20) * 0.16 * wob;
+          if (!open) at(0, -88 + (hits ? 4 : 0), 1.75, r, () => { thin = 0.7; drawArt('egg'); thin = 1; if (hits > 0) P('M-18 2l7-6 6 8 7-9 7 7', 0, INK, 2.5); if (hits > 1) P('M-2 4l-5 10M10-2l6 9M4-6l3-9', 0, INK, 2.5); });
+          else for (const q of [-1, 1]) at(q * open * 52, -92 - open * 18, 1.75, q * open * 0.9, () => { ctx.beginPath(); ctx.rect(-40, q < 0 ? -40 : 2, 80, q < 0 ? 42 : 40); ctx.clip(); drawArt('egg'); });
+          if (open > 0.1 && open < 0.75) P(ell(0, lerp(-80, -25, open / 0.75), 14, 17), '#FFB52E', INK, 3);
+        }
+        label(`${egg}/${n}`, 124, 104, 22);
+      }
+    };
+  },
+  /* 넣기: 재료를 퐁당. 산 비밀 재료가 있으면 넣을 수 있다 */
+  drop(kind, list) {
+    const names = { pot: '냄비에 퐁당', bowl: '그릇에 담기', pan: '볶음밥 만들기', dough: '피자 위에 올리기', gim: '김 위에 올리기' };
+    hud(names[kind], '재료를 끌거나 눌러서 넣어요');
+    const all = [...list, ...(secret && !secretIn ? [secret] : [])], put = []; let grab = null, wave = 0;
+    const gap = Math.min(74, 290 / all.length), spot = i => [(i - (all.length - 1) / 2) * gap, 104];
+    const inNow = () => list.every(id => put.includes(id));
+    const go = (i, from) => {
+      const id = all[i]; if (put.includes(id)) return; put.push(id);
+      throwItem(id, toStage(...from), toStage(rand(-50, 50), -30), { s: 1.1 * DESK.k, e: 0.6, h: 130, d: 0.5, done: () => {
+        if (id === secret) { secretIn = true; say(pick(['비밀 재료도 쏙. 쉿.', '들어갔다. 되돌릴 수 없어.'])); } else if (Math.random() < 0.6) say(LINES.drop[kind]);
+        const wet = kind === 'pot' || kind === 'bowl'; addMixed(id); wave = 1; shake = 0.5; if (wet) sfx.plop(); else if (kind === 'pan') sfx.land(); else { tone(190, 110, 0.09, 'sine', 0.25); hiss(700, 0.07, 0.14); } burst(...toStage(0, -35), 14, [recipe.liquid, '#fff'], 170, 230); if (wet && Math.random() < 0.3) splatFace(recipe.liquid);
+        if (!inNow() || flies.length > 1) return;
+        if (secret && all.includes(secret) && !put.includes(secret)) { hud('비밀 재료', `${ITEM[secret].name}도 넣어 볼까요?`); mainButton('안 넣을래', () => endStep(1)); } else endStep(1);
+      } });
+    };
+    return {
+      down(p) { const i = all.findIndex((id, i) => !put.includes(id) && Math.abs(p.desk.x - spot(i)[0]) < gap / 2 + 4 && Math.abs(p.desk.y - 104) < 42); if (i >= 0) { grab = i; sfx.tap(); } },
+      up(p) { if (grab === null) return; const [x, y] = spot(grab), near = Math.hypot(p.desk.x - x, p.desk.y - y) < 30; if (near || p.desk.y < 60) go(grab, [p.desk.x, p.desk.y]); grab = null; },
+      key() { const i = all.findIndex(id => !put.includes(id)); if (i >= 0) go(i, spot(i)); },
+      update(dt) { wave = Math.max(0, wave - dt * 2); },
+      draw() {
+        at(0, -18, 0.86, 0, () => {
+          if (kind === 'pot' || kind === 'bowl') vessel(kind, () => soupInside(time * 0.3 + wave, 1));
+          else if (kind === 'pan') { P('M96-20H168', 0, INK, 24); P('M96-20H168', 0, '#7A5238', 15); P(ell(0, -20, 122, 62), '#4A4856', INK, 5); P(ell(0, -22, 102, 48), '#6E6C7E', 0); mixed.forEach((m, i) => art(m.id, Math.cos(m.a) * m.r * 0.8, -24 + Math.sin(m.a) * m.r * 0.4, 0.5 + wave * 0.1, m.a)); }
+          else if (kind === 'dough') { P(ell(0, -18, 128, 74), '#F2C98A', INK, 5); P(ell(0, -18, 106, 57), put.includes('tomato') ? '#E2553F' : '#F7DDAE', INK, 3); mixed.forEach(m => art(m.id, Math.cos(m.a) * m.r, -18 + Math.sin(m.a) * m.r * 0.5, 0.46, m.a)); }
+          else { P('M-130-84H130V56H-130Z', '#D9B98A', INK, 5); P('M-112-72H112V44H-112Z', '#33463C', INK, 4); if (put.includes('rice')) box(-102, -62, 204, 84, 12, '#fff', 3); ['carrot', 'cucumber'].forEach((id, i) => { if (put.includes(id)) box(-98, -30 + i * 18, 196, 13, 6, id === 'carrot' ? '#FF9F40' : '#7CB85C', 3); }); if (secretIn) art(secret, 0, -46, 0.7); }
+        });
+        all.forEach((id, i) => { if (put.includes(id)) return; const [x, y] = spot(i); P(ell(x, y + 16, 30, 12), '#F1F2EF', INK, 3); if (grab === i && pointer.down) art(id, pointer.desk.x, pointer.desk.y, 1.1, Math.sin(time * 14) * 0.08); else art(id, x, y - 4 + Math.sin(time * 3 + i) * 2, 0.85); if (id === secret) label('비밀', x, y + 30, 14, '#FFD166'); });
+      }
+    };
+  },
+  /* 휘젓기: 빙글빙글 돌린다. 너무 빠르면 사카 얼굴에 튄다 */
+  stir(kind) {
+    hud(kind === 'ice' ? '얼음 갈기' : '휘젓기', '누른 채로 마음껏 휘휘 저어요');
+    let spoon = { x: 60, y: -14 }, turn = 0, speed = 0, good = 0, all = 0, sum = 0, last = null, splash = 0, talk = 3, sw = 0, piece = 1;
+    const need = TUNE.stirTurns * Math.PI * 2;
+    return {
+      down(p) { last = { x: p.desk.x, y: p.desk.y }; },
+      move(p) { if (!pointer.down || !last) return; sum += Math.min(3, Math.hypot(p.desk.x - last.x, p.desk.y - last.y) / 75); last = { x: p.desk.x, y: p.desk.y }; spoon = { x: clamp(p.desk.x, -82, 82), y: clamp(p.desk.y, -44, 6) }; },
+      up() { last = null; }, key() { sum += 1.3; spoon = { x: Math.cos(turn) * 78, y: -20 + Math.sin(turn) * 24 }; },
+      update(dt) {
+        const now = sum / Math.max(dt, 0.001) / 6.283; speed += (now - speed) * Math.min(1, dt * (now > speed ? 5 : 2.5)); turn += sum; sum = 0;
+        const [lo, hi] = TUNE.stirGood; if (speed > 0.25) { all += dt; if (speed >= lo && speed <= hi) good += dt; }
+        if ((sw -= dt * speed) < 0 && speed > 0.4) { sw = 0.35; sfx.swish(speed); }
+        splash -= dt; if (speed > hi * 1.3 && splash < 0) { splash = 0.7; splatFace(recipe.liquid, 2); sfx.splat(); shake = 1; say(LINES.stirFast); burst(...toStage(0, -40), 16, [recipe.liquid, '#fff'], 260, 260); }
+        if ((talk -= dt) < 0) { talk = 4; if (speed < lo * 0.6) say(LINES.stirSlow); else if (speed < hi) say(LINES.stir); }
+        if (kind === 'ice') { const k = 1 - turn / need; if (k < piece - 0.12) { piece = k; burst(...toStage(0, -60), 14, ['#fff', '#DDF3FB'], 170, 200); } }
+        if (turn > need && !this.over) endStep(0.45 + 0.65 * good / Math.max(all, 0.1));
+      },
+      draw() {
+        const lift = clamp(speed / 5, 0, 1) * 5;
+        vessel(kind, () => { if (kind === 'ice') { ctx.fillStyle = '#DDF3FB'; ctx.fillRect(-120, -70, 240, 110); for (let i = 0; i < 26; i++) P(ell(Math.cos(i * 2.4) * (i * 3.6), -20 + Math.sin(i * 2.4) * (i * 1.2), 9 * (1.1 - piece) + 2, 6 * (1.1 - piece) + 1), '#fff', 0); } else soupInside(turn); });
+        if (kind === 'ice') art('ice', spoon.x * 0.25, -42, 1.7 * Math.max(0.1, 1 - turn / need), turn);
+        const sx = spoon.x, sy = spoon.y + lift;
+        P(`M${sx} ${sy}L${sx * 0.5 + 26} ${sy - 118}`, 0, INK, 17); P(`M${sx} ${sy}L${sx * 0.5 + 26} ${sy - 118}`, 0, '#C98A5E', 9); P(ell(sx, sy, 21, 11), '#C98A5E', INK, 4);
+        const hi = 4.2; gauge(-110, 108, 220, speed / hi, TUNE.stirGood[0] / hi, TUNE.stirGood[1] / hi);
+        ctx.beginPath(); ctx.arc(132, -102, 19, 0, 7); ctx.fillStyle = '#0A3642'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); ctx.beginPath(); ctx.moveTo(132, -102); ctx.arc(132, -102, 16, -1.57, -1.57 + 6.283 * clamp(turn / need, 0, 1)); ctx.fillStyle = '#FFD166'; ctx.fill();
+      }
+    };
+  },
+  /* 거품 터뜨리기: 넘치기 전에. 금빛 거품은 옆 거품까지 함께 터지고, 마지막에 왕거품이 나온다 */
+  foam() {
+    hud('보글보글', '넘치기 전에 거품을 톡톡 터뜨려요');
+    let bubbles = [], popped = 0, level = 0.25, next = 0, spills = 0, giant = null;
+    const burstOne = b => { if (!bubbles.includes(b)) return; bubbles = bubbles.filter(k => k !== b); popped++; level = Math.max(0, level - 0.055); sfx.pop(popped); burst(...toStage(b.x, b.y), 7, b.gold ? ['#FFD166', '#FFF4B0'] : ['#fff', '#DDF3FB'], 130, 40); if (b.gold) { const l = bubbles.filter(k => k.t > 0.12).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y)).slice(0, 5); l.forEach((k, i) => later(0.07 * (i + 1), () => burstOne(k))); popText('연달아 팡!', ...toStage(b.x, b.y - 20), '#FFD166', 28); shake = 0.8; } };
+    const hit = (x, y, far = 12) => {
+      if (giant) { if (giant.t > 0.3 && Math.hypot(giant.x - x, giant.y - y) < giant.r + far && giant.cool <= 0) { giant.hp--; giant.cool = 0.1; giant.wob = 1; sfx.pop(4 + (5 - giant.hp) * 2); shake = 0.6; if (!giant.hp) { burst(...toStage(0, -70), 60, ['#fff', '#DDF3FB', '#9BE1F2'], 380, 220); sfx.splat(); sfx.toss(); shake = 2; jolt = 1; splatFace('#fff', 6); say('왕거품 팡! 나 수염 생겼어?'); popText('펑!!', ...toStage(0, -70), '#fff', 50); giant = null; endStep(1 - spills * 0.35); } } return; }
+      for (const b of bubbles.filter(b => b.t >= 0.12 && Math.hypot(b.x - x, b.y - y) <= b.r + far)) burstOne(b);
+    };
+    return {
+      down(p) { hit(p.desk.x, p.desk.y, 16); }, move(p) { if (pointer.down && !giant) hit(p.desk.x, p.desk.y, 6); }, key() { const b = giant || bubbles[0]; if (b) hit(b.x, b.y); },
+      update(dt) {
+        if (this.over) { bubbles = bubbles.filter(b => (b.r -= dt * 40) > 2); return; }
+        if (giant) { giant.t += dt; giant.cool -= dt; giant.wob = Math.max(0, giant.wob - dt * 3); giant.r += (66 - giant.r) * dt * 3; return; }
+        level += dt * TUNE.foamRise * (1 + popped / 30);
+        if ((next -= dt) < 0 && bubbles.length < 12) { next = rand(0.16, 0.42); bubbles.push({ x: rand(-92, 92), y: -26 - rand(0, 20 + level * 50), r: 4, to: rand(15, 30), t: 0, v: rand(4, 14), gold: bubbles.length > 2 && !bubbles.some(b => b.gold) && Math.random() < 0.3 }); }
+        for (const b of bubbles) { b.t += dt; b.r += (b.to - b.r) * dt * 4; b.y = Math.max(-112, b.y - b.v * dt); }
+        if (level > 1) { level = 0.3; spills++; sfx.splat(); shake = 1.5; say(LINES.over); splatFace('#fff', 3); burst(...toStage(0, -40), 40, ['#fff', recipe.liquid], 320, 200); }
+        if (popped >= TUNE.foamPops) { bubbles = []; level = 0.1; giant = { x: 0, y: -76, r: 8, hp: 5, t: 0, wob: 0, cool: 0 }; say('왕거품이다! 마구 눌러!'); hud('왕거품!', '다섯 번 톡톡톡 눌러서 터뜨려요'); tone(120, 420, 0.5, 'sine', 0.2); }
+      },
+      draw() {
+        for (const [x, r] of [[-60, 0], [0, 1], [60, 2]]) P(`M${x - 18} 122Q${x - 20} ${104 - Math.sin(time * 9 + r) * 5} ${x} ${92 + Math.sin(time * 13 + r) * 6}Q${x + 20} ${104 + Math.sin(time * 8 + r) * 5} ${x + 18} 122Z`, '#FF9F40', INK, 3);
+        vessel('pot', () => soupInside(time * 0.8));
+        if (level > 0.15) { const h = level * 48; P(`M-104-22Q-112 ${-34 - h} -72 ${-30 - h}Q-50 ${-50 - h} -22 ${-32 - h}Q6 ${-54 - h} 32 ${-32 - h}Q60 ${-50 - h} 78 ${-28 - h}Q114 ${-32 - h} 104-22Q0 22-104-22Z`, 'rgba(255,255,255,.72)', INK, 3); }
+        for (const b of bubbles) { P(ell(0, 0, 1), 0, 0); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fillStyle = b.gold ? '#FFD166' : 'rgba(222,246,252,.9)'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.62, 3.5, 4.5); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.stroke(); }
+        if (giant) { const q = Math.sin(time * 26) * 0.1 * giant.wob; const k = giant.r / 66; at(giant.x, giant.y, [k * (1 + q + giant.wob * 0.06), k * (1 - q)], 0, () => { P(ell(0, 0, 66), 'rgba(222,246,252,.88)', INK, 4.5); P(ell(-22, -3, 8) + ell(22, -3, 8), '#fff', INK, 3); P(ell(-21, -2, 3.5) + ell(23, -2, 3.5), INK, 0); P('M-9 12H9L0 25Z', '#111116', '#111116', 2); P('M-44-22Q-34-44-14-50', 0, '#fff', 7); }); label('!'.repeat(giant.hp), 0, -146, 26, '#FFD166'); }
+        else label(`${Math.min(popped, TUNE.foamPops)}/${TUNE.foamPops}`, 128, 62, 20);
+      }
+    };
+  },
+  /* 간 맞추기: 통을 흔들면 솔솔 나온다 */
+  salt(name, color) {
+    hud(`${name} 넣기`, '통을 잡고 흔들어요. 초록 칸에서 멈춰요');
+    let x = 0, y = -92, lx = 0, ly = -92, amount = 0, grains = [], tilt = 0, moved = 0, warned = false; const lo = rand(0.48, 0.58), hi = lo + 0.17;
+    const shakeIt = d => { moved += d; tilt = Math.min(1, tilt + d / 60); while (moved > 26) { moved -= 26; amount = Math.min(1, amount + 0.0135); sfx.shake(); for (let i = 0; i < 4; i++) grains.push({ x: x + rand(-12, 12), y: y + 40, v: rand(20, 80), vx: rand(-20, 20) }); } if (amount > hi && !warned) { warned = true; say(name === '설탕' ? '멈춰! 이가 썩겠어. 이는 없지만.' : name === '고춧가루' ? '멈춰! 입에서 불 나와.' : LINES.saltMuch); } if (amount > 0.12 && $('main').hidden && !act.over) mainButton('됐어!', done); };
+    const done = () => { const off = amount < lo ? lo - amount : amount > hi ? amount - hi : 0; endStep(1 - off * 2.6, [name, amount < lo ? 'Low' : amount > hi ? 'High' : 'Ok']); };
+    return {
+      down(p) { lx = p.desk.x; ly = p.desk.y; }, move(p) { if (this.over) return; const d = pointer.down ? Math.hypot(p.desk.x - lx, p.desk.y - ly) : 0; x = clamp(p.desk.x, -95, 95); y = clamp(p.desk.y - 30, -118, -72); lx = p.desk.x; ly = p.desk.y; if (d) shakeIt(Math.min(d, 60)); },
+      key() { x = -x || 30; shakeIt(40); },
+      update(dt) { tilt = Math.max(0, tilt - dt * 3); for (const g of grains) { g.v += 500 * dt; g.y += g.v * dt; g.x += g.vx * dt; } grains = grains.filter(g => g.y < -14); },
+      draw() {
+        vessel(recipe.id === 'party' ? 'bowl' : 'pot', () => soupInside(time * 0.5));
+        for (const g of grains) P(ell(0, 0, 1), 0, 0), ctx.fillStyle = color, ctx.strokeStyle = INK, ctx.lineWidth = 1.5, ctx.beginPath(), ctx.arc(g.x, g.y, 3.2, 0, 7), ctx.fill(), ctx.stroke();
+        at(x, y, 1.05, Math.PI + Math.sin(time * 30) * 0.16 * tilt, () => { P('M-18-14H18L22 30H-22Z', color === '#fff' ? '#9BE1F2' : color, INK, 4); P('M-20-14Q0-40 20-14Z', '#DDE5E8', INK, 4); });
+        gauge(-110, 108, 220, amount, lo, hi); label(name, 0, 92, 16);
+      }
+    };
+  },
+  /* 뒤집기: 노릇할 때 위로 튕기고, 떨어지는 것을 팬으로 받는다 */
+  flip(color) {
+    hud('프라이팬 뒤집기', '노릇해지면 위로 휙! 떨어질 때 팬으로 받아요');
+    let px = 0, cook = 0, sides = [0, 0], up = 0, count = 0, air = null, score = 0, land2 = 0, y0 = null, siz = 0, onHead = 0, best = 0;
+    const toss = power => {
+      if (air || onHead || count >= TUNE.flips) return;
+      const c = cook; score += clamp(1.1 - Math.abs(c - 1) * 1.1, 0, 1); brown += clamp(c, 0, 2) / TUNE.flips;
+      say(c < 0.65 ? LINES.early : c > 1.45 ? LINES.burnt : LINES.gold); sides[up] = Math.max(sides[up], c);
+      const v = clamp(power, 1, 2); air = { x: px, y: 20, vy: Math.max(-330 - 130 * v, land ? -500 : -600), vx: rand(-1, 1) * 62, r: 0, vr: (v > 1.5 ? 3 : 1) * Math.PI }; air.time = 2 * -air.vy / 620; air.v = air.vr / air.time; best = Math.max(best, v); sfx.toss(); if (v > 1.5) popText('세 바퀴!', ...toStage(px, -80)); else say(LINES.toss);
+    };
+    const landed = ok => { count++; up = 1 - up; cook = 0; air = null; land2 = 1; sfx.land(); shake = 1; burst(...toStage(px, 20), 14, ['#FFE07A', '#fff'], 190, 120); if (ok) popText('받았다!', ...toStage(px, -20)); else score -= 0.35; if (count === TUNE.flips) { brown /= 1; endStep(score / TUNE.flips); } };
+    const cake = s => { const c = mix(mix(color, '#D98E3A', sides[1 - up] * 0.8), '#4A3024', (sides[1 - up] - 1.3) * 1.2); P(ell(0, 0, 64 * s, 21 * s), c, INK, 4); P(ell(-18 * s, -3 * s, 9 * s, 3 * s) + ell(20 * s, 2 * s, 7 * s, 3 * s), 'rgba(122,82,56,.35)', 0); };
+    return {
+      down(p) { y0 = { y: p.desk.y, t: time }; }, move(p) { px += (clamp(p.desk.x, -85, 85) - px) * (pointer.down || !air ? 1 : 0.6); if (y0 && pointer.down && y0.y - p.desk.y > 34) { toss(clamp((y0.y - p.desk.y) / Math.max(time - y0.t, 0.03) / 420, 1, 2)); y0 = null; } },
+      up(p) { if (y0 && time - y0.t < 0.35) toss(1); y0 = null; }, key() { toss(1.2); },
+      update(dt) {
+        land2 = Math.max(0, land2 - dt * 4);
+        if (onHead) { onHead -= dt; if (onHead <= 0) { onHead = 0; landed(false); } return; }
+        if (!air) { if (count < TUNE.flips) { cook += dt / TUNE.fryTime; if ((siz -= dt) < 0) { siz = 0.3; sfx.sizzle(); } if (cook > 1.5 && Math.random() < dt * 9) bits.push({ x: DESK.x + px * DESK.k, y: DESK.y, vx: rand(-20, 20), vy: -70, g: -40, t: 0.8, r: 7, c: '#6E6C7E' }); } return; }
+        air.vy += 620 * dt; air.y += air.vy * dt; air.x = clamp(air.x + air.vx * dt, -105, 105); air.r += air.v * dt;
+        if (air.y > 20 && air.vy > 0) { if (Math.abs(air.x - px) < 66 || keyHeld) landed(true); else { onHead = 1.1; air = null; say(LINES.head); sfx.splat(); jolt = 1; } }
+      },
+      draw() {
+        for (const r of [0, 1, 2]) P(`M${-58 + r * 48} 122Q${-60 + r * 48} 102 ${-40 + r * 48} ${88 + Math.sin(time * 12 + r) * 6}Q${-20 + r * 48} 104 ${-22 + r * 48} 122Z`, '#FF9F40', INK, 3);
+        const d = land2 * 8; at(px, 40 + d, 1, 0, () => { P('M74 6L146 30', 0, INK, 22); P('M74 6L146 30', 0, '#7A5238', 13); P('M-84-12Q-76 34 0 34Q76 34 84-12Z', '#4A4856', INK, 5); P(ell(0, -12, 84, 24), '#6E6C7E', INK, 4); if (!air && !onHead) at(0, -14, [1 + land2 * 0.12, 1 - land2 * 0.2], 0, () => cake(1)); });
+        if (air) at(air.x, air.y, [1, Math.cos(air.r) * 0.85 + (Math.cos(air.r) < 0 ? -0.15 : 0.15)], Math.sin(air.r) * 0.2, () => cake(1.05));
+        if (!air && !onHead && count < TUNE.flips) { gauge(-110, 108, 220, cook / 2, 0.39, 0.64); label(cook < 0.65 ? '아직…' : cook < 1.28 ? '지금이야!' : '탄다!', 0, 92, 18, cook < 0.65 ? '#fff' : cook < 1.28 ? '#FFD166' : '#FF9F80'); }
+        label(`${count}/${TUNE.flips}`, 132, -104, 22);
+      },
+      over2() { if (onHead) at(FACE.x, FACE.y - 62 * FACE.s, [1, 0.9], Math.sin(time * 8) * 0.08, () => cake(1)); }
+    };
+  },
+  /* 반죽: 퍽퍽 치댄다 */
+  knead() {
+    hud('반죽 치대기', '반죽을 마구 퍽퍽 눌러요!');
+    let hits = 0, q = 0, vq = 0, dent = 0, lean = 0;
+    const hit = x => { if (hits >= TUNE.kneads) return; hits++; vq -= 7; dent = x; lean = clamp(x / 200, -0.3, 0.3); sfx.punch(); shake = 1.3; jolt = Math.max(jolt, 0.5); tone(rung(hits / 1.5 | 0), rung(hits / 1.5 | 0), 0.1, 'triangle', 0.08); burst(...toStage(x, 30), 12, ['#fff', '#FFF4D6'], 200, 170); popText(pick(['퍽!', '에잇!', '쿵!', '철썩!']), ...toStage(x, -60), '#fff', 26); if (hits === 7) say(LINES.knead); if (hits === TUNE.kneads) { splatFace('#fff', 4); endStep(1); } };
+    return {
+      down(p) { hit(clamp(p.desk.x, -90, 90)); }, key() { hit(rand(-60, 60)); },
+      update(dt) { vq += (-q * 220 - vq * 9) * dt; q += vq * dt; lean *= 1 - dt * 5; },
+      draw() {
+        box(-148, 62, 296, 34, 12, '#D9A86C', 5); P(ell(0, 64, 130, 12), 'rgba(255,255,255,.75)', 0);
+        const k = hits / TUNE.kneads, w = 1 - q * 0.9, h = 1 + q; at(0, 62, [w, Math.max(0.35, h)], lean, () => { const b = lerp(18, 3, k); P(`M-92 0C${-112 - b} ${-50 - b} ${-70 + b} ${-96 - b} ${-20} ${-88 + b}C${10} ${-104 - b} ${80 + b} ${-98 + b} 96-48C112-14 96 0 84 0Z`, '#F7DDAE', INK, 5); P('M-62-56Q-44-74-20-72', 0, '#fff', 6); if (k >= 1) { P(ell(-24, -46, 9) + ell(26, -46, 9), 0, '#C99A5E', 4); P('M-10-26H12L1-11Z', '#C99A5E', 0); } });
+        label(`${hits}/${TUNE.kneads}`, 128, 112, 22);
+      }
+    };
+  },
+  /* 오븐: 딱 좋을 때 꺼낸다 */
+  bake(what) {
+    hud('오븐에 굽기', '노릇노릇 부풀었을 때 꺼내요');
+    let t = 0, out = 0, talk = 2;
+    const take = () => { if (out) return; const b = t / TUNE.bakeTime; brown = b; out = 0.01; sfx.ding(); mainButton(''); endStep(1.1 - Math.abs(b - 1) * 1.9); if (b < 0.8) say('조금 덜 구웠어. 하얗네.'); else if (b > 1.25) say(LINES.burnt); else say(LINES.gold); };
+    mainButton('지금 꺼내!', take);
+    return {
+      down() {}, key: take,
+      update(dt) { if (out) { out = Math.min(1, out + dt * 3); return; } t += dt; if ((talk -= dt) < 0) { talk = 2.4; say(LINES.bake, 2); } const b = t / TUNE.bakeTime; if (b > 1.25 && Math.random() < dt * 14) bits.push({ x: DESK.x + rand(-70, 70), y: DESK.y - 90, vx: rand(-15, 15), vy: -60, g: -30, t: 1, r: 9, c: '#6E6C7E' }); if (b > 2) take(); },
+      draw() {
+        const b = t / TUNE.bakeTime; box(-140, -118, 280, 222, 18, '#F27D72', 5); box(-124, -104, 248, 34, 8, '#C95C55', 3); for (const x of [-96, -62]) P(ell(x, -87, 11), '#fff', INK, 3); at(92, -87, 1, b * 3, () => { P(ell(0, 0, 13), '#FFD166', INK, 3); P('M0 0V-10', 0, INK, 3.5); });
+        box(-112, -56, 224, 118, 12, out ? '#3A2A26' : mix('#5A2A1E', '#D9602E', 0.55 + Math.sin(time * 6) * 0.15), 4); P('M-104 38H104', 0, INK, 4);
+        const rise = clamp(b, 0, 1.2), c = mix(mix(what === 'pizza' ? '#F7DDAE' : '#B9866A', what === 'pizza' ? '#D98E3A' : '#7A4B32', b), '#2F221C', (b - 1.2) * 1.6);
+        at(0, 34, [1 + out * 0.12, (1 + Math.sin(time * 5) * 0.02) * (1 + out * 0.12)], 0, () => { if (what === 'sakapan') at(22, -26 - rise * 4, [0.58, 0.5 + rise * 0.14], 0, () => { const v = mix(mix('#F7DDAE', '#D98E3A', b), '#2F221C', (b - 1.2) * 1.6); P('M-104 0C-122-8-134-30-154-32C-147-12-147 12-154 32C-134 30-122 8-104 0Z', v, INK, 6); P('M-115 0C-80-40-30-58 15-52C60-46 80-20 80 4C80 36 45 54 5 54C-40 54-85 30-115 0Z', v, INK, 6); P(ell(16, -12, 11) + ell(62, -12, 11), 0, '#8A5A2E', 5); P('M28 12H52L40 31Z', '#8A5A2E', 0); }); else if (what === 'pizza') { P(`M-86 0Q-96 ${-16 - rise * 10} -70 ${-16 - rise * 8}H70Q96 ${-16 - rise * 10} 86 0Z`, c, INK, 4); P(`M-64 ${-16 - rise * 8}Q0 ${-30 - rise * 14} 64 ${-16 - rise * 8}Z`, mix('#FFE07A', '#4A3024', (b - 1.1) * 1.3), INK, 3); } else { P(`M-60 0V${-22 - rise * 16}Q0 ${-34 - rise * 36} 60 ${-22 - rise * 16}V0Z`, c, INK, 4); } });
+        P('M-96-46L-40-46L-84 50H-104Z', 'rgba(255,255,255,.16)', 0); P('M-90 78H90', 0, INK, 14); P('M-90 78H90', 0, '#DDE5E8', 7);
+        gauge(-110, 112, 220, b / 2, 0.44, 0.58);
+      }
+    };
+  },
+  /* 김밥 말기: 아래에서 위로 쓸어 올린다 */
+  roll() {
+    hud('김밥 말기', '아래에서 위로 쓱쓱 밀어 올려요');
+    let k = 0, last = null, strokes = 0, sway = 0;
+    const push = d => { if (k >= 1) return; const b = k; k = Math.min(1, k + d); if (Math.floor(b * 8) !== Math.floor(k * 8)) { sfx.pop(Math.floor(k * 8)); shake = 0.5; } if (k > 0.5 && b <= 0.5) say(LINES.roll); if (k >= 1) { burst(...toStage(0, -60), 20, ['#fff', '#7CB85C', '#FF9F40'], 200, 160); endStep(strokes <= 6 ? 1 : 0.8); } };
+    return {
+      down(p) { last = p.desk.y; strokes++; }, move(p) { if (!pointer.down || last === null) return; if (p.desk.y < last) push((last - p.desk.y) / 420); last = p.desk.y; sway = clamp(p.desk.x / 300, -0.2, 0.2); }, up() { last = null; }, key() { push(0.08); },
+      update() {},
+      draw() {
+        P('M-140-112H140V100H-140Z', '#D9B98A', INK, 5); for (let y = -98; y < 96; y += 15) P(`M-138 ${y}H138`, 0, '#C09C68', 3);
+        const y = lerp(76, -72, k); if (k < 0.97) { P(`M-116-92H116V${y}H-116Z`, '#33463C', INK, 4); if (y > -70) box(-106, -74, 212, y + 74, 8, '#fff', 3); const f = [['#FF9F40', 10], ['#7CB85C', 30]]; for (const [c, q] of f) if (y > q) box(-102, q - 8, 204, 13, 6, c, 3); if (secretIn && y > -30) art(secret, 0, -40, 0.7); }
+        const r = 20 + k * 13; at(0, y, 1, sway * (1 - k), () => { box(-124, -r, 248, r * 2, r * 0.8, '#3D5547', 5); P(`M-104 ${-r * 0.4}H100`, 0, '#5E7D69', 5); for (const q of [-1, 1]) { P(ell(q * 122, 0, 9, r * 0.82), '#fff', INK, 3.5); P(ell(q * 122, -4, 3, 5), '#FF9F40', 0); P(ell(q * 122, 7, 3, 5), '#7CB85C', 0); } });
+        if (k < 0.15) { const d = (time * 1.2 % 1) * 46; P(`M0 ${46 - d}V${8 - d}M-14 ${22 - d}L0 ${6 - d}L14 ${22 - d}`, 0, INK, 13); P(`M0 ${46 - d}V${8 - d}M-14 ${22 - d}L0 ${6 - d}L14 ${22 - d}`, 0, '#FFD166', 6); }
+      }
+    };
+  },
+  /* 높이 쌓기: 흔들리는 재료를 톡 눌러 떨어뜨린다. 삐뚤게 쌓은 모양이 그대로 완성된다 */
+  stack(base) {
+    hud(recipe.id === 'burger' ? '햄버거 쌓기' : '아이스크림 쌓기', '흔들릴 때 톡! 가운데에 떨어뜨려요');
+    const list = [...base]; if (secret && !secretIn) list.splice(recipe.id === 'burger' ? list.length - 1 : list.length, 0, secret);
+    const done = [[list[0], 0]], foot = 84; let i = 1, fall = null, slip = null, off = 0, miss = 0, t = rand(0, 3), squash = 0, wait = 0.3, told = false;
+    const topY = () => foot - done.reduce((a, [id]) => a + layerOf(id).h, 0), swing = () => Math.sin(t * (1.7 + i * 0.16)) * 98, hang = () => Math.min(-66, topY() - 82);
+    const drop = () => { if (fall || slip || wait > 0 || i >= list.length) return; fall = { id: list[i], x: swing(), y: hang(), v: 0 }; sfx.toss(); };
+    return {
+      down: drop, key() { if (!fall && Math.abs(swing() - done[done.length - 1][1]) < 26) drop(); },
+      update(dt) {
+        wait -= dt; squash = Math.max(0, squash - dt * 3.5); if (!fall && !slip) t += dt;
+        if (i < list.length && list[i] === secret && !told) { told = true; say(LINES.stackOdd); }
+        if (slip) { slip.vy += 900 * dt; slip.x += slip.vx * dt; slip.y += slip.vy * dt; slip.r += slip.vx * 0.03 * dt; if (slip.y > 190) { slip = null; wait = 0.25; } return; }
+        if (!fall) return;
+        fall.v += 1300 * dt; fall.y += fall.v * dt;
+        if (fall.y < topY()) return;
+        const last = done[done.length - 1][1], d = fall.x - last, far = recipe.id === 'burger' ? 62 : 40;
+        if (Math.abs(d) > far) { miss++; slip = { id: fall.id, x: fall.x, y: fall.y, vx: Math.sign(d) * 130, vy: -140, r: 0 }; fall = null; sfx.no(); say(LINES.stackMiss); shake = 0.8; if (Math.random() < 0.4) splatFace(recipe.liquid, 2); return; }
+        done.push([fall.id, Math.round(clamp(fall.x, -58, 58))]); if (fall.id === secret) secretIn = true;
+        off += Math.abs(d) / far; squash = 1; shake = 0.7; i++; wait = 0.35; sfx.land(); tone(rung(i + 1), rung(i + 1), 0.16, 'triangle', 0.12);
+        const good = Math.abs(d) < far * 0.22; burst(...toStage(fall.x, topY() + 10), good ? 18 : 8, ['#FFD166', '#fff', recipe.liquid], good ? 220 : 120, 120); popText(good ? '딱!' : '착!', ...toStage(fall.x, topY() - 14), good ? '#FFD166' : '#fff', good ? 34 : 24); if (Math.random() < 0.6 || good) say(good ? LINES.stackGood : LINES.stackSo); fall = null;
+        if (i === list.length) { dish.stack = done; endStep(1.06 - off / (list.length - 1) * 0.9 - miss * 0.1); }
+      },
+      draw() {
+        P(ell(0, foot + 6, 104, 20), '#C5CACE', 0); P(ell(0, foot, 104, 20), '#fff', INK, 5); P(ell(0, foot - 2, 78, 12), '#F1F2EF', INK, 2.5);
+        drawStack(done, 0, foot, 1, Math.sin(time * 2.4) * 0.012 * done.length, squash);
+        if (slip) at(slip.x, slip.y, 1, slip.r, () => layerOf(slip.id).draw());
+        if (fall) at(fall.x, fall.y, 1, 0, () => layerOf(fall.id).draw());
+        else if (!slip && i < list.length && !this.over) { const x = swing(), y = hang(); P(`M${x.toFixed(1)} ${y - layerOf(list[i]).h - 4}V-240`, 0, INK, 4); at(x, y, 1, Math.cos(t * (1.7 + i * 0.16)) * 0.07, () => layerOf(list[i]).draw()); P(`M${done[done.length - 1][1]} ${topY() - 8}V${y + 14}`, 0, 'rgba(43,42,51,.22)', 3); }
+        label(`${done.length}/${list.length}`, 130, 112, 22);
+      }
+    };
+  },
+  /* 만두 빚기: 가장자리 점을 쓱 훑어 꼬집는다 */
+  fold(n) {
+    hud('만두 빚기', '가장자리의 노란 점을 쓱 훑어 꼬집어요');
+    const dots = 9, spot = i => { const a = Math.PI * (1 - (i + 0.5) / dots); return [Math.cos(a) * 104, 44 - Math.sin(a) * 116]; }; let pins = new Set(), made = 0, wob = 0, hop = 0, hurt = 0, cool = 0;
+    const pinch = i => { if (pins.has(i) || hop) return; pins.add(i); wob = 1; sfx.pop(pins.size); const [x, y] = spot(i); burst(...toStage(x, y), 5, ['#fff', '#F7DDAE'], 90, 50); if (pins.size === 5) say(LINES.fold); if (pins.size === dots) { hop = 0.01; sfx.good(); popText(pick(['꾹!', '완성!', '통통!']), ...toStage(0, -70), '#FFD166', 32); } };
+    return {
+      down(p) { this.move(p); if (!hop && Math.hypot(p.desk.x / 66, (p.desk.y - 6) / 48) < 1 && cool <= 0) { hurt++; cool = 0.6; wob = 1.6; sfx.splat(); say(LINES.foldBody); burst(...toStage(p.desk.x, p.desk.y), 10, ['#FFF8EC', '#8CCB6E', '#C98A5E'], 170, 140); } },
+      move(p) { if (!pointer.down) return; for (let i = 0; i < dots; i++) { const [x, y] = spot(i); if (Math.hypot(p.desk.x - x, p.desk.y - y) < 27) pinch(i); } },
+      key() { for (let i = 0; i < dots; i++) if (!pins.has(i)) { pinch(i); return; } },
+      update(dt) { wob = Math.max(0, wob - dt * 4); cool -= dt; if (hop) { hop += dt / 0.55; if (hop >= 1) { hop = 0; made++; pins = new Set(); sfx.plop(); if (made === n) endStep(1 - hurt * 0.15); } } },
+      draw() {
+        box(-148, 58, 296, 34, 12, '#D9A86C', 5); P(ell(0, 62, 128, 10), 'rgba(255,255,255,.7)', 0);
+        for (let k = 0; k < made; k++) at(-112 + k * 40, 104, 0.34, 0, () => dumpling(new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]), spot, 0));
+        if (made >= n && !hop) return;
+        const q = Math.sin(wob * 16) * 0.05 * wob; at(hop * -90, 20 - Math.sin(hop * Math.PI) * 60 + hop * 74, [(1 + q) * (1 - hop * 0.66), (1 - q) * (1 - hop * 0.66)], hop * -0.4, () => dumpling(pins, spot, 1));
+        label(`${made}/${n}`, 130, 112, 22);
+      }
+    };
+  },
+  /* 반죽 붓기: 꾹 누르고 있으면 사카 모양 틀이 채워진다 */
+  pour(n) {
+    hud('사카 틀에 붓기', '꾹 눌러 붓고, 노란 선에서 손을 떼요');
+    let level = 0, on = false, made = 0, score = 0, out = 0, drip = 0, snd = 0, said = false; const lo = 0.78, hi = 0.95, mold = 'M-104 0C-122-8-134-30-154-32C-147-12-147 12-154 32C-134 30-122 8-104 0ZM-115 0C-80-40-30-58 15-52C60-46 80-20 80 4C80 36 45 54 5 54C-40 54-85 30-115 0Z';
+    const stop = () => { on = false; if (out || level < 0.05) return; if (level < 0.6) { if (!said) { said = true; say(LINES.pourLow); } return; } finish(); };
+    const finish = () => { if (out) return; on = false; const d = level < lo ? lo - level : level > hi ? level - hi : 0; score += clamp(1 - d * 4, 0.2, 1); out = 0.01; if (level > 1) say(LINES.pourOver); else if (!d) { say(LINES.pourGood); popText('딱 맞아!', DESK.x, DESK.y - 70, '#FFD166', 34); sfx.good(); } else sfx.tap(); };
+    return {
+      down() { if (!out && made < n) on = true; }, up: stop, key() { if (out) return; if (on && level >= 0.84) stop(); else on = true; },
+      update(dt) {
+        if (on) { level += dt * (0.34 + made * 0.16); if ((snd -= dt) < 0) { snd = 0.13; tone(260 + level * 420, 300 + level * 420, 0.1, 'sine', 0.09); } if (level > 1.12) { shake = 1; sfx.splat(); burst(DESK.x, DESK.y + 20, 20, ['#F7DDAE', '#fff'], 240, 160); finish(); } }
+        drip = on ? 1 : Math.max(0, drip - dt * 6);
+        if (out && (out += dt / 0.9) >= 1) { out = 0; made++; level = 0; said = false; if (made === n) endStep(score / n); }
+      },
+      draw() {
+        const sx = out > 0.5 ? -(out - 0.5) * 700 : 0;
+        at(sx + 32, 18, 1.02, 0, () => {
+          box(-172, -76, 274, 152, 20, '#4A4856', 5); box(-164, -69, 258, 137, 15, '#6E6C7E', 2.5); P(mold, '#3A3846', INK, 5);
+          ctx.save(); ctx.clip(path(mold)); const y = 56 - clamp(level, 0, 1.08) * 110; ctx.fillStyle = '#F7DDAE'; ctx.beginPath(); ctx.moveTo(-170, 70); for (let x = -170; x <= 100; x += 18) ctx.lineTo(x, y + Math.sin(x * 0.07 + time * 6) * (on ? 2.5 : 1)); ctx.lineTo(100, 70); ctx.fill(); ctx.fillStyle = 'rgba(255,209,102,.35)'; ctx.fillRect(-170, 56 - hi * 110, 280, (hi - lo) * 110); for (const q of [lo, hi]) P(`M-170 ${(56 - q * 110).toFixed(1)}H100`, 0, '#FFD166', 2.5); ctx.restore();
+          P(mold, 0, INK, 4); P(ell(16, -12, 12) + ell(62, -12, 12), 0, INK, 2.5); P('M28 12H52L40 31Z', 0, INK, 2.5); if (level > 1) P('M-60-40Q-30-70 10-58Q50-62 70-34Q20-46-60-40Z', '#F7DDAE', INK, 3.5);
+        });
+        if (drip > 0) { P('M28-106V-10', 0, INK, 17 * drip); P('M28-106V-10', 0, '#F7DDAE', 11 * drip); }
+        at(66, -132, 1, on ? -0.75 : -0.15, () => { P('M-30-22H24L30 30H-26Z', '#9BE1F2', INK, 4); P('M-30-22L-46-30L-30-4Z', '#9BE1F2', INK, 4); P('M27-10Q52-8 46 10T28 20', 0, INK, 11); P('M27-10Q52-8 46 10T28 20', 0, '#9BE1F2', 4.5); P('M-22-6H24L28 26H-22Z', '#F7DDAE', 0); });
+        label(`${made}/${n}`, 130, 112, 22);
+      }
+    };
+  },
+  /* 꾸미기: 마음대로 올리고 소스로 그린다 */
+  deco() {
+    hud('마음대로 꾸미기', recipe.sauce ? `${recipe.sauce[0]}으로 그리고 재료도 올려요`.replace('꿀으로', '꿀로').replace('소스으로', '소스로') : '재료를 골라 마음대로 올려요');
+    const tools = [...(recipe.sauce ? ['sauce'] : []), ...recipe.top, 'undo'], gap = 296 / tools.length, tx = i => (i - (tools.length - 1) / 2) * gap; let tool = tools[0], line = null, grab = false; const log = [];
+    mainButton('완성!', () => { const n = dish.deco.length + dish.lines.length; endStep(n >= 4 ? 1 : 0.35 + n * 0.15); });
+    const put = (x, y) => { if (dish.deco.length >= 40) return; dish.deco.push([tool, Math.round(x), Math.round(y), +rand(-0.35, 0.35).toFixed(2)]); log.push('deco'); sfx.pop(dish.deco.length); burst(...toStage(x, y - 12), 6, ['#FFD166', '#fff'], 100, 60); if (dish.deco.length % 7 === 0) say(LINES.deco); };
+    const inside = l => Math.hypot(l.x / 138, (l.y + 18) / 92) < 1;
+    return {
+      down(p) {
+        const l = p.desk, i = tools.findIndex((_, i) => Math.abs(l.x - tx(i)) < gap / 2 && l.y > 84 && l.y < 136);
+        if (i >= 0) { if (tools[i] === 'undo') { const k = log.pop(); if (k) { dish[k].pop(); sfx.no(); } return; } tool = tools[i]; grab = tool !== 'sauce'; sfx.tap(); return; }
+        if (!inside(l)) return;
+        if (tool === 'sauce') { if (dish.lines.length >= 20) return; line = [recipe.sauce[1], Math.round(l.x), Math.round(l.y + 18)]; dish.lines.push(line); log.push('lines'); } else put(l.x, l.y + 18);
+      },
+      move(p) { const l = p.desk; if (line && inside(l) && line.length < 180) { const n = line.length; if (Math.hypot(l.x - line[n - 2], l.y + 18 - line[n - 1]) > 4) { line.push(Math.round(l.x), Math.round(l.y + 18)); if (n % 9 === 0) sfx.swish(1); } } },
+      up(p) { if (grab && inside(p.desk)) put(p.desk.x, p.desk.y + 18); grab = false; line = null; },
+      key() { if (tool === 'sauce') tool = recipe.top[0]; put(rand(-70, 70), rand(-40, 40)); }, update() {},
+      draw() {
+        at(0, -18, 1, 0, () => { drawPlate(recipe.id); drawFood(recipe.id, { ...dish, brown }); });
+        tools.forEach((t, i) => { box(tx(i) - gap / 2 + 2, 87, gap - 4, 46, 10, t === tool ? '#FFD166' : '#F1F2EF', 3); const k = Math.min(1.05, gap / 42); if (t === 'undo') label('↺', tx(i), 111, 24, INK, 0); else if (t === 'sauce') at(tx(i), 110, k * 0.68, 0, () => { P('M-6-18H6L2-32H-2Z', '#fff'); P('M-13-16H13Q18 0 16 24H-16Q-18 0-13-16Z', recipe.sauce[1]); }); else at(tx(i), 110, t === 'saka' ? Math.min(1, (gap - 10) / 58) : TOPPING[t] ? k : k * 0.62, 0, () => drawArt(t)); });
+        if (grab && pointer.down) art(tool, pointer.desk.x, pointer.desk.y, TOPPING[tool] ? 1.2 : 0.75);
+      }
+    };
+  }
+};
+
+/* 쌓는 재료. 바닥이 (0, 0)이고 위로 h만큼 올라간다 */
+const scoop = (c, dot) => ({ h: 37, draw() { P('M-34-2C-44-62 44-62 34-2Q28 8 21 0Q14 10 6 1Q-2 11-9 1Q-17 10-23 0Q-30 7-34-2Z', c, INK, 4); P('M-20-32Q-14-41-4-42', 0, 'rgba(255,255,255,.75)', 5); if (dot) P('M-12-16l4 3M8-28l3 4M14-12l4-3M-2-8l4 2', 0, dot, 4); } });
+const LAYER = {
+  bun0: { h: 20, draw() { P('M-62-20H62Q68 0 50 0H-50Q-68 0-62-20Z', '#E9A85B', INK, 4); P('M-58-15H58', 0, '#FBE0B0', 5); } },
+  patty: { h: 18, draw() { box(-64, -19, 128, 19, 9, '#8A4E32', 4); P('M-44-11l8 3M-14-13l8 3M16-10l8 3M42-12l7 3', 0, '#5E3220', 3.5); } },
+  cheese: { h: 6, draw() { P('M-62-7H62L50 1L36 1L24 15L12 1H-20L-34 12L-46 1Z', '#FFD166', INK, 3.5); } },
+  tomato: { h: 13, draw() { for (const x of [-31, 31]) { box(x - 29, -14, 58, 14, 6, '#F2564B', 3.5); P(`M${x - 18}-8H${x + 18}`, 0, '#FFB0A0', 3.5); } } },
+  lettuce: { h: 11, draw() { P('M-68-7Q-60-17-48-11Q-34-19-20-11Q-6-19 8-11Q22-19 36-11Q52-18 68-7Q62 5 50-1Q40 8 28-1Q16 8 4-1Q-8 8-20-1Q-32 8-44-1Q-58 6-68-7Z', '#9BDE8B', INK, 3.5); } },
+  bun1: { h: 42, draw() { P('M-64 0C-72-56 72-56 64 0Q0 7-64 0Z', '#E9A85B', INK, 4); P('M-46-20Q-38-34-20-38', 0, '#FBE0B0', 6); P('M-22-26l6 2M0-34l6 1M22-27l5 3M-4-20l6 1M34-16l5 3', 0, '#FFF4D6', 4.5); } },
+  cone: { h: 68, draw() { P('M-31-62H31L3 0H-3Z', '#E9B060', INK, 4); P('M-20-60L10-14M-2-60L16-28M20-60L-10-14M2-60L-16-28', 0, '#B9782F', 2.5); box(-37, -72, 74, 15, 6, '#F2C98A', 4); } },
+  scoop1: scoop('#FFF8EC'), scoop2: scoop('#FFB3CF', '#E2486A'), scoop3: scoop('#8A5A3E', '#4A2C1C')
+};
+const layerOf = id => LAYER[id] || { h: 34, draw() { art(id, 0, -20, 0.85); } };
+function drawStack(list, x, y, k, lean = 0, squash = 0) { at(x, y, [k * (1 + squash * 0.05), k * (1 - squash * 0.08)], lean, () => { let h = 0; for (const [id, dx] of list) { at(dx, -h, 1, 0, () => layerOf(id).draw()); h += layerOf(id).h; } }); }
+function dumpling(pins, spot, lights) { // 빚는 중인 만두
+  P('M-96 44C-96-76 96-76 96 44Q0 62-96 44Z', '#FFF4DC', INK, 5); P('M-52-8Q-36-34-6-38', 0, '#fff', 8); P(ell(-16, 20, 9, 6) + ell(18, 8, 7, 5) + ell(4, 30, 8, 5), 'rgba(140,203,110,.35)', 0);
+  for (let i = 0; i < 9; i++) { const [x, y] = spot(i), a = Math.atan2(y - 44, x); if (pins.has(i)) at(x * 0.9, 44 + (y - 44) * 0.9, 1, a + Math.PI / 2, () => { P('M-15 13Q-17-11 0-13Q17-11 15 13Z', '#FBE6C0', INK, 4); P('M0-8V8', 0, '#D9B98A', 3.5); }); else if (lights) P(ell(+x.toFixed(1), +y.toFixed(1), 11 + Math.round(Math.sin(time * 6 + i) * 2)), '#FFD166', INK, 3); }
+}
+/* ---------- 완성된 요리 그림 ---------- 한가운데가 (0, 0), 가로 ±138, 세로 ±92 */
+function drawPlate(id) {
+  const bowl = ['soup', 'tteok', 'bingsu', 'ramen', 'mandu', 'tteokguk'].includes(id);
+  P(ell(0, 10, 138, 92), '#C5CACE', 0); P(ell(0, 0, 138, 92), bowl ? '#5FA8D3' : '#fff', INK, 5); P(ell(0, 0, 118, 76), bowl ? '#D8F3F8' : '#F1F2EF', INK, 3);
+}
+// 건더기. 먹을 때 잘리지 않고 통째로 떠진다. [x, y, 그리기]
+const bit = (id, l, s, turn = () => 0) => l.map(([x, y], i) => [x, y, () => at(0, 0, s, turn(i), () => drawArt(id))]);
+const pieces = id => ({
+  soup: () => [...bit('seaweed', [[-50, -16], [44, -26], [10, 32], [-20, 20]], 0.8, i => i * 1.7), ...[[-14, -30], [30, 8], [-58, 26], [66, 20]].map(([x, y]) => [x, y, () => box(-12, -9, 24, 18, 3, '#FFF8EC', 3)]), ...bit('clam', [[0, 2], [62, -6]], 0.66, i => 0.3 - i * 0.7)],
+  pizza: () => [...bit('mushroom', [[-44, -14], [36, -24], [50, 20], [-12, 28]], 0.5, i => i), ...bit('tslice', [[-4, -18], [-58, 20], [18, 4]], 0.95)],
+  gimbap: () => [[-58, -24], [0, -30], [58, -24], [-62, 26], [0, 24], [62, 26]].map(([x, y]) => [x, y, () => { P(ell(0, 5, 28, 24), '#26352D', INK, 3); P(ell(0, 0, 28, 24), '#33463C', INK, 3); P(ell(0, 0, 22, 18), '#fff', 0); P(ell(-6, -2, 6), '#FF9F40', INK, 2); P(ell(6, 2, 6), '#7CB85C', INK, 2); P(ell(2, -8, 4), '#FFD166', INK, 2); }]),
+  tteok: () => [...[[-56, -20, 0.4], [-4, -36, -0.3], [50, -14, 0.9], [-30, 16, -0.6], [24, 24, 0.2], [70, 20, -0.9], [-74, 16, 1.2]].map(([x, y, q]) => [x, y, () => at(0, 0, 1, q, () => { box(-26, -9, 52, 18, 9, '#FFE3D4', 3); P(ell(20, 0, 3.5, 6), '#F2B8A0', 0); })]), ...bit('fishcake', [[8, -4], [-54, 40], [44, -42]], 0.55, i => i * 2), ...[[-20, -14], [34, 4], [0, 44], [-70, -4]].map(([x, y]) => [x, y, () => P(ell(0, 0, 6, 5), '#8CCB6E', INK, 2.5)])],
+  bingsu: () => bit('berry', [[-50, 24], [-8, 30], [44, 30], [72, 2]], 0.5, i => i),
+  ramen: () => [[-44, -18, () => { P(ell(0, 0, 25, 19), '#fff', INK, 3.5); P(ell(2, 1, 12, 9), '#FFB52E', INK, 2.5); }], ...bit('mushroom', [[46, -22], [62, 16]], 0.55, i => i * 2), ...[[-10, -44], [14, 4], [-64, 20], [-16, 40], [40, 42]].map(([x, y]) => [x, y, () => { P(ell(0, 0, 8, 6), '#8CCB6E', INK, 2.5); P(ell(0, 0, 3, 2), '#E8F6D8', 0); }])],
+  mandu: () => [...[[-54, -16, -0.2], [6, -32, 0.1], [60, -8, 0.25], [-28, 28, 0.15], [34, 32, -0.15]].map(([x, y, q]) => [x, y, () => at(0, 0, 1, q, () => { P('M-32 12C-34-26 34-26 32 12Q0 20-32 12Z', '#FFF4DC', INK, 3.5); P('M-24 0Q-22-8-16-6M-15-9Q-11-15-6-11M-3-14Q2-18 6-13M9-11Q15-13 18-7M19-4Q25-5 26 2', 0, '#C9A873', 3); })]), ...[[-82, 14], [86, 20], [2, 2]].map(([x, y]) => [x, y, () => P(ell(0, 0, 7, 5), '#8CCB6E', INK, 2.5)])],
+  tteokguk: () => [...[[-60, -18], [-26, -36], [14, -30], [54, -22], [-76, 12], [-38, 6], [0, -2], [40, 8], [74, 10], [-48, 36], [-8, 34], [32, 40]].map(([x, y], i) => [x, y, () => at(0, 0, 1, i * 0.9, () => { P(ell(0, 0, 18, 11), '#fff', INK, 3); P('M-9-2Q-2-6 6-4', 0, '#DDE2E3', 2.5); })]), ...[[-20, 16], [22, -12], [60, 28]].map(([x, y], i) => [x, y, () => at(0, 0, 1, i - 0.5, () => box(-16, -4, 32, 9, 3, '#FFD95E', 2.5))]), ...bit('gimbit', [[-10, -16], [50, -42], [-62, 26]], 0.6, i => i)],
+  party: () => bit('cream', Array.from({ length: 10 }, (_, i) => [Math.round(Math.cos(i * 0.628) * 76), Math.round(-14 + Math.sin(i * 0.628) * 37)]), 0.72)
+})[id]?.() || [];
+function drawFood(id, d, part) { // part: 'base'면 건더기와 토핑 없이 바탕과 소스만
+  const b = d.brown || 1, toast = c => mix(mix(c, '#D98E3A', b * 0.55), '#3A2A22', (b - 1.25) * 1.5);
+  const pool = c => { P(ell(0, 0, 112, 71), c, INK, 3); P('M-84-26Q-60-52-20-56', 0, 'rgba(255,255,255,.6)', 6); };
+  ({
+    soup() { pool('#CFE0B0'); },
+    omu() { P('M-106 6C-96-62 96-62 106 6C96 62-96 62-106 6Z', toast('#FFD95E'), INK, 4); P('M-76-10Q-50-36-6-38', 0, '#FFF0A8', 8); },
+    cake1() { for (let i = 0; i < 3; i++) { P(ell(i % 2 * 5, 22 - i * 15, 88, 50), mix(toast('#F6D38A'), '#9A5F2A', 0.25), INK, 4); P(ell(i % 2 * 5, 16 - i * 15, 88, 48), toast('#F6D38A'), INK, 3); } box(-14, -28, 28, 18, 4, '#FFF0A8', 3); },
+    pizza() { P(ell(0, 0, 112, 74), toast('#F2C98A'), INK, 4); P(ell(0, 0, 94, 59), '#E2553F', INK, 3); P('M-84 4Q-88-40-40-46Q0-60 42-46Q90-36 84 8Q78 44 34 48Q-4 60-44 48Q-82 40-84 4Z', mix('#FFE07A', '#6B4029', (b - 1.25) * 1.3), 0); P('M-20-50L18 52M-90-18L88 24M58-50L-60 46', 0, 'rgba(43,42,51,.35)', 2.5); },
+    gimbap() {},
+    tteok() { pool('#E2482F'); },
+    burger() { drawStack(d.stack || [['bun0', 0], ['lettuce', 0], ['patty', 0], ['cheese', 0], ['tomato', 0], ['bun1', 0]], 0, 52, 1); },
+    icecream() { drawStack(d.stack || [['cone', 0], ['scoop1', 0], ['scoop2', 0], ['scoop3', 0]], 0, 70, 0.84); },
+    sakapan() { for (const [x, y, k] of [[22, -30, 0.72], [14, 30, 0.72]]) at(x, y, k, 0, () => { const c = toast('#F2C98A'), e = mix(c, '#7A4A24', 0.45); P('M-104 0C-122-8-134-30-154-32C-147-12-147 12-154 32C-134 30-122 8-104 0Z', c, INK, 5); P('M-115 0C-80-40-30-58 15-52C60-46 80-20 80 4C80 36 45 54 5 54C-40 54-85 30-115 0Z', c, INK, 5); P('M-140-16L-120-3M-142 0H-120M-140 16L-120 3M-76-10Q-68 0-76 12M-54-22Q-44 0-54 24M-30-32Q-18 0-30 34', 0, e, 4.5); P(ell(16, -12, 11) + ell(62, -12, 11), 0, e, 4.5); P(ell(17, -12, 3.5) + ell(63, -12, 3.5) + ell(35, 1, 2) + ell(45, 1, 2), e, 0); P('M28 12H52L40 31Z', e, e, 3); P('M-40-40Q-10-50 20-46', 0, 'rgba(255,255,255,.5)', 6); }); },
+    ramen() { pool('#E8893A'); for (let i = 0; i < 6; i++) { const y = -42 + i * 17, w = [54, 84, 94, 92, 80, 48][i]; const q = `M${-w} ${y}q${w / 6} -13 ${w / 3} 0t${w / 3} 0t${w / 3} 0t${w / 3} 0t${w / 3} 0t${w / 3} 0`; P(q, 0, INK, 12); P(q, 0, '#FFE07A', 7); } },
+    mandu() { pool('#F1E6C8'); P(ell(-70, -26, 5, 3) + ell(30, 4, 6, 4) + ell(-4, 54, 5, 3), 'rgba(255,255,255,.8)', 'rgba(43,42,51,.35)', 2); },
+    tteokguk() { pool('#F4EFE0'); },
+    bingsu() { P('M-106 14C-96-18-62-26-48-46C-28-92 28-92 48-46C62-26 96-18 106 14C88 62-88 62-106 14Z', '#fff', INK, 4); P('M-70 10Q-44-8-20 8M10 22Q40 4 74 16M-20-50Q0-62 18-52', 0, '#CFE8F2', 5); P('M-44-34C-34-82 34-82 44-34Q24-16 12-30Q0-10-14-28Q-30-14-44-34Z', '#8E3B3B', INK, 3); },
+    party() { P('M-92-14V26C-88 66 88 66 92 26V-14Z', toast('#9A6547'), INK, 4); P('M-90 14Q0 64 90 14', 0, '#FFF4D6', 9); P(ell(0, -14, 92, 48), '#6B4029', INK, 4); }
+  })[id]();
+  if (part !== 'base') for (const [x, y, f] of pieces(id)) at(x, y, 1, 0, f);
+  for (const l of d.lines) { const q = () => { ctx.beginPath(); ctx.moveTo(l[1], l[2]); for (let i = 3; i < l.length; i += 2) ctx.lineTo(l[i], l[i + 1]); if (l.length === 3) ctx.lineTo(l[1] + 0.1, l[2]); ctx.stroke(); }; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 14; q(); ctx.strokeStyle = l[0]; ctx.lineWidth = 9; q(); }
+  if (part !== 'base') for (const [t, x, y, r] of d.deco) art(t, x, y, TOPPING[t] ? 1.15 : 0.7, r);
+}
+/* 요리책에 나오는 먹음직스러운 모습. 꾸미기 놀이에서는 이것 없이 기본 요리에서 시작한다 */
+const sauce = (d, color, w, shine = 'rgba(255,255,255,.6)') => { P(d, 0, INK, w + 6); P(d, 0, color, w); ctx.save(); ctx.translate(-w * 0.16, -w * 0.22); P(d, 0, shine, w * 0.2); ctx.restore(); };
+const steam = (...xs) => { for (const x of xs) P(`M${x} -62q-9-10 0-20q9-10 0-20`, 0, 'rgba(255,255,255,.95)', 7); };
+const GARNISH = {
+  soup() {
+    [[-34, 8], [20, -42], [46, 34], [-66, -2], [-6, 46], [78, -4]].forEach(([x, y]) => { P(ell(x, y, 7, 5), '#8CCB6E', INK, 2.5); P(ell(x, y, 2.5, 1.5), '#E8F6D8', 0); });
+    P('M-46-38l5 3M34-10l5-3M-6 20l5 3M60 42l4-4M-84 22l5 2M28 50l5-2', 0, '#FFF4D6', 4.5); P(ell(-40, 42, 5, 3) + ell(54, -34, 6, 4) + ell(-70, -24, 4, 3), 'rgba(255,255,255,.55)', 'rgba(43,42,51,.35)', 2); steam(-34, 4, 42);
+  },
+  omu() {
+    [[-98, 40, -0.3], [98, 38, 0.3]].forEach(([x, y, q]) => art('tslice', x, y, 1.15, q)); art('leaf', -76, 54, 0.95, -0.9); art('leaf', 78, 52, 0.95, 0.9);
+    P('M-88 14Q0 62 88 14', 0, 'rgba(197,120,30,.45)', 7);
+    sauce('M-82 4Q-72-34-62 0T-40 0T-18 0T4 0T26 0T48 0T70 0Q76 8 84-4', '#E23D34', 12); 
+    at(0, -40, 1, 0, () => { P('M0 10V-38', 0, INK, 5); P('M0-38H30L22-28L30-18H0Z', '#5CCFDB', INK, 3); P('M7-32H17L12-23Z', '#111116', '#111116', 2); });
+  },
+  cake1() {
+    const honey = '#E08A1E'; // 위에서 흘러내리는 시럽
+    P('M-72-22C-70-52 70-52 74-22C78-8 66-8 65 6C64 22 52 22 51 8C50-4 38-2 37 14C36 40 20 40 19 16C18 4 4 6 3 20C2 32-12 32-13 18C-14 4-28 2-29 12C-30 52-46 52-47 14C-48 0-60 4-61-4C-62-12-74-10-72-22Z', honey, INK, 4);
+    P('M-56-26Q-44-42-14-44M-40 20V34M28 16V26', 0, '#FFD98A', 5); P(ell(-38, 64, 15, 6) + ell(30, 62, 11, 5), honey, INK, 3);
+    at(-10, -36, 1, -0.1, () => { P('M-18-4L4-12L24-5V5L2 14L-18 5Z', '#FFF0A8', INK, 3); P('M-18-4L2 4L24-5M2 4V14', 0, INK, 2.5); }); art('berry', 38, -40, 0.72, 0.25); art('berry', -50, -38, 0.58, -0.3); art('leaf', 58, -32, 0.6, 1); art('berry', 100, 34, 0.55, 0.5); art('cream', -100, 34, 0.95); steam(0);
+  },
+  pizza() {
+    [[-34, 30, 0.6], [8, -36, -0.5], [62, 0, 1.3], [-66, -8, -1]].forEach(([x, y, q]) => art('leaf', x, y, 0.85, q));
+    [[-22, 6], [30, 34], [66, -22], [-46, -34], [-74, 14]].forEach(([x, y]) => { P(ell(x, y, 8, 6.5), '#4A4856', INK, 2.5); P(ell(x, y, 3, 2.5), '#FFE07A', 0); });
+    P('M-96-22Q-82-48-52-58M70 50Q94 36 102 14', 0, '#FFE9BE', 5); P('M-60 48q-2 14 2 18M6 56q-2 12 3 16M48 50q0 10 4 13', 0, INK, 9); P('M-60 48q-2 14 2 18M6 56q-2 12 3 16M48 50q0 10 4 13', 0, '#FFE07A', 4.5); steam(-28, 30);
+  },
+  gimbap() {
+    P('M-70-34l5 3M-8-42l5-2M52-34l5 3M-68 16l5 2M6 14l5-3M58 16l5 3M-50 36l4-4M12 34l5 2', 0, '#F2D9A0', 4.5);
+    for (const [x, y] of [[-102, 2], [102, 2], [-96, 22]]) { P(`M${x - 15} ${y - 6}H${x + 15}Q${x + 12} ${y + 12} ${x} ${y + 12}T${x - 15} ${y - 6}Z`, '#FFE07A', INK, 3); } art('leaf', 98, -22, 0.9, 0.7); art('cstar', 0, -2, 0.85);
+    P('M-112 78L70 60M-108 88L74 70', 0, INK, 10); P('M-112 78L70 60M-108 88L74 70', 0, '#C98A5E', 5);
+  },
+  tteok() {
+    at(-34, -28, 1, -0.2, () => { P(ell(0, 0, 25, 19), '#fff', INK, 3.5); P(ell(2, 1, 12, 9.5), '#FFB52E', INK, 2.5); P('M-4-4Q0-7 4-6', 0, '#FFE9A8', 3); });
+    P('M-60-4l5 3M20-22l5 3M48 30l5-3M-10 36l5 3M74-14l4 4M-44 30l5-3M30 48l4-3', 0, '#FFF4D6', 4.5); P('M-30 20Q-16 10 2 14M40 12Q56 6 70 12M8-40Q22-46 36-42', 0, 'rgba(255,255,255,.75)', 5);
+    [[56, 42, 0.5], [-72, 32, -0.4]].forEach(([x, y, q]) => at(x, y, 1, q, () => { P('M-13 0Q0-15 13 0Q0 8-13 0Z', '#8CCB6E', INK, 2.5); })); steam(-30, 6, 42);
+  },
+  bingsu() {
+    P('M-58-18C-66 4-54 10-50-2C-46 16-36 14-34-6M34-8C34 20 48 22 50 2C54 14 66 8 58-18', '#FFF8E4', INK, 3); P('M-26-40Q-12-52 6-52M-52 4V-6M44 10V0', 0, '#fff', 4);
+    [[-22, 14, '#FF9FC4'], [14, 10, '#9BDE8B'], [62, 22, '#fff'], [-70, 22, '#9BDE8B'], [-2, 30, '#fff']].forEach(([x, y, c]) => box(x - 9, y - 8, 18, 15, 5, c, 3)); art('cherry', 0, -72, 1.05); art('leaf', 24, -60, 0.7, 1.1);
+    at(-44, -58, 1, -0.5, () => { P('M-7 24V-26Q0-32 7-26V24Z', '#C98A5E', INK, 3); P('M-7-12L7-20M-7 2L7-6M-7 16L7 8', 0, '#6B4029', 3.5); });
+  },
+  burger() {
+    at(0, -72, 1, 0, () => { P('M0 22V-22', 0, INK, 5); P('M0-22H30L22-12L30-2H0Z', '#5CCFDB', INK, 3); P('M7-16H17L12-7Z', '#111116', '#111116', 2); });
+    at(94, 18, 1, 0.1, () => { [[-16, -34], [-6, -42], [5, -38], [15, -32]].forEach(([x, y], i) => box(x - 4, y, 9, 34, 2, '#FFD95E', 3)); P('M-23-12H23L17 26H-17Z', '#F2564B', INK, 3.5); P(star(0, 7, 8), '#fff', 0); }); P(ell(-98, 30, 20, 11), '#E23D34', INK, 3); P('M-106 27Q-98 22-90 26', 0, '#FF9F8F', 3.5); art('leaf', -92, -6, 0.9, -0.5);
+  },
+  icecream() {
+    P('M-25-76C-26-102 26-102 25-76C26-58 15-58 15-70C14-50 2-50 1-68C-1-56-12-54-13-70C-15-60-26-62-25-76Z', '#5A3422', INK, 3); art('cherry', 2, -106, 0.9); at(28, -92, 1, 0.5, () => { P('M-6 20V-22Q0-28 6-22V20Z', '#E9B060', INK, 3); P('M-6-10L6-17M-6 2L6-5M-6 13L6 6', 0, '#8A5A2E', 3); });
+    P('M-16-48l4 3M8-54l4-3M18-42l4 3M-6-38l4-2M-20-22l4 3M12-20l4-3', 0, '#FFD166', 4); P('M-10-30l4 2M20-28l3 4M-18-64l4 2', 0, '#5CCFDB', 4); art('berry', -72, 26, 0.75, -0.3); art('berry', 72, 30, 0.65, 0.4); art('heart', 92, -2, 0.8, 0.3); art('cstar', -94, -8, 0.8);
+  },
+  sakapan() { P('M-44-50l3 3M-8-56l3 3M30-48l3 3M-60-22l3 3M0-20l3-3M-30 10l3 3M20 8l3 3M-50 42l3 3M4 52l3-3M50 40l3 3', 0, '#fff', 5); P(ell(96, 8, 15, 10) + ell(108, -12, 11, 8), '#8E3B3B', INK, 3); art('leaf', 102, 32, 0.85, 0.7); steam(-30, 20); },
+  ramen() { art('chili', 24, -44, 0.8, 0.4); P('M-58 2l5 3M30-10l5-3M-2 22l5 3M60 34l4-3M-30-40l5 2', 0, '#FFF4D6', 4.5); at(4, 26, 1, 0, () => { P(ell(0, 0, 16, 12), '#fff', INK, 3); P('M0 0q6-5 8 2q-2 8-11 6q-8-6-2-13', 0, '#FF8FA8', 3.5); }); P('M30 6L136-62M44 14L144-46', 0, INK, 11); P('M30 6L136-62M44 14L144-46', 0, '#C98A5E', 5.5); steam(-50, -14, 20); },
+  mandu() { art('chili', -4, 4, 0.55, 0.3); art('cstar', -80, 26, 0.7); art('leaf', 88, -6, 0.7, 0.8); P('M-34-8l5 3M34 6l5-3M-10 46l5 2M66 30l4-3', 0, '#C98A3E', 4); steam(-36, 2, 40); },
+  tteokguk() { art('cstar', -2, 16, 0.85); art('cstar', 64, -4, 0.6); art('leaf', -84, -10, 0.65, -0.6); P('M-50-8l5 3M28 22l5-3M-22 50l5 2M6-46l5 2M80 22l3-4', 0, '#C98A3E', 4); steam(-36, 2, 40); },
+  party() {
+    P('M-90-8C-88 18-76 20-74 4C-72 22-54 30-52 12C-50 40-30 42-28 20C-26 34-8 36-6 24C-4 46 16 46 18 22C20 36 38 34 40 18C42 36 58 28 60 10C62 24 78 22 80 2C84 10 90 4 90-8', '#5A3422', INK, 3.5); P('M-66-30Q-40-48-4-48', 0, '#9A6547', 6);
+    for (let i = 0; i < 10; i++) { const a = i * 0.628; art('cream', Math.cos(a) * 76, -14 + Math.sin(a) * 37, 0.72); } [[-34, -14, -0.3], [34, -16, 0.3], [0, 4, 0]].forEach(([x, y, q]) => art('berry', x, y, 0.66, q));
+    for (const [x, c] of [[-18, '#5CCFDB'], [18, '#FF9FC4']]) { P(`M${x} -24V-64`, 0, INK, 12); P(`M${x} -24V-64`, 0, c, 6); P(`M${x} -68q-9-11 0-22q9 11 0 22Z`, '#FFD166', INK, 3); } P('M-50-26l4 4M56-20l4-4M-14-38l5-2M30-34l4 3', 0, '#FFD166', 5);
+  }
+};
+function paintTo(c, id, d, book) { const g = ctx; ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); const k = c.width / 300; ctx.setTransform(k, 0, 0, k, c.width / 2, c.height / 2); drawPlate(id); drawFood(id, d); if (book) GARNISH[id](); ctx = g; }
+
+/* ---------- 먹기 ---------- */
+const eat = {
+  start() {
+    hud(`잘 먹겠습니다!`, `${SPOON.includes(recipe.id) ? '숟가락' : '포크'}으로 떠서 입에 넣어 주세요`.replace('포크으로', '포크로')); speaker = null;
+    this.bites = 0; this.chew = 0; this.end = false; this.food = document.createElement('canvas'); this.food.width = 600; this.food.height = 460; this.hold = this.going = null; this.back = 0; this.tip = { x: 104, y: 40 };
+    const g = ctx; ctx = this.food.getContext('2d'); ctx.setTransform(2, 0, 0, 2, 300, 230); drawFood(recipe.id, dish, 'base'); ctx = g;
+    this.tops = [...pieces(recipe.id), ...dish.deco.map(([t, x, y, q]) => [x, y, () => at(0, 0, TOPPING[t] ? 1.15 : 0.7, q, () => drawArt(t))]), ...(secretIn && !(dish.stack || []).some(l => l[0] === secret) ? [[26, -30, () => at(0, 0, 0.85, 0.3, () => drawArt(secret))]] : [])]; // 통째로 떠지는 것들
+    this.auto = false; mainButton('싹 비우기', () => { this.auto = true; mainButton(''); if (this.hold) this.up(); say(['비켜 봐. 진짜 실력을 보여 줄게.', '진공청소기 사카 출동!', '눈 크게 떠. 나는 이미 컸어.'], 2); }); // 누르면 혼자서 순식간에 다 먹는다
+    this.lines = this.comments(); say(['잘 먹겠습니다. 표정은 이래도 신났어.', '와, 이거 네가 만들었어? 나도 봤어.', '숟가락 준비. 입 준비. 시작!', '사진부터 찍을까? 아니, 먹자.']);
+  },
+  comments() {
+    const out = [];
+    if (secretIn) out.push(ITEM[secret].eat);
+    for (const [k, s, x] of [...marks].sort((a, b) => Math.abs(b[1] - 0.7) - Math.abs(a[1] - 0.7))) {
+      if (k === 'salt') out.unshift(pick(TASTE[({ 소금: 'salt', 스프: 'salt', 고춧가루: 'spicy', 설탕: 'sweet' })[x[0]] + x[1]]));
+      else if (TASTE[k] && k !== 'drop') { const t = pick(TASTE[k][s > 0.6 ? 'good' : 'bad']); if (!out.includes(t) && !out.some(o => TASTE[k].good.includes(o) || TASTE[k].bad.includes(o))) out.push(t); }
+    }
+    return out;
+  },
+  /* 숟가락이나 포크로 뜬다(scoop) → 입으로 가져간다 → 냠(munch). 끌어도 되고, 톡 누르면 저절로 입으로 간다 */
+  full(x, y) { const d = this.food.getContext('2d').getImageData(clamp(Math.round((x + 150) * 2), 0, 599), clamp(Math.round((y + 115) * 2), 0, 459), 1, 1).data; return d[3] > 60; },
+  scoop(x, y) {
+    if (this.end || this.hold || this.going) return;
+    const near = (a, b) => this.tops.filter(t => Math.hypot(t[0] - a, t[1] - b) < 32);
+    if (!this.full(x, y) && !near(x, y).length) { // 이미 먹은 자리면 가장 가까운 남은 곳을 뜬다
+      let best = null, far = 1e9; const test = (a, b) => { const d = Math.hypot(a - x, b - y); if (d < far) { far = d; best = [a, b]; } };
+      for (const t of this.tops) test(t[0], t[1]); for (let a = -100; a <= 100; a += 16) for (let b = -70; b <= 70; b += 14) if (this.full(a, b)) test(a, b);
+      if (!best) { this.bites = TUNE.bites; this.finish(); return; } [x, y] = best;
+    }
+    const got = near(x, y), soft = this.full(x, y); this.tops = this.tops.filter(t => !got.includes(t));
+    const c = document.createElement('canvas'), m = c.getContext('2d'); c.width = 104; c.height = 84; m.beginPath(); m.ellipse(52, 42, 50, 40, 0, 0, 7); m.clip(); m.drawImage(this.food, (x + 150) * 2 - 52, (y + 115) * 2 - 42, 104, 84, 0, 0, 104, 84);
+    const g = this.food.getContext('2d'); g.setTransform(2, 0, 0, 2, 300, 230); g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(x + Math.cos(i * 1.05) * 25, y + Math.sin(i * 1.05) * 19, 20, 0, 7); g.fill(); } g.beginPath(); g.arc(x, y, 28, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
+    this.hold = { c, soft, tops: got.map(t => [(t[0] - x) * 0.55, (t[1] - y) * 0.5, t[2]]) }; this.bites++; this.tip = { x, y: y - 10 }; const [sx, sy] = toStage(x, y - 10); burst(sx, sy, 6, [recipe.liquid, '#fff'], 110, 110);
+    if (SPOON.includes(recipe.id)) { sfx.swish(2); tone(420, 620, 0.1, 'sine', 0.1); } else { tone(900, 700, 0.05, 'triangle', 0.12); hiss(2600, 0.06, 0.14); }
+  },
+  mouth() { return { x: (FACE.x - DESK.x) / DESK.k, y: (FACE.y + 30 * FACE.s - DESK.y) / DESK.k }; },
+  munch() {
+    this.hold = null; this.going = null; this.chew = 1; this.back = 0.35; sfx.munch(); jolt = 0.6;
+    const c = [recipe.liquid, '#FFD166', '#fff']; burst(FACE.x, FACE.y + 26 * FACE.s, 9, c, 120, 90); popText(pick(['냠!', '앙!', '우물!', '꿀꺽!']), FACE.x - 34 * FACE.s, FACE.y - 12, '#fff', 22);
+    if (!this.auto) say(this.lines.shift() || TASTE.any, 2.4);
+    if (this.bites >= TUNE.bites) this.finish();
+  },
+  finish() {
+    if (this.end) return; this.end = true; mainButton(''); const g = this.food.getContext('2d'), c = [recipe.liquid, '#FFD166', '#fff', '#FF9FC4'];
+    later(0.9, () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 600, 460); this.tops = []; sfx.munch(); this.chew = 1; popText('싹싹!', DESK.x, DESK.y - 30, '#FFD166', 36); burst(DESK.x, DESK.y, 30, c, 260, 240); });
+    later(2, () => { sfx.burp(); jolt = 1; say(this.auto ? ['꺼억. 눈 깜빡할 사이였지? 나는 안 깜빡였어.', '꺼억. 접시는 씹지 않았어. 아마.'] : ['꺼억. 내가 안 했어.', '꺼억. 밤바.', '꺼억. 배가 동그래졌어. 원래 그랬나?']); }); later(this.auto ? 4.2 : 3.6, showEnd);
+  },
+  down(p) { const l = p.desk; if (this.hold || this.going || this.auto) return; if (Math.hypot(l.x / 145, (l.y + 10) / 105) < 1) this.scoop(clamp(l.x, -95, 95), clamp(l.y + 10, -55, 55)); },
+  move(p) { if (this.going || this.end) return; this.tip = { x: p.desk.x, y: p.desk.y }; if (this.hold) { const m = this.mouth(); if (Math.hypot(p.desk.x - m.x, p.desk.y - m.y) < 52) this.munch(); } },
+  up() { if (this.hold && !this.going) this.going = { t: 0, x: this.tip.x, y: this.tip.y }; },
+  key() { if (this.hold || this.going) return; const a = this.bites * 2.4; this.scoop(Math.cos(a) * 65, Math.sin(a) * 34); this.up(); },
+  update(dt) {
+    this.chew = Math.max(0, this.chew - dt * 1.7);
+    if (this.auto && !this.end && !this.hold && !this.going) this.key();
+    if (this.going) { const g = this.going, m = this.mouth(), q = ease(Math.min(1, g.t += dt / (this.auto ? 0.15 : 0.42))); this.tip = { x: lerp(g.x, m.x, q), y: lerp(g.y, m.y, q) - Math.sin(q * Math.PI) * 24 }; if (g.t >= 1) this.munch(); }
+    else if (!this.hold && !gaze) { this.back -= dt; if (this.back < 0) { const k = Math.min(1, dt * 8); this.tip.x += (104 - this.tip.x) * k; this.tip.y += (40 - this.tip.y) * k; } } // 쉬는 자리
+  },
+  draw() {
+    sakaFront(FACE.x, FACE.y, FACE.s, look(), this.chew > 0 ? Math.abs(Math.sin(this.chew * 16)) : 0); drawCounter('#F27D72', '#C95C55', true);
+    at(DESK.x, DESK.y, DESK.k, 0, () => { at(0, -10, 1, 0, () => { drawPlate(recipe.id); ctx.drawImage(this.food, -150, -115, 300, 230); for (const [x, y, f] of this.tops) at(x, y, 1, 0, f); }); if (this.bites < 2 && !['bingsu', 'icecream', 'burger'].includes(recipe.id)) for (const q of [-40, 0, 40]) P(`M${q} -96q-10-12 0-22q10-10 0-20`, 0, 'rgba(255,255,255,.65)', 6); if (!this.end || this.chew > 0) at(this.tip.x, this.tip.y, 1.15, 0, () => drawCutlery(SPOON.includes(recipe.id), this.hold)); });
+  }
+};
+const SPOON = ['soup', 'omu', 'bingsu', 'icecream', 'mandu', 'tteokguk']; // 숟가락으로 먹는 요리. 나머지는 포크
+function drawCutlery(spoon, food) { // 끝이 (0, 0), 손잡이는 오른쪽 아래로
+  at(0, 0, 1, -0.62, () => {
+    P('M0 16V104', 0, INK, 15); P('M0 16V104', 0, '#DDE5E8', 8); P('M0 78V104', 0, '#F27D72', 8);
+    if (spoon) { P(ell(0, -2, 17, 23), '#DDE5E8', INK, 4); P(ell(0, -3, 11, 16), '#B9C4CA', 0); }
+    else P('M-15-24V-2Q-15 14 0 16Q15 14 15-2V-24Q11-28 8-24V-6H4V-24Q0-28-4-24V-6H-8V-24Q-11-28-15-24Z', '#DDE5E8', INK, 3.5);
+  });
+  if (!food) return;
+  if (food.soft) { ctx.drawImage(food.c, -26, -28, 52, 42); ctx.beginPath(); ctx.ellipse(0, -7, 25, 20, 0, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.stroke(); }
+  for (const [x, y, f] of food.tops) at(x, y - 9, 0.95, 0, f);
+}
+function showEnd() {
+  scene = 'end';
+  const avg = marks.reduce((a, m) => a + m[1], 0) / marks.length, i = clamp(Math.round((0.97 - avg) * 17), 0, GRADES.length - 1), g = GRADES[i];
+  save.n++; if (!save.best[recipe.id] || GRADES.indexOf(save.best[recipe.id]) > i) save.best[recipe.id] = g;
+  keep(); store.set('saka-cook-best', String(Math.max(save.n, Number(store.get('saka-cook-best')) || 0)));
+  const fresh = RECIPES[TUNE.openFirst + save.n - 1];
+  $('hud').hidden = true; $('say').hidden = true; $('card').hidden = false; $('menu').hidden = true; $('endBox').hidden = false; $('again').hidden = false;
+  paintTo($('endPic'), recipe.id, { ...dish, brown: dish.brown });
+  $('stamp').textContent = g; $('cardTitle').textContent = `${recipe.name} 완성!`;
+  $('cardText').textContent = `“${pick(ENDWORD[g[0]])}”\n${secretIn ? `비밀 재료: ${ITEM[secret].name}\n` : ''}${save.n}번째 밥상${fresh ? `\n새 요리를 배웠어요: ${fresh.name}` : ''}`;
+  sfx.done(); $('again').focus({ preventScroll: true });
+}
+const MATS = ['#BFE3DA', '#FFD9C9', '#CFE6F7', '#F9E2A6', '#D5E9BE', '#FBD0D6', '#D8D3F2', '#F6D2E3', '#FCE0B8', '#C9E9F2', '#E8DCF6', '#DDEBC4', '#FFD3DC', '#CDE3EE']; // 요리책 카드의 식탁보 색
+function showMenu() {
+  scene = 'menu'; place = 'mart'; act = null; fly = null; timers = []; flies = []; bits = []; pops = []; splats = []; mainButton(''); speaker = null;
+  $('hud').hidden = true; $('say').hidden = true; $('menuBtn').hidden = true; $('card').hidden = false; $('menu').hidden = false; $('endBox').hidden = true; $('again').hidden = true;
+  $('cardTitle').textContent = '사카네 밥상'; $('cardText').textContent = save.n ? '오늘은 뭐 먹지?' : '장을 보고, 계산하고, 슝! 요리해서 냠냠 먹어요.\n오늘은 뭐 먹지?';
+  $('menu').innerHTML = RECIPES.map((r, i) => { const open = i < TUNE.openFirst + save.n; return `<button type="button" data-i="${i}" style="--mat:${MATS[i]}"${open ? '' : ' disabled'}><canvas width="390" height="330"></canvas><b>${open ? r.name : '???'}</b>${save.best[r.id] ? '<small class="did">✓ 만들어봄</small>' : `<small>${open ? '아직 안 만들어봄' : `${i - TUNE.openFirst + 1 - save.n}번 더 먹으면`}</small>`}</button>`; }).join('');
+  [...$('menu').querySelectorAll('canvas')].forEach((c, i) => paintTo(c, RECIPES[i].id, { brown: 0.75, deco: [], lines: [] }, true));
+  $('menu').querySelector('button').focus({ preventScroll: true });
+}
+
+/* ---------- 배경 ---------- 화면 전체를 채운다 (x는 옆으로 밀린 정도) */
+function backdrop(name) {
+  const x0 = -OX / U, y0 = -OY / U, w = W / U, h = H / U, line = FACE.y + 44 * FACE.s;
+  const rect = (x, y, a, b, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, a, b); };
+  if (name === 'mart') {
+    rect(x0, y0, w, h, '#2E8C86'); for (let x = Math.floor(x0 / 60) * 60; x < x0 + w; x += 60) rect(x, y0, 30, h, '#2A827D');
+    for (let x = Math.floor(x0 / 150) * 150 + 20; x < x0 + w; x += 150) { P(`M${x + 40} ${y0}V${y0 + 22}`, 0, INK, 4); P(`M${x + 14} ${y0 + 40}Q${x + 40} ${y0 + 6} ${x + 66} ${y0 + 40}Z`, '#FFD166', INK, 4); }
+    const f = STAGE.h - (land ? 62 : 46); rect(x0, f, w, y0 + h - f, '#E8DCC8'); P(`M${x0} ${f}H${x0 + w}`, 0, INK, 5); for (let x = Math.floor(x0 / 80) * 80; x < x0 + w; x += 80) P(`M${x} ${f}l-20 ${y0 + h - f}`, 0, '#CDBFA6', 3);
+  } else if (name === 'cook') {
+    rect(x0, y0, w, h, '#F2D9B0'); ctx.strokeStyle = '#E4C592'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = Math.floor(x0 / 50) * 50; x < x0 + w; x += 50) { ctx.moveTo(x, y0); ctx.lineTo(x, line + 10); } for (let y = Math.floor(y0 / 50) * 50; y < line + 10; y += 50) { ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); } ctx.stroke();
+    const sx = land ? 440 : 262, sy = land ? 104 : 130; P(`M${sx - 20} ${sy}H${sx + (land ? 200 : 120)}`, 0, INK, 12); P(`M${sx - 20} ${sy}H${sx + (land ? 200 : 120)}`, 0, '#B98A5E', 5); if (!land) { P(`M${sx} ${sy - 6}v-26h22v26Z`, '#F27D72'); P(`M${sx + 34} ${sy - 6}v-18h22v18Z`, '#7CB85C'); P(`M${sx + 68} ${sy - 6}v-32h20v32Z`, '#5FA8D3'); }
+  } else {
+    rect(x0, y0, w, h, '#1C677A'); for (let x = Math.floor(x0 / 70) * 70; x < x0 + w; x += 70) rect(x, y0, 4, h, '#175C6E');
+    const wx = land ? 420 : 250, wy = land ? 30 : 84; box(wx, wy, 120, 96, 8, '#9BE1F2', 6); P(ell(wx + 86, wy + 32, 15), '#FFD166', INK, 3); P(`M${wx + 60} ${wy}v96M${wx} ${wy + 48}h120`, 0, INK, 4); P(`M${wx - 8} ${wy - 4}q26 50 0 104h-14v-104ZM${wx + 128} ${wy - 4}q-26 50 0 104h14v-104Z`, '#F27D72', INK, 4);
+  }
+}
+function drawCounter(top, side, cloth) { // 사카 앞에 놓인 조리대, 식탁
+  const x0 = -OX / U - 20, w = W / U + 40, y = FACE.y + 44 * FACE.s, b = H / U - OY / U + 20;
+  ctx.fillStyle = top; ctx.fillRect(x0, y, w, b - y); P(`M${x0} ${y}H${x0 + w}`, 0, INK, 5);
+  if (cloth) { ctx.fillStyle = 'rgba(255,255,255,.28)'; for (let x = Math.floor(x0 / 60) * 60; x < x0 + w; x += 60) ctx.fillRect(x, y + 3, 30, b); for (let q = y + 18; q < b; q += 60) ctx.fillRect(x0, q, w, 30); }
+  else { ctx.strokeStyle = side; ctx.lineWidth = 3; ctx.beginPath(); for (let q = y + 46; q < b; q += 58) { ctx.moveTo(x0, q); ctx.lineTo(x0 + w, q); } ctx.stroke(); }
+}
+const look = () => { const q = gaze || { x: DESK.x, y: DESK.y }, dx = q.x - FACE.x, dy = q.y - FACE.y, d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; };
+
+/* ---------- 매 순간 ---------- */
+function update(dt) {
+  time += dt;
+  if ((blinkWait -= dt) < 0) { blinkWait = rand(2, 5); blink = 0.13; } blink = Math.max(0, blink - dt); jolt = Math.max(0, jolt - dt * 1.6); shake = Math.max(0, shake - dt * 5);
+  const q = pet.on && pet.dist > 8; pet.amt = clamp(pet.amt + (q ? dt * 1.6 : -dt * 0.9), 0, 1); pet.lean *= 1 - Math.min(1, dt * 5); pet.still = (pet.still || 0) + dt; if (pet.still > 0.35) pet.dist = 0;
+  if ((mood.t -= dt) <= 0) mood.kind = '';
+  if (act && !act.over && !pet.on && $('card').hidden && (moodWait -= dt) < 0) { // 가끔 혼자 움직이거나 말한다
+    moodWait = rand(5, 9); const key = scene === 'cook' ? act.kind : place === 'eat' ? 'eat' : scene === 'mart' ? 'mart' : '', cold = act.kind === 'stir' && recipe.steps[stepNo][1] === 'ice';
+    mood = { kind: cold ? 'shiver' : pick(place === 'mart' ? ['hop'] : place === 'eat' ? ['hop', 'tilt'] : ['hop', 'tilt', 'peek']), t: 1.5 }; if (cold) say('덜덜. 얼음 옆이라 추워.'); else if (sayT <= 0 && LOVE.idle[key]) say(LOVE.idle[key]);
+  }
+  for (const s of splats) s.t -= dt; splats = splats.filter(s => s.t > 0);
+  for (const b of bits) { b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; } bits = bits.filter(b => b.t > 0);
+  for (const p of pops) p.t -= dt * 1.15; pops = pops.filter(p => p.t > 0);
+  const landed = []; for (const f of flies) if ((f.t += dt / f.d) >= 1) landed.push(f); flies = flies.filter(f => f.t < 1); for (const f of landed) if (f.done) f.done();
+  const due = []; for (const t of timers) if ((t.t -= dt) <= 0) due.push(t); timers = timers.filter(t => t.t > 0); for (const t of due) t.f();
+  if (sayT > 0 && (sayT -= dt) <= 0) $('say').hidden = true;
+  if (fly && (fly.t += dt / TUNE.flyTime) >= 1) { const f = fly; fly = null; speaker = null; $('say').hidden = true; f.then(); }
+  if (act && act.update && !pet.on) act.update(dt); // 쓰다듬는 동안에는 요리가 기다려 준다
+}
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+function drawFly() {
+  const w = W / U, s = ease(clamp((fly.t - 0.12) / 0.76, 0, 1));
+  ctx.save(); ctx.translate(-s * w, 0); backdrop(fly.from); ctx.restore();
+  ctx.save(); ctx.translate((1 - s) * w, 0); backdrop(fly.to); ctx.fillStyle = INK; ctx.fillRect(-OX / U - 3, -OY / U, 6, H / U); ctx.restore();
+  const v = Math.sin(clamp(fly.t, 0, 1) * Math.PI), cx = STAGE.w / 2 - 20, cy = STAGE.h / 2 + 30 - v * 40;
+  ctx.globalAlpha = v; for (let i = 0; i < 16; i++) { const y = -OY / U + ((i * 97) % 100) / 100 * H / U, l = 60 + (i * 53) % 130, x = w - ((time * (900 + i * 70) + i * 190) % (w + 300)) - OX / U; P(`M${x.toFixed(0)} ${y.toFixed(0)}h${l}`, 0, '#fff', 3 + i % 3 * 2); } ctx.globalAlpha = 1;
+  const back = fly.t < 0.14 ? fly.t / 0.14 : Math.max(0, 1 - (fly.t - 0.14) * 8);
+  ctx.save(); ctx.translate(cx - back * 46, cy); ctx.scale(1 + v * 0.12, 1 - v * 0.08);
+  if (fly.to === 'cook') drawBag(-52, 74, 0.85); else at(-44, 84, 0.42, 0.06, () => { drawPlate(recipe.id); drawFood(recipe.id, dish); });
+  sakaSide(0, 0, 0.95, -0.12 * v, Math.sin(time * 30) * 0.3); ctx.restore();
+}
+function render() {
+  ctx.save(); ctx.translate(OX, OY); ctx.scale(U, U);
+  if (shake > 0) ctx.translate(Math.sin(time * 90) * shake * 4, Math.cos(time * 77) * shake * 3);
+  if (fly) drawFly();
+  else {
+    backdrop(place);
+    if (scene === 'menu') sakaSide(STAGE.w / 2, STAGE.h - 90, 0.9, 0, Math.sin(time * 3) * 0.1);
+    else if (place === 'cook' && act) { sakaFront(FACE.x, FACE.y + Math.sin(time * 2) * 2, FACE.s, look()); drawCounter('#D9B98A', '#C4A06E'); at(DESK.x, DESK.y, DESK.k, 0, () => act.draw()); if (act.over2) act.over2(); }
+    else if (place === 'eat') eat.draw(); else if (act) act.draw();
+  }
+  for (const f of flies) { const q = f.t; art(f.id, lerp(f.x, f.tx, q), lerp(f.y, f.ty, q) - Math.sin(q * Math.PI) * f.h, lerp(f.s, f.e, q), f.spin * q); }
+  for (const b of bits) { ctx.globalAlpha = clamp(b.t * 3, 0, 1); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fillStyle = b.c; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); } ctx.globalAlpha = 1;
+  for (const p of pops) { ctx.globalAlpha = clamp(p.t * 2, 0, 1); at(p.x, p.y - (1 - p.t) * 34, 1 + Math.max(0, p.t - 0.8) * 2, 0, () => label(p.text, 0, 0, p.size, p.color)); } ctx.globalAlpha = 1;
+  ctx.restore();
+}
+let last = 0;
+function frame(t) { const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t; update(dt); render(); requestAnimationFrame(frame); }
+
+/* ---------- 조작 ---------- */
+const pointer = { x: 0, y: 0, desk: { x: 0, y: 0 }, down: false, id: null }; let keyHeld = false;
+function point(e) { pointer.x = (e.clientX - OX) / U; pointer.y = (e.clientY - OY) / U; pointer.desk = { x: (pointer.x - DESK.x) / DESK.k, y: (pointer.y - DESK.y) / DESK.k }; gaze = { x: pointer.x, y: pointer.y }; return pointer; }
+function onSaka(p) { // 사카를 만졌는지
+  if (fly || !$('card').hidden) return false;
+  if (scene === 'mart') { const [x, y] = CART(); return Math.hypot((p.x - (x - (land ? 128 : 150)) + 22) / 74, (p.y - y + 8) / 36) < 1; }
+  return (place === 'cook' || place === 'eat') && scene !== 'end' && mood.kind !== 'peek' && p.y < FACE.y + 44 * FACE.s && Math.hypot((p.x - FACE.x) / 76, (p.y - FACE.y) / 64) < FACE.s;
+}
+function petMove(p) {
+  const d = Math.hypot(p.x - pet.x, p.y - pet.y), b = pet.dist; pet.lean = clamp(pet.lean + (p.x - pet.x) * 0.02, -1, 1); pet.x = p.x; pet.y = p.y; pet.dist += d; pet.sum += d; pet.still = 0;
+  if (pet.sum > 26 && !pet.told) { pet.told = 1; say(LOVE.pet); }
+  if (Math.floor(pet.dist / 46) > Math.floor(b / 46)) { popText('♥', p.x + rand(-26, 26), p.y - 24, pick(['#FF8FB0', '#FF9FB4', '#F2667F']), rand(24, 38)); tone(rand(300, 360), rand(430, 520), 0.16, 'sine', 0.1); }
+  if (pet.sum > pet.told * 620) { pet.told++; say(pet.told % 3 ? LOVE.pet : LOVE.long); burst(p.x, p.y - 30, 10, ['#FF9FC4', '#FFD166', '#fff'], 150, 150); }
+}
+function petEnd() {
+  pet.on = false;
+  if (pet.sum < 14) { jolt = 0.8; sfx.pop(Math.floor(rand(0, 5))); mood = { kind: pick(['hop', 'tilt']), t: 1.2 }; say(LOVE.poke); } else if (pet.sum > 300 && Math.random() < 0.6) later(0.5, () => { if (!pet.on) say(LOVE.end); });
+}
+const ready = () => act && !act.over && !fly && $('card').hidden;
+canvas.addEventListener('pointerdown', e => { if (pointer.down || e.button > 0) return; wakeAudio(); pointer.down = true; pointer.id = e.pointerId; keyHeld = false; pet.on = false; try { canvas.setPointerCapture(e.pointerId); } catch { /* 사라진 손가락 */ } point(e); if (onSaka(pointer)) { Object.assign(pet, { on: true, x: pointer.x, y: pointer.y, dist: 0, sum: 0, told: 0, still: 0 }); return; } if (ready() && act.down) act.down(pointer); });
+canvas.addEventListener('pointermove', e => { if (pointer.down && e.pointerId !== pointer.id) return; for (const q of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) { point(q); if (pet.on) { petMove(pointer); continue; } canvas.style.cursor = !pointer.down && onSaka(pointer) ? 'grab' : ''; if (ready() && act.move) act.move(pointer); } });
+function release(e) { if (!pointer.down || e.pointerId !== pointer.id) return; if (e.type === 'pointerup') point(e); if (pet.on) petEnd(); else if (ready() && act.up) act.up(pointer); pointer.down = false; if (e.pointerType !== 'mouse') gaze = null; }
+canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyM' && !e.repeat) toggleMute();
+  if ((e.code === 'Space' || e.code === 'Enter') && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement)) { e.preventDefault(); wakeAudio(); keyHeld = true; if (ready() && act.key) act.key(); else if (ready() && mainDo) mainDo(); }
+});
+$('main').addEventListener('click', () => { wakeAudio(); const f = mainDo; if (f && (!act || !act.over)) { $('main').blur(); f(); } });
+$('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) { wakeAudio(); sfx.tap(); start(RECIPES[b.dataset.i]); } });
+$('again').addEventListener('click', () => { wakeAudio(); sfx.tap(); showMenu(); });
+$('menuBtn').addEventListener('click', () => { wakeAudio(); sfx.tap(); showMenu(); });
+$('muteBtn').addEventListener('click', toggleMute);
+document.addEventListener('visibilitychange', updateMusic);
+addEventListener('resize', () => { resize(); moveSay(); });
+setInterval(updateMusic, 60);
+
+/* ---------- 시작 ---------- */
+resize(); showMute(); showMenu(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

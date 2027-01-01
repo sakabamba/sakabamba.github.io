@@ -29,6 +29,8 @@ const REWARDS = {
   rain: { game: 'wash', from: '사카 목욕탕', how: '다섯 번 씻기기', ok: () => num('saka-wash-best') >= 5 },
   ribbon: { game: 'dress', from: '사카 옷장', how: '세 번 외출하기', ok: () => num('saka-dress-best') >= 3 },
   bow: { game: 'dress', from: '사카 옷장', how: '열 번 외출하기', ok: () => num('saka-dress-best') >= 10 },
+  pot: { game: 'cook', from: '사카네 밥상', how: '한 번 차려 먹기', ok: () => num('saka-cook-best') >= 1 },
+  apron: { game: 'cook', from: '사카네 밥상', how: '다섯 번 차려 먹기', ok: () => num('saka-cook-best') >= 5 },
   dino: { game: 'fossil', from: '사카 화석 뽑기', how: '박물관 10% 채우기', ok: () => num('saka-fossil-best') >= 10 },
   round: { game: 'fossil', from: '사카 화석 뽑기', how: '박물관 50% 채우기', ok: () => num('saka-fossil-best') >= 50 }
 };
@@ -59,6 +61,8 @@ const ITEMS = {
   rain: { slot: 'body', name: '노란 비옷', say: '안 젖는 물고기.', art: cloth('#FFD166', bars([-24], '#2B2A33', 3) + '<g fill="#fff" stroke-width="3"><circle cx="-33" cy="-26" r="5"/><circle cx="-31" cy="0" r="5"/><circle cx="-33" cy="27" r="5"/></g><path d="M-70 4 H-46 V22 Q-58 30 -70 20Z" fill="#F4BE45" stroke-width="3"/>') },
   dino: { slot: 'body', name: '공룡 옷', say: '어흥. 아니, 크앙.', back: '<path d="M-92 -18 L-96 -48 L-70 -32 L-66 -66 L-42 -44 L-32 -78 L-10 -48Z" fill="#FF9F80"/>', art: cloth('#8CCB6E', '<g fill="#6BAA50" stroke="none"><circle cx="-66" cy="-8" r="8"/><circle cx="-40" cy="-24" r="7"/><circle cx="-38" cy="10" r="9"/><circle cx="-62" cy="18" r="5"/></g><path d="M-90 42 Q-50 20 -4 40 V70 H-90Z" fill="#F4EBB0" stroke="none"/>') },
   ribbon: { slot: 'tail', name: '꼬리 리본', say: '뒤에 뭐 있어?', art: '<path d="M-107 0 L-125 -29 H-89Z M-107 0 L-125 29 H-89Z" fill="#FF9FC4"/><circle cx="-107" cy="0" r="8.5" fill="#FF9FC4"/>' },
+  pot: { slot: 'hat', name: '냄비', say: '라면 먹던 거 아니지?', art: onHead('<path d="M-36 -12 H-46 V-22 H-36 M36 -12 H46 V-22 H36" fill="none" stroke-width="6"/><path d="M-35 4 V-32 Q0 -42 35 -32 V4 Q0 13 -35 4Z" fill="#E8B23E"/><path d="M-35 -4 Q0 5 35 -4" fill="none"/><path d="M-22 -27 Q-10 -31 0 -31" fill="none" stroke="#fff"/>') },
+  apron: { slot: 'body', name: '앞치마', say: '흘려도 돼. 앞치마가 먹을 거야.', art: cloth('#FFF4D6', bars([-80, -62, -44, -26], '#F27D72', 7) + '<path d="M-66 8 H-36 V30 Q-51 40 -66 30Z" fill="#fff" stroke-width="3"/><path d="M-51 27 C-62 19 -56 12 -51 17 C-46 12 -40 19 -51 27Z" fill="#F27D72" stroke="none"/>') },
   racer: { slot: 'hat', name: '레이싱 헬멧', say: '부릉. 입으로 낸 소리야.', art: onHead('<path d="M-46 9 C-50 -48 50 -48 46 9 Q0 -7 -46 9Z" fill="#F27D72"/><path d="M-10 -33 Q0 -35 10 -33 L11 2 Q0 0 -11 2Z" fill="#fff" stroke-width="3"/><path d="M-49 9 Q0 -8 49 9" fill="none" stroke-width="13"/><path d="M-49 9 Q0 -8 49 9" fill="none" stroke="#FFD166" stroke-width="6"/>') },
   miner: { slot: 'hat', name: '광부 헬멧', say: '앞이 밝아졌어. 여전히 모르겠어.', art: onHead('<path d="M-33 0 C-34 -46 34 -46 33 0Z" fill="#FFD166"/><path d="M-13 -26 V-6 M13 -26 V-6" fill="none" stroke="#D9A52F" stroke-width="5"/><path d="M-46 2 Q0 -12 46 2 Q0 14 -46 2Z" fill="#FFD166"/><circle cy="-17" r="12" fill="#8B979B"/><circle cy="-17" r="6.5" fill="#FFF8D0" stroke-width="2.5"/>') },
 };
@@ -78,6 +82,7 @@ const REAR_BODY = {
   tube: '<ellipse rx="68" ry="56" fill="none" stroke-width="31"/><ellipse rx="68" ry="56" fill="none" stroke="#fff" stroke-width="23"/><ellipse rx="68" ry="56" fill="none" stroke="#F27D72" stroke-width="23" stroke-linecap="butt" stroke-dasharray="32.6 32.6"/>',
   pj: backCloth('#8F86D6', [[-44, -14, 9], [-22, -40, 7], [30, -36, 9], [48, 2, 8], [-34, 26, 8], [30, 32, 9]].map(([x, y, r]) => `<path d="${star(x, y, r)}" fill="#FFE9A8" stroke="none"/>`).join('')),
   rain: backCloth('#FFD166', '<path d="M0 -60 V60" fill="none" stroke-width="3"/><path d="M-72 22 Q0 46 72 22" fill="none" stroke="#fff" stroke-width="9"/>'),
+  apron: '<path d="M-66 -8 Q0 14 66 -8" fill="none" stroke-width="15"/><path d="M-66 -8 Q0 14 66 -8" fill="none" stroke="#FFF4D6" stroke-width="8"/><path d="M0 4 L-26 -12 V22Z M0 4 L26 -12 V22Z" fill="#FFF4D6"/><circle cy="4" r="8" fill="#F27D72"/>',
   dino: '<path d="M-30 -48 L-36 -74 L-14 -62 L0 -88 L14 -62 L36 -74 L30 -48Z" fill="#FF9F80"/>' + backCloth('#8CCB6E', '<g fill="#6BAA50" stroke="none"><circle cx="-42" cy="-10" r="9"/><circle cx="-24" cy="-34" r="7"/><circle cx="36" cy="-26" r="9"/><circle cx="46" cy="10" r="7"/><circle cx="-36" cy="26" r="8"/></g>')
 };
 const REAR = {

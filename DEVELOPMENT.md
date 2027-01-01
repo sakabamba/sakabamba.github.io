@@ -35,6 +35,7 @@
 | `wash` | `saka-wash-best` | 씻긴 횟수 |
 | `dress` | `saka-dress-best` | 외출한 횟수 |
 | `fossil` | `saka-fossil-best` | 박물관을 채운 정도(%) |
+| `cook` | `saka-cook-best` | 차려 먹은 횟수 |
 | 함께 | `saka-muted`, `saka-closet` | 소리 끔, 공용 옷장 |
 
 게임 파일에 있는 아래 코드도 그대로 둔다.
