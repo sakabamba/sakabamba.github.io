@@ -48,14 +48,16 @@
 | `choir` | `saka-choir-songs` | 내 노래. 이름과 사카마다 낼 소리 번호 (-1은 쉬기) |
 | `core` | `saka-core-save`의 `p` | 행성마다 따로인 기록. `core`가 1보다 크거나 같으면 핵에 닿은 것이다. 첫째(지구)와 넷째(태양)가 옷 두 벌을 얻는 조건 |
 | `core` | `saka-core-best` | 행성마다 가장 깊이 판 거리를 더한 값(km). 첫 화면 카드에 나온다 |
-| `beauty` | `saka-beauty-best` | 찍은 사진 수 |
+| `beauty` | `saka-beauty-best` | 찍은 사진 수. 옷 두 벌을 얻는 조건 |
 | `beauty` | `saka-beauty-album` | 사진첩. 최근 사진 12장 |
+| `care` | `saka-care-best` | 찍은 전후 사진 수. 옷 한 벌을 얻는 조건 |
+| `care` | `saka-care-album` | 사진첩. 최근 사진 12장 |
 | 함께 | `saka-muted`, `saka-closet`, `saka-online` | 소리 끔, 공용 옷장, 내 이름 |
 
 게임 파일에 있는 아래 코드도 그대로 둔다.
 - `<script src="../../closet.js"></script>` (게임 코드보다 먼저)
 - `CLOSET.bake()`, `CLOSET.watch()`, `CLOSET.draw(...)`
-- `wash`, `dress`, `choir`, `beauty`의 `SakaCloset.watch()`
+- `wash`, `dress`, `choir`, `beauty`, `care`의 `SakaCloset.watch()`
 
 ## 4. 옷장은 두 개다
 - **사카 옷장** (`games/dress`): 자유롭게 입히고 외출하는 게임. 이 안의 옷은 다른 게임에 나오지 않는다.
