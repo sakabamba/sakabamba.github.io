@@ -52,6 +52,10 @@
   #debug div { display: flex; flex-wrap: wrap; gap: 6px; } #debug p { margin: 0 2px 7px; line-height: 1.4; word-break: keep-all; }
   #debug button { flex: 1 1 74px; min-width: 0; height: 38px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
   #goal { white-space: pre-line; position: fixed; top: calc(66px + env(safe-area-inset-top)); left: calc(114px + env(safe-area-inset-left)); max-width: calc(100% - 130px); box-sizing: border-box; padding: 7px 13px; border-radius: 10px; background: #0A3642CC; font-size: 15px; font-weight: 700; line-height: 1.35; word-break: keep-all; pointer-events: none; }
+  #hands { position: fixed; z-index: 5; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; box-sizing: border-box; background: linear-gradient(#2C7F93, #0F4C5C); text-align: center; word-break: keep-all; }
+  #hands p { margin: 0; font-size: 17px; font-weight: 700; } #handStage { position: relative; width: min(94vw, 64vh, 540px); aspect-ratio: 1; }
+  #handStage canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #handStage button { position: absolute; width: 19%; min-width: 0; height: 19%; margin: -9.5%; padding: 0; border: 0; border-radius: 50%; background: none; }
+  #handLine { min-height: 52px; max-width: 94vw; display: flex; align-items: center; padding: 6px 20px; box-sizing: border-box; border: 3px solid #2B2A33; border-radius: 16px; background: #FFFBEF; color: #2B2A33; font-size: 17px; font-weight: 700; } #handDone { background: #FFD166; height: 50px; padding: 0 22px; font-size: 17px; }
   #goal b { display: block; margin-top: 5px; padding-top: 5px; border-top: 1px solid #F1F2EF44; }
   #goal b::before { content: '보조 미션  '; color: #9BE3FF; }
   #choice { display: flex; gap: 10px; margin-top: 12px; } #choice button { flex: 1 1 0; height: 48px; font-size: 16px; } #yesBtn { background: #FFD166; }
@@ -97,6 +101,11 @@
   <h2 id="soonTitle">Coming Soon</h2>
   <p>물풀 숲 이야기는 지금 준비하고 있어요.<br>빵은 사카가 잘 들고 있을게요.</p>
   <div><button id="soonBtn" type="button">마을로 돌아가기</button><a class="btn" href="../../index.html">오락실</a></div>
+</div>
+<div id="hands" role="dialog" aria-label="여덟의 손에서 망치 찾기" hidden>
+  <p id="handTop">손을 눌러서 펴 보자</p>
+  <div id="handStage"><canvas id="handArt" width="1000" height="1000" aria-hidden="true"></canvas></div>
+  <div id="handLine" role="status"></div><button id="handDone" type="button" hidden>망치 찾았다!</button>
 </div>
 <div id="letter" role="status" hidden><div></div></div>
 <div id="wood" hidden>판자 0</div>
@@ -947,9 +956,9 @@ const ART = {
     }
     line(c, [-11, 42, 0, 35, 11, 42], 4.5); dot(c, -30, 36, 7, 4, '#E9705A'); dot(c, 30, 36, 7, 4, '#E9705A');
   },
-  여덟(c) { // 수리공 문어
-    for (const [x, q, y] of [[-34, -84, 50], [-26, -66, 82], [-12, -28, 92], [12, 28, 92], [26, 66, 82], [34, 84, 40]]) { line(c, [x, 26, x * 1.5, 64, q, y], 24); line(c, [x, 26, x * 1.5, 64, q, y], 16, '#A98BD8'); }
-    c.save(); c.translate(86, 34); c.rotate(0.35); part(c, 'M-5 -44 L5 -44 L5 22 L-5 22Z', '#D9A066', 3.5); part(c, 'M-22 -62 L20 -62 L20 -42 L-22 -42Z', '#8D99A6', 3.5); c.restore();
+  여덟(c, head) { // 수리공 문어. head가 true면 머리만
+    if (head !== true) for (const [x, q, y] of [[-34, -84, 50], [-26, -66, 82], [-12, -28, 92], [12, 28, 92], [26, 66, 82], [34, 84, 40]]) { line(c, [x, 26, x * 1.5, 64, q, y], 24); line(c, [x, 26, x * 1.5, 64, q, y], 16, '#A98BD8'); }
+    if (head !== true) { c.save(); c.translate(86, 34); c.rotate(0.35); part(c, 'M-5 -44 L5 -44 L5 22 L-5 22Z', '#D9A066', 3.5); part(c, 'M-22 -62 L20 -62 L20 -42 L-22 -42Z', '#8D99A6', 3.5); c.restore(); }
     part(c, 'M-56 20 C-76 -44 -44 -92 0 -92 C44 -92 76 -44 56 20 C38 48 -38 48 -56 20Z', '#B79AE0');
     dot(c, -30, -66, 8, 5, '#D2BEF0'); dot(c, -14, -76, 5, 3, '#D2BEF0');
     for (const m of [-1, 1]) { dot(c, m * 24, -10, 21, 21, '#F4FBFF', 5); dot(c, m * 20, -8, 7, 8, INK); line(c, [m * 38, -40, m * 26, -48, m * 14, -40], 4.5); }
@@ -1072,7 +1081,7 @@ function moveBeacon(dt) {
 const tmpEye = new THREE.Vector3();
 /* ---------- 광장과 길, 살림살이 ---------- */
 const shellGlow = glow('#FFE2A0', 9, 0);
-const FOUNTAIN = { t: 0, party: 0, n: 96, pieces: [], paints: [], drops: null }; // t: 살아난 정도, party: 이웃이 모여 있는 남은 시간
+const FOUNTAIN = { by: TOWN, t: 0, party: 0, n: 96, pieces: [], paints: [], drops: null }; // t: 살아난 정도, party: 이웃이 모여 있는 남은 시간
 {
   const stone = new THREE.SphereGeometry(0.62, 10, 6); stone.scale(1, 0.24, 1);
   const list = [], tones = ['#CFC4AC', '#BFB79F', '#D9CDB2', '#B4B3A4'], put = (x, z, q) => list.push({ x, z, y: floorY(x, z) + 0.06, s: q, ry: rand(0, 6), color: pick(tones) });
@@ -1188,10 +1197,10 @@ function moveTown(dt) {
     if (!(q.h.fixed && q.h.t >= 1)) { [q.x, , q.z] = neighbourAt(q, q.t); continue; }
     const meet = near < 3.4 && mode === 'play'; q.hi = ease(q.hi, meet ? 1 : 0, 5, dt); q.t += dt * (1 - q.hi); // 사카를 만나면 멈춰서 바라본다
     q.join = ease(q.join || 0, FOUNTAIN.party ? 1 : 0, 0.7, dt); const ring = q.n * 0.698 + 0.3, go = smooth(q.join, 0, 0.95), into = (v, to) => lerp(v, to, go); // 분수가 살아나면 모여든다
-    let [x, up, z] = neighbourAt(q, q.t); x = into(x, TOWN.x + Math.sin(ring) * 5.6); z = into(z, TOWN.z - Math.cos(ring) * 5.6);
+    let [x, up, z] = neighbourAt(q, q.t); if (FOUNTAIN.party) { q.px = FOUNTAIN.by.x; q.pz = FOUNTAIN.by.z; } const px = q.px || TOWN.x, pz = q.pz || TOWN.z; x = into(x, px + Math.sin(ring) * 5.6); z = into(z, pz - Math.cos(ring) * 5.6);
     const [x2, , z2] = neighbourAt(q, q.t + 0.2), y = floorY(x, z) + up + (q.crab ? 0.75 : 0);
     q.g.position.set(x, y + Math.abs(Math.sin(time * 7 + q.n)) * 0.3 * Math.max(q.hi, go), z); q.x = x; q.z = z;
-    const [wx, wz] = go > 0.1 ? [TOWN.x - x, TOWN.z - z] : meet ? [S.x - x, S.z - z] : [x2 - x, z2 - z], side = wx * Math.cos(S.camYaw) + wz * Math.sin(S.camYaw); // 화면에서 오른쪽이면 +
+    const [wx, wz] = go > 0.1 ? [px - x, pz - z] : meet ? [S.x - x, S.z - z] : [x2 - x, z2 - z], side = wx * Math.cos(S.camYaw) + wz * Math.sin(S.camYaw); // 화면에서 오른쪽이면 +
     if (Math.abs(side) > (meet ? 0.5 : 0.04)) q.want = side > 0 ? -1 : 1;
     q.flip = ease(q.flip, q.want || 1, 7, dt); q.g.scale.set(0.95 * (q.flip < 0 ? Math.min(q.flip, -0.06) : Math.max(q.flip, 0.06)), 0.95, 0.95); // 종이가 팔랑 뒤집힌다
     q.g.rotation.set(0, Math.atan2(camera.position.x - x, camera.position.z - z), Math.sin(time * 1.6 + q.n) * 0.06); if (q.g.visible) q.paper.wave(time * 3 + q.n, q.crab ? 0.02 : 0.09);
@@ -1253,9 +1262,10 @@ function planksStep(dt) {
 }
 function fixHouse() {
   if (TALK.near && TALK.near.plaza) return mendFountain();
+  if (TALK.near && TALK.near.box) return playBox();
   const h = TALK.near && TALK.near.house; if (!h || h.fixed || !canFix(h) || mode !== 'play' || paused) return;
   if (wood < h.need) { say(`판자가 ${h.need - wood}개 모자란다. 배들의 무덤에 있다.`); return; }
-  wood -= h.need; h.fixed = true; showWood(); saveGame(); TALK.key = ''; sfx.fix(); if (TALK.near.friend && questTalk(TALK.near.friend)) { TALK.call = 1.8; TALK.caller = TALK.near; } // 불이 켜지는 것을 보고 나서 집주인이 말을 건다 (꾸벅, 단단)
+  wood -= h.need; h.fixed = true; showWood(); saveGame(); TALK.key = ''; sfx.fix(); if (TALK.near.friend && (questTalk(TALK.near.friend) || TALK.near.friend === eight && sideTalk(eight))) { TALK.call = 1.8; TALK.caller = TALK.near; } // 불이 켜지는 것을 보고 나서 집주인이 말을 건다 (꾸벅, 단단)
   for (let b = 0; b < 16; b++) bubble(h.x + (Math.random() - 0.5) * 7 * BIG, h.y + Math.random() * 5 * BIG, h.z + (Math.random() - 0.5) * 7 * BIG, 0.25 + Math.random() * 0.35, 0, 1 + Math.random() * 1.5, 0, 2);
   const left = houses.filter(q => !q.fixed).length;
   if (stage === 7 && villageLit()) say('불빛이 멀리까지 간다. 꼿꼿에게 알리자.', 4.5);
@@ -1276,7 +1286,7 @@ const friends = FRIENDS.map(f => {
 function moveFriends(dt) {
   for (const f of friends) {
     const g = f.paper.group; g.visible = Math.hypot(camera.position.x - f.x, camera.position.z - f.z) < 90;
-    f.mark.visible = g.visible && mode === 'play' && !(f === bbok && side >= 1 && side <= 4) && (!f.met || f.house.fixed && !f.thanked && f.fixed || sideTalk(f) && side === 0) && !questTalk(f); if (!g.visible) continue;
+    f.mark.visible = g.visible && mode === 'play' && !(f === bbok && side >= 1 && side <= 4) && (!f.met || f.house.fixed && !f.thanked && f.fixed || sideTalk(f) && (f === eight || side === 0)) && !questTalk(f); if (!g.visible) continue;
     g.position.set(f.x, f.y + Math.sin(time * 1.3 + (f === bbok ? 0 : f.x)) * 0.14, f.z); f.mark.position.set(f.x, g.position.y + 2.1, f.z);
     g.rotation.set(0, Math.atan2(camera.position.x - f.x, camera.position.z - f.z), Math.sin(time * 1.1 + f.z) * 0.05 + (mode === 'talk' && TALK.who === f && TALK.voice ? Math.sin(time * 16) * 0.035 : 0));
     f.paper.wave(time * 1.4 + f.x, 0.05);
@@ -1387,7 +1397,7 @@ const puffy = (() => {
   return { group: g, wave };
 })();
 saka.add(paper, puffy.group);
-let round = store.get('saka-deep-look') !== 'paper'; // 입체 사카인지 종이 사카인지
+let round = store.get('saka-deep-body') === 'round'; // 입체 사카인지 종이 사카인지. 처음에는 종이 사카
 function showLook() {
   paper.visible = !round; puffy.group.visible = round;
   $('swap').innerHTML = round ? '종이로' : '입체로';
@@ -1514,6 +1524,7 @@ function music() {
 }
 
 /* ---------- 소리 ---------- */
+let tune = null; // 배경음악만 따로 줄이는 손잡이
 let audio = null, master = null, echo = null, nextBar = 0;
 let muted = store.get('saka-muted') === '1';
 function wakeAudio() {
@@ -1525,7 +1536,7 @@ function wakeAudio() {
       const back = audio.createGain(); back.gain.value = 0.38;
       const soft = audio.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 1800;
       echo.connect(soft); soft.connect(back); back.connect(echo); soft.connect(master);
-      makeNoise(); band = makeBand(audio, master);
+      makeNoise(); tune = audio.createGain(); tune.connect(master); band = makeBand(audio, tune);
     }
     if (audio.state === 'suspended') audio.resume();
   } catch { audio = null; }
@@ -1624,7 +1635,7 @@ function showPearls() {
 function say(text, sec = 3.6) { $('say').textContent = text; $('say').classList.add('on'); sayLeft = sec; }
 function reset() {
   Object.assign(S, { x: 0, y: -11, z: 46, vy: 0, air: false, top: false, yaw: 0, camYaw: 0, pitch: 0, turn: 0, speed: TUNE.speed * 0.6, theta: 0, power: 0, wag: 0, spin: 0, bump: 0, puff: 0, joy: 0, block: 0 });
-  stage = 0; side = 0; soon = false; FOUNTAIN.t = FOUNTAIN.party = 0; placeBbok(BBOK.home); been = false; bay = BAYS[0]; here = REGIONS[0]; $('load').classList.remove('on');
+  stage = 0; side = 0; work = 0; BOX_SONG.left = 0; FOUNTAIN.by = TOWN; $('hands').hidden = true; soon = false; FOUNTAIN.t = FOUNTAIN.party = 0; placeBbok(BBOK.home); been = false; bay = BAYS[0]; here = REGIONS[0]; $('load').classList.remove('on');
   for (const p of pearls) { p.got = false; p.g.position.set(p.x, p.y, p.z); p.g.scale.setScalar(1); p.beam.visible = true; p.halo.material.opacity = 0.75; }
   giant.eyes.forEach(e => { e.lid.rotation.x = Math.PI / 2 + 0.15; });
   giant.mouth.scale.y = 0.01; giant.mouth.visible = false; giant.lips.visible = true;
@@ -1840,6 +1851,81 @@ const FAVOR = {
   done: [['뽁', '나온다! 물방울이 나와!'], ['사카', '많다.'], ['뽁', '할아버지가 그랬어. 옛날에는 다들 여기 모여서 편지를 기다렸대.'], ['사카', '앉을 데도 많다.'], ['뽁', '나도 크면 여기서 편지를 나눠 줄 거야!'], ['사카', '기다린다.'], ['도장', '광장 분수\n\n삼십 년 만에\n다시 물방울이 솟는다.', '부탁 끝']],
   again: [['뽁', '또 숨을까?'], ['사카', '방울이 먼저 나온다.'], ['뽁', '숨 참기부터 연습해야겠어!']]
 };
+/* ---------- 보조 미션: 여덟의 망치와 광장 오르골 ----------
+   work 0: 아직, 1: 손을 펴 보는 중, 2: 오르골을 돌릴 차례, 3: 끝. 수리점을 고친 뒤부터 할 수 있고, 안 해도 이야기는 이어진다 */
+let work = 0;
+const HAMMER = {
+  ask: [['여덟', '그런데 혹시 내 망치 못 봤어? 꼭 고칠 게 있는데 망치가 없어졌어!'], ['사카', '……'], ['여덟', '손 여덟 개를 다 봤는데 없더라고. 같이 찾아 줄래?', 'ask']],
+  yes: [['사카', '손부터 보자.'], ['여덟', '그래! 하나씩 펴 볼게.']],
+  no: [['사카', '다음에.'], ['여덟', '괜찮아! 일단 숟가락으로 두드리고 있을게.']],
+  found: [['여덟', '찾았다! 여덟 번째 손에 있었어!'], ['사카', '처음부터 들고 있었다.'], ['여덟', '이걸로 삼십 년 동안 못 고친 게 있거든. 광장의 오르골!'], ['여덟', '뚝딱! 금방 고쳤어. 광장에 가서 손잡이를 돌려 봐!'], ['사카', '빠르다.']],
+  again: [['여덟', '오르골 소리, 수리점까지 들리더라!'], ['사카', '잘 돈다.'], ['여덟', '그런데 혹시 내 망치 못 봤어?'], ['사카', '손.']],
+  hands: ['“숟가락이네. 밥 먹다가 나왔거든.”', '“단단네 빵! 아껴 먹는 중이야.”', '“무슨 열쇠더라? 아무튼 열쇠야.”', '“우산이야. 물속에서 왜 샀더라?”', '“숟가락이 또 있네!”', '“여기는 쉬는 손이야.”', '“이건… 내 다른 손이네.”', '여덟 번째.'] // 어느 손을 눌러도 이 차례로 나온다. 망치는 늘 여덟 번째
+};
+const eight = friends.find(f => f.name === '여덟');
+const rod = (c, p, w, color = INK) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.lineWidth = w; c.strokeStyle = color; c.stroke(); c.strokeStyle = INK; };
+const TOOL = [ // 손에 든 것. 가운데가 (0, 0)
+  c => { rod(c, [0, 62, 0, -10], 20); rod(c, [0, 62, 0, -10], 10, '#C9D3D8'); dot(c, 0, -34, 20, 28, '#C9D3D8', 5); },
+  c => { part(c, 'M-46 26 C-62 -36 -20 -44 0 -40 C20 -44 62 -36 46 26Z', '#D9914E', 5); for (const x of [-20, 2, 24]) rod(c, [x, -24, x - 8, 2], 5, '#F7DDAE'); },
+  c => { rod(c, [0, -6, 0, 54], 18); rod(c, [0, 46, 20, 46], 18); rod(c, [0, -6, 0, 54], 8, '#FFD166'); rod(c, [0, 46, 20, 46], 8, '#FFD166'); dot(c, 0, -28, 24, 24, '#FFD166', 5); dot(c, 0, -28, 9, 9, '#8A6BB8', 5); },
+  c => { rod(c, [0, -44, 0, 52, 18, 52], 8); part(c, 'M-60 2 C-54 -58 54 -58 60 2 Q40 -12 20 2 Q0 -12 -20 2 Q-40 -12 -60 2Z', '#F28B82', 5); },
+  c => TOOL[0](c),
+  c => { rod(c, [-16, 0, 0, 8, 16, 0], 5); },
+  c => { rod(c, [0, 62, 0, 10], 34); rod(c, [0, 62, 0, 10], 24, '#A98BD8'); dot(c, 0, -10, 32, 30, '#B79AE0', 5); for (const x of [-14, 0, 14]) rod(c, [x, -38, x, -20], 4); },
+  c => { part(c, 'M-8 -30 L8 -30 L8 60 L-8 60Z', '#D9A066', 5); part(c, 'M-40 -58 L36 -58 L36 -24 L-40 -24Z', '#8D99A6', 5); }
+];
+const HANDS = { at: [205, 172, 138, 106, 74, 42, 8, -25].map(a => [50 + 40 * Math.cos(a * Math.PI / 180), 47 + 37 * Math.sin(a * Math.PI / 180)]), open: [], pop: 0 }; // 손의 자리 (%)
+function drawHands() {
+  const c = $('handArt').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 1000, 1000); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = INK;
+  for (const [w, color] of [[72, INK], [56, '#A98BD8']]) for (const [hx, hy] of HANDS.at) { c.beginPath(); c.moveTo(500, 500); c.quadraticCurveTo(500 + (hx * 10 - 500) * 0.55, 560 + (hy * 10 - 500) * 0.35, hx * 10, hy * 10); c.lineWidth = w; c.strokeStyle = color; c.stroke(); }
+  c.save(); c.translate(500, 490); c.scale(2.1, 2.1); ART.여덟(c, true); c.restore();
+  HANDS.at.forEach(([hx, hy], i) => {
+    const n = HANDS.open.indexOf(i), last = n === HANDS.open.length - 1 && n >= 0; c.save(); c.translate(hx * 10, hy * 10);
+    dot(c, 0, 0, 84, 80, n < 0 ? '#B79AE0' : n === 7 ? '#FFE9A8' : '#FFFBEF', 9);
+    if (n < 0) for (const x of [-34, 0, 34]) rod(c, [x, -62, x, -18], 8); else { const k = last && n < 7 ? 1.05 : 0.9; c.scale(k, k); TOOL[n](c); }
+    c.restore();
+  });
+  $('handTop').textContent = HANDS.open.length < 8 ? `손을 눌러서 펴 보자 (${HANDS.open.length}/8)` : '망치다!'; $('handLine').textContent = HANDS.open.length ? HAMMER.hands[HANDS.open.length - 1] : '“어느 손부터 볼까?”'; $('handDone').hidden = HANDS.open.length < 8;
+}
+function openHand(i) {
+  if (mode !== 'hands' || HANDS.open.includes(i)) return;
+  HANDS.open.push(i); HANDS.buttons[i].setAttribute('aria-label', `${i + 1}번 손, 폈다`); drawHands();
+  if (HANDS.open.length < 8) { sfx.flip(); sfx.talk(64); } else { sfx.pearl(0); $('handDone').focus({ preventScroll: true }); }
+}
+HANDS.buttons = HANDS.at.map(([x, y], i) => { const b = document.createElement('button'); b.type = 'button'; b.style.left = x + '%'; b.style.top = y + '%'; b.addEventListener('click', () => openHand(i)); $('handStage').append(b); return b; });
+addEventListener('keydown', e => { if (mode === 'hands' && /^Digit[1-8]$/.test(e.code) && !e.repeat) openHand(Number(e.code[5]) - 1); });
+function openHands() { mode = 'hands'; work = 1; HANDS.open = []; HANDS.buttons.forEach((b, i) => b.setAttribute('aria-label', `${i + 1}번 손 펴 보기`)); showTools(false); $('acts').hidden = true; TALK.near = null; TALK.key = ''; drawHands(); $('hands').hidden = false; }
+$('handDone').addEventListener('click', () => { if (mode !== 'hands') return; $('hands').hidden = true; mode = 'play'; TALK.near = stops.find(p => p.friend === eight); startTalk(); });
+// 오르골 노래: 새로 지은 여덟 마디. [반음 번호(0이면 쉼), 박자]
+const BOX_SONG = { beat: 0.36, left: 0, tune: [[78, 1], [81, 1], [86, 1], [85, 2], [81, 1], [83, 1], [79, 1], [83, 1], [81, 3], [79, 1], [78, 1], [76, 1], [78, 1], [81, 1], [74, 1], [76, 1], [79, 1], [73, 1], [74, 3]], bass: [50, 57, 55, 50, 52, 54, 57, 50] };
+function playBox() {
+  if (work < 2 || BOX_SONG.left > 0 || mode !== 'play' || paused) return;
+  BOX_SONG.left = 24 * BOX_SONG.beat * 2 + 1.5; FOUNTAIN.party = BOX_SONG.left + 6; FOUNTAIN.by = musicBox; TALK.key = '';
+  for (const part of [0, 1]) {
+    let t = part * 24 * BOX_SONG.beat + 0.3; for (const [m, n] of BOX_SONG.tune) { note(m + 12, 1.3, 0.05, { at: t }); note(m, 1.5, 0.085, { at: t }); t += n * BOX_SONG.beat; }
+    BOX_SONG.bass.forEach((m, i) => [0, 7, 12].forEach((k, j) => note(m + 12 + k, 1, j ? 0.03 : 0.055, { at: 0.3 + (part * 24 + i * 3 + j) * BOX_SONG.beat, type: 'triangle' })));
+  }
+  if (audio && tune) { const g = tune.gain, t = audio.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.08, t, 0.3); g.setTargetAtTime(1, t + BOX_SONG.left, 1.2); } // 오르골이 도는 동안 배경음악은 작아진다
+  if (work === 2) { work = 3; S.joy = 2.6; saveGame(); say('마을에 노래가 하나 생겼다.', 5); }
+}
+const musicBox = (() => { // 광장 가장자리의 오르골. 고치기 전에는 기울고 빛이 바래 있다
+  const x = TOWN.x + Math.sin(2.07) * 13.5, z = TOWN.z - Math.cos(2.07) * 13.5, g = new THREE.Group(), body = new THREE.Group(), paints = [], box = (a, b, c, x, y, z) => { const q = new THREE.BoxGeometry(a, b, c); q.translate(x, y, z); return q; }, tube = (a, h, x, y, z) => { const q = new THREE.CylinderGeometry(a, a, h, 20); q.translate(x, y, z); return q; };
+  g.position.set(x, floorY(x, z), z); g.rotation.y = Math.PI - 2.07 + Math.PI; g.add(body); scene.add(g);
+  const put = (color, geos, to = body) => { const mat = toon(color); paints.push({ mat, bright: new THREE.Color(color), dull: new THREE.Color(color).lerp(DULL, 0.6) }); return solid(geos.length > 1 ? merge(geos) : geos[0], mat, 0.06, to); };
+  put('#B9783F', [box(3.6, 1.9, 2.8, 0, 1.15, 0)]); put('#F2BC45', [box(4, 0.35, 3.2, 0, 0.18, 0), box(4, 0.3, 3.2, 0, 2.2, 0), tube(1.25, 0.25, 0, 2.5, 0)]); put('#F28B82', [0, 1, 2].map(i => { const q = new THREE.SphereGeometry(0.34, 14, 10); q.scale(1, 1, 0.4); q.translate((i - 1) * 1.05, 1.2, 1.42); return q; }));
+  const crank = new THREE.Group(); crank.position.set(1.85, 1.2, 0); body.add(crank); put('#FFF6DF', [(() => { const q = tube(0.13, 0.7, 0, 0, 0); q.rotateZ(Math.PI / 2); q.translate(0.3, 0, 0); return q; })(), box(0.2, 1.1, 0.2, 0.62, 0.5, 0), (() => { const q = new THREE.SphereGeometry(0.28, 14, 10); q.translate(0.72, 1.08, 0); return q; })()], crank);
+  const doll = makePaper(c => drawFront(c, { draw() {} }), 1); doll.group.scale.setScalar(1); doll.group.position.y = 3.4; body.add(doll.group); // 위에서 도는 작은 사카. 표정은 그대로다
+  solids.push({ x, y: g.position.y + 1.4, z, r: 2 });
+  return { x, z, g, body, paints, crank, doll, t: 0, puff: 0 };
+})();
+const boxStop = { house: { name: '오르골', fixed: true, need: 0, g: new THREE.Group() }, box: true };
+function moveBox(dt) {
+  const b = musicBox; b.t = clamp(b.t + (work >= 2 ? dt / 1.5 : -9), 0, 1); BOX_SONG.left = Math.max(0, BOX_SONG.left - dt); if (!FOUNTAIN.party) FOUNTAIN.by = TOWN;
+  b.g.visible = Math.hypot(camera.position.x - b.x, camera.position.z - b.z) < 88; for (const q of b.paints) q.mat.color.copy(q.dull).lerp(q.bright, b.t);
+  b.body.rotation.z = lerp(0.16, 0, b.t); b.body.position.y = lerp(-0.45, 0, b.t) + (BOX_SONG.left ? Math.abs(Math.sin(time * Math.PI / BOX_SONG.beat / 1.5)) * 0.08 : 0);
+  if (BOX_SONG.left) { b.crank.rotation.x += dt * 2.6; b.doll.group.rotation.y += dt * (calm ? 0.8 : 1.7); if ((b.puff -= dt) < 0) { b.puff = 0.36; bubble(b.x + (Math.random() - 0.5) * 2.5, b.g.position.y + 4.4, b.z + (Math.random() - 0.5) * 2.5, 0.18 + Math.random() * 0.25, 0, 1.6, 0, 2.4); } }
+  else if (!b.t) { b.crank.rotation.x = 2.4; b.doll.group.rotation.set(0, 0.5, 0); }
+}
 const bbok = friends.find(f => f.name === '뽁'), bbokStop = { house: { name: '뽁', fixed: true, need: 0, g: new THREE.Group() }, friend: bbok }, plazaStop = { house: { name: '분수', fixed: true, need: 0, g: new THREE.Group() }, plaza: true };
 const BBOK = (() => { // 뽁이 있을 자리. look은 이야기할 때 바라보는 쪽
   const put = (h, a, b, look) => { const q = beside(h, a, b); return { x: q.x, z: q.z, y: floorY(q.x, q.z) + 2.4, look }; }, bread = houses.find(h => h.kind === 'bakery'), tower = houses.find(h => h.kind === 'tower');
@@ -1848,6 +1934,7 @@ const BBOK = (() => { // 뽁이 있을 자리. look은 이야기할 때 바라�
     plaza: { x: TOWN.x + 2.2, y: floorY(TOWN.x, TOWN.z) + 3, z: TOWN.z + 5.8, look: 0 }, puff: 0 };
 })();
 function sideTalk(f) { // 뽁과 나눌 부탁 이야기가 있으면 [대사, 다음]
+  if (f === eight) return !work && f.house.fixed && stage >= 4 ? [[...(!f.met ? f.first : []), ...(!f.thanked ? f.fixed : []), ...HAMMER.ask], 0] : null;
   if (f !== bbok) return null;
   if (side === 0) return [[...(!f.met ? f.first : f.house.fixed && !f.thanked ? f.fixed : []), ...FAVOR.ask], 0]; // 좋다고 해야 시작한다
   return side <= 3 ? [FAVOR.found[side - 1], side + 1] : side === 5 ? [FAVOR.done, 6] : null;
@@ -1871,7 +1958,7 @@ function moveBbok(dt) {
 }
 function mendFountain() {
   if (side !== 4 || mode !== 'play' || paused) return;
-  side = 5; FOUNTAIN.party = 40; TALK.key = ''; sfx.fix(); saveGame(); say('조각이 딱 맞는다.', 2.5); TALK.call = 2.6; TALK.caller = bbokStop;
+  side = 5; FOUNTAIN.party = 40; FOUNTAIN.by = TOWN; TALK.key = ''; sfx.fix(); saveGame(); say('조각이 딱 맞는다.', 2.5); TALK.call = 2.6; TALK.caller = bbokStop;
   for (let b = 0; b < 18; b++) bubble(TOWN.x + (Math.random() - 0.5) * 5, floorY(TOWN.x, TOWN.z) + 1 + Math.random() * 4, TOWN.z + (Math.random() - 0.5) * 5, 0.25 + Math.random() * 0.4, 0, 1.5 + Math.random() * 2, 0, 2.4);
 }
 const showTools = on => { goBtn.hidden = dashBtn.hidden = $('swap').hidden = $('map').hidden = $('wood').hidden = $('goal').hidden = !on; };
@@ -1894,12 +1981,14 @@ function lookFriends() {
       if (side !== 4 && d < (side === 2 ? 12 : 7.5) && BBOK.at !== BBOK.home && Math.abs(S.y - bbok.y) < (side === 2 ? 4.5 : 9)) best = bbokStop;
       else if (side === 4 && Math.hypot(S.x - TOWN.x, S.z - TOWN.z) < 13 && S.y < -4) best = plazaStop;
     }
+    if (!best && !bay.id && work >= 2 && !BOX_SONG.left && !S.air && !dashing && !keys.has('fast') && Math.hypot(S.x - musicBox.x, S.z - musicBox.z) < 9.5 && S.y < musicBox.g.position.y + 11) best = boxStop;
     TALK.near = best;
   }
-  const p = mode === 'play' ? TALK.near : null, key = p ? p.house.name + p.house.fixed + wood + stage + '/' + side : '';
-  if (key === TALK.key) return;
+  const p = mode === 'play' ? TALK.near : null, key = p ? p.house.name + p.house.fixed + wood + stage + '/' + side + '/' + work : '';
+  if (key === TALK.key && $('acts').hidden === !p) return;
   TALK.key = key; $('acts').hidden = !p; if (!p) return;
   talkBtn.hidden = !p.friend; if (p.friend) talkBtn.textContent = p !== bbokStop || side > 3 ? `${p.friend.name}에게 말 걸기` : '찾았다!';
+  if (p.box) { fixBtn.hidden = false; fixBtn.textContent = '오르골 돌리기'; fixBtn.classList.remove('no'); return; }
   if (p.plaza) { fixBtn.hidden = false; fixBtn.textContent = '분수에 조각 끼우기'; fixBtn.classList.remove('no'); return; }
   fixBtn.hidden = p.house.fixed || !canFix(p.house); fixBtn.textContent = `${p.house.name} 고치기 (판자 ${Math.min(wood, p.house.need)}/${p.house.need})`; fixBtn.classList.toggle('no', wood < p.house.need);
 }
@@ -1907,8 +1996,9 @@ function startTalk() {
   const f = TALK.near && TALK.near.friend; if (!f || mode !== 'play' || paused) return;
   mode = 'talk'; TALK.who = f; const q = questTalk(f) || sideTalk(f); TALK.next = q && !sideTalk(f) ? q[1] : 0; TALK.side = q && !TALK.next ? q[1] : 0; if (TALK.next && f.house.fixed) f.thanked = true;
   if (f === bbok && side === 0 && f.met && f.house.fixed) f.thanked = true;
+  const near8 = f === eight && f.house.fixed && !questTalk(f); TALK.work = 0; if (near8 && !work) f.thanked = true;
   TALK.look = TALK.near === bbokStop ? bbok.look : f.house.look;
-  TALK.lines = q ? q[0] : f === bbok && side > 5 && (!f.house.fixed || f.thanked) ? FAVOR.again : f.name === '단단' && stage >= 6 ? (stage < 8 ? LETTER1.dough : LETTER1.after) : f.name === '꼿꼿' && stage >= 7 ? [LETTER1.wait, LETTER1.hold, LETTER1.guard][stage - 7] : !f.met ? f.first : f.house.fixed && f.later ? f.later : f.house.fixed && !f.thanked ? f.fixed : f.again; if (TALK.lines === f.fixed) f.thanked = true; TALK.at = -1;
+  TALK.lines = q ? q[0] : near8 && work === 1 ? HAMMER.found : near8 && work === 3 ? HAMMER.again : near8 && work === 2 ? HAMMER.found.slice(3, 4) : f === bbok && side > 5 && (!f.house.fixed || f.thanked) ? FAVOR.again : f.name === '단단' && stage >= 6 ? (stage < 8 ? LETTER1.dough : LETTER1.after) : f.name === '꼿꼿' && stage >= 7 ? [LETTER1.wait, LETTER1.hold, LETTER1.guard][stage - 7] : !f.met ? f.first : f.house.fixed && f.later ? f.later : f.house.fixed && !f.thanked ? f.fixed : f.again; if (TALK.lines === f.fixed) f.thanked = true; if (near8 && work === 1) TALK.work = 2; TALK.at = -1;
   keys.clear(); setDash(false); dropDrag(); showTools(false); $('say').classList.remove('on'); sayLeft = 0;
   face('talkSaka', drawFront, 1.2); face('talkFriend', ART[f.name]);
   talkEl.hidden = false; nextLine();
@@ -1922,8 +2012,10 @@ function nextLine() {
     if (TALK.next) { stage = TALK.next; if (stage === 6 || stage === 9) S.joy = 2.6; showWood(); if (stage === 3) say('지도에 노란 점이 생겼다.', 4.5); } // 기분이 좋으면 꼬리가 살랑거린다
     if (TALK.side) { // 부탁의 다음 차례. 뽁은 방울만 남기고 숨으러 간다
       side = TALK.side; TALK.key = ''; BBOK.told = false; BBOK.puff = 1.5; if (side <= 4) for (let b = 0; b < 12; b++) bubble(bbok.x + Math.random() - 0.5, bbok.y + Math.random() - 0.5, bbok.z + Math.random() - 0.5, 0.3 + Math.random() * 0.4, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 1.6);
-      if (side < 4) say('뽁이 숨었다.', 3); if (side === 6) { S.joy = 2.6; FOUNTAIN.party = 25; }
+      if (side < 4) say('뽁이 숨었다.', 3); if (side === 6) { S.joy = 2.6; FOUNTAIN.party = 25; FOUNTAIN.by = TOWN; }
     }
+    if (TALK.work === 1) { saveGame(); return openHands(); }
+    if (TALK.work === 2) { work = 2; TALK.key = ''; sfx.fix(); say('광장에서 뚝딱 소리가 났다.', 4); }
     saveGame(); return;
   }
   const kind = TALK.lines[TALK.at][0], card = kind === '편지' || kind === '도장';
@@ -1961,7 +2053,7 @@ function oldPaper(el) { // 누렇게 바래고 위아래 끝이 말린 편지지
 const asking = () => mode === 'talk' && !!TALK.lines[TALK.at] && TALK.lines[TALK.at][2] === 'ask';
 function answer(yes) {
   if (!asking() || paused || TALK.shown < TALK.lines[TALK.at][1].length) return;
-  TALK.lines = [...TALK.lines.slice(0, TALK.at), TALK.lines[TALK.at].slice(0, 2), ...(yes ? FAVOR.yes : FAVOR.no)]; TALK.side = yes ? 1 : 0; nextLine();
+  TALK.lines = [...TALK.lines.slice(0, TALK.at), TALK.lines[TALK.at].slice(0, 2), ...(TALK.who === eight ? yes ? HAMMER.yes : HAMMER.no : yes ? FAVOR.yes : FAVOR.no)]; if (TALK.who === eight) TALK.work = yes ? 1 : 0; else TALK.side = yes ? 1 : 0; nextLine();
 }
 for (const [id, yes] of [['yesBtn', true], ['noBtn', false]]) $(id).addEventListener('click', e => { e.stopPropagation(); $(id).blur(); answer(yes); });
 addEventListener('keydown', e => {
@@ -2070,14 +2162,15 @@ function quest() { // 지금 할 일과 그 자리
   if (stage === 5) return houseOf('빵집').fixed ? meet('단단', '단단과 이야기하기') : fix(houseOf('빵집'), '배들의 무덤에서 빵집 판자 줍기');
   if (stage === 6) return meet('꼿꼿', '물풀 숲 문 앞으로 가 보기');
   if (stage === 7 && villageLit()) return meet('꼿꼿', '문지기 꼿꼿에게 알리기');
-  if (stage === 7) {
-    const n = mended(), gap = h => Math.hypot(S.x - h.x, S.z - h.z);
-    if (n >= VILLAGE) return fix(houseOf('언덕 등대 집'), '배들의 무덤에서 등대 판자 줍기');
-    const list = houses.filter(h => !h.fixed && h.kind !== 'tower').sort((a, b) => gap(a) - gap(b)), can = list.find(h => h.need <= wood);
-    return { ...fix(can || list.find(h => h.need === 1) || list[0], '판자 줍기'), text: `마을 집 고치기 ${n}/${VILLAGE}${can ? '' : ' (배들의 무덤에서 판자 줍기)'}` };
-  }
+  const rest = text => { // 남은 판자를 한 번에 모두 줍고 나서, 가까운 집부터 차례로 고친다
+    const gap = q => Math.hypot(S.x - q.x, S.z - q.z), near = list => list.sort((a, b) => gap(a) - gap(b))[0], p = near(planks.filter((q, i) => !q.got && afloat(i)));
+    if (p) return { text: `배들의 무덤에서 남은 판자 모두 줍기 ${cleared()}/${planks.length}`, x: p.x, y: p.y + 1.6, z: p.z, wreck: true };
+    const left = houses.filter(h => !h.fixed && wood >= h.need), h = near(left.filter(h => stage > 7 || (mended() < VILLAGE ? h.kind !== 'tower' : h.kind === 'tower'))) || near(left);
+    return h ? { text, x: h.sx, y: h.y + 11, z: h.sz } : { text };
+  };
+  if (stage === 7) return rest(mended() >= VILLAGE ? '언덕 등대 집 고치기' : `마을 집 고치기 ${mended()}/${VILLAGE}`);
   if (stage === 8) return meet('단단', '단단에게 갓 구운 빵 받기');
-  if (!been && soon && !TUNE.open) { const n = houses.filter(h => !h.fixed).length; return { text: n ? `남은 집 고치기 ${houses.length - n}/${houses.length}` : '물풀 숲 이야기 기다리기 (Coming Soon)' }; }
+  if (!been && soon && !TUNE.open) { const n = houses.filter(h => !h.fixed).length; return n ? rest(`남은 집 고치기 ${houses.length - n}/${houses.length}`) : { text: '물풀 숲 이야기 기다리기 (Coming Soon)' }; }
   if (!been) return { text: '식기 전에 빵을 들고 물풀 숲으로 가기', x: GATE.x, y: floorY(GATE.x, GATE.z) + 11.5, z: GATE.z };
   const left = pearls.filter(p => !p.got), text = `진주 찾기 ${count()}/${PEARLS.length}`;
   if (left.some(p => bayAt(p.x) === bay)) return { text };
@@ -2190,6 +2283,7 @@ function moveTrail(dt) {
 function callSaka(dt) { // 집을 고쳐 주면 주인이 먼저 말을 건다
   if (!TALK.call || mode !== 'play') return;
   TALK.call = Math.max(0, TALK.call - dt); if (TALK.call) return;
+  if (TALK.caller.friend === eight && Math.hypot(S.x - eight.x, S.z - eight.z) > 14) return; // 보조 미션은 곁에 있을 때만 말을 건다
   if (S.air) TALK.call = 0.2; else if (questTalk(TALK.caller.friend) || sideTalk(TALK.caller.friend)) { TALK.near = TALK.caller; startTalk(); }
 }
 function moveQuest(dt) {
@@ -2197,7 +2291,7 @@ function moveQuest(dt) {
   moveGlint(dt); moveTrail(dt);
   S.joy = Math.max(0, S.joy - dt);
   const on = mode === 'play' || mode === 'talk'; if (on) job = quest();
-  const favor = favorText(), goal = job.text + '|' + favor; if (TALK.goal !== goal) { TALK.goal = goal; const b = document.createElement('b'); b.textContent = favor; $('goal').replaceChildren(job.text, ...(favor ? [b] : [])); }
+  const favors = [favorText(), !bay.id && work === 2 ? '광장 오르골 손잡이 돌리기' : ''].filter(Boolean), goal = [job.text, ...favors].join('|'); if (TALK.goal !== goal) { TALK.goal = goal; $('goal').replaceChildren(job.text, ...favors.map(t => { const b = document.createElement('b'); b.textContent = t; return b; })); }
   arrow.visible = mode === 'play' && job.x !== undefined && !job.glint && Math.hypot(camera.position.x - job.x, camera.position.z - job.z) < 70;
   if (arrow.visible) { arrow.position.set(job.x, job.y + Math.abs(Math.sin(time * 3)) * 0.5, job.z); arrow.scale.setScalar(clamp(camera.position.distanceTo(arrow.position) * 0.07, 1, 2.6)); }
   letterItem.visible = on && stage === 4; breadItem.visible = on && stage >= 9;
@@ -2211,7 +2305,7 @@ let noSave = false; // 확인용 막대(F2)로 장면을 옮긴 동안에는 저
 function saveGame(more) { // 줍고, 고치고, 이야기할 때마다 저절로 저장한다
   if (noSave) return;
   const marks = (list, ok) => list.map((q, i) => ok(q) ? i : -1).filter(i => i >= 0);
-  store.set(SAVE, JSON.stringify({ v: 3, stage, side, soon, been, wood, bay: bay.id, houses: houses.filter(h => h.fixed).map(h => h.name), planks: marks(planks, p => p.got), pearls: marks(pearls, p => p.got), met: friends.filter(f => f.met).map(f => f.name), thanked: friends.filter(f => f.thanked).map(f => f.name), ...more }));
+  store.set(SAVE, JSON.stringify({ v: 3, stage, side, work, soon, been, wood, bay: bay.id, houses: houses.filter(h => h.fixed).map(h => h.name), planks: marks(planks, p => p.got), pearls: marks(pearls, p => p.got), met: friends.filter(f => f.met).map(f => f.name), thanked: friends.filter(f => f.thanked).map(f => f.name), ...more }));
   const n = houses.filter(h => h.fixed).length; if (n > (Number(store.get('saka-deep-best')) || 0)) store.set('saka-deep-best', n); // 첫 화면 카드에 나온다
 }
 let savedBay = BAYS[0];
@@ -2222,7 +2316,7 @@ function loadGame() {
   const has = (list, v) => Array.isArray(list) && list.includes(v);
   if (d.v === 1) { const old = Number(d.stage) || 0, ready = has(d.houses, '우체국'); d.stage = old ? old + 3 : ready ? 3 : 0; d.planks = (Array.isArray(d.planks) ? d.planks.map(i => i + 3) : []).concat(d.stage ? [0, 1, 2] : []); if (!d.stage) { d.planks = []; d.wood = 0; d.houses = []; } }
   if (d.v < 3 && d.stage >= 8) { d.stage = 9; d.been = true; } // 예전에는 문이 열릴 때 이미 빵을 들고 있었다
-  stage = clamp(Math.floor(Number(d.stage)) || 0, 0, 9); been = stage >= 9 && !!d.been && TUNE.open > 0; soon = stage >= 9 && !!d.soon; side = clamp(Math.floor(Number(d.side)) || 0, 0, 6); if (side >= 5) FOUNTAIN.t = 1; wood = clamp(Math.floor(Number(d.wood)) || 0, 0, planks.length);
+  stage = clamp(Math.floor(Number(d.stage)) || 0, 0, 9); been = stage >= 9 && !!d.been && TUNE.open > 0; soon = stage >= 9 && !!d.soon; side = clamp(Math.floor(Number(d.side)) || 0, 0, 6); work = [2, 3].includes(d.work) ? d.work : 0; if (work) musicBox.t = 1; if (side >= 5) FOUNTAIN.t = 1; wood = clamp(Math.floor(Number(d.wood)) || 0, 0, planks.length);
   for (const h of houses) if (has(d.houses, h.name)) { h.fixed = true; h.t = 1; }
   planks.forEach((p, i) => { p.got = has(d.planks, i); });
   pearls.forEach((p, i) => { if (has(d.pearls, i)) { p.got = true; p.beam.visible = false; } });
@@ -2302,6 +2396,7 @@ function drawMap() {
   for (const q of bay.doors) { c.beginPath(); c.arc(q.x * k, q.z * k, 9, 0, 7); c.fillStyle = REGIONS[BAYS[q.to].regions[0]].map; c.fill(); c.lineWidth = 3; c.stroke(); } // 다른 바다로 가는 문
   if (been) for (const p of pearls) if (!p.got && bayAt(p.x) === bay) { c.beginPath(); c.arc(p.x * k, p.z * k, 6, 0, 7); c.fillStyle = '#FFF3CF'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); }
   if (!bay.id) for (const h of houses) { c.fillStyle = h.fixed ? '#FFD98A' : '#7E949A'; c.fillRect(h.x * k - 3.5, h.z * k - 3.5, 7, 7); c.lineWidth = 1.5; c.strokeRect(h.x * k - 3.5, h.z * k - 3.5, 7, 7); }
+  if (work === 2 && !bay.id) { c.beginPath(); c.arc(musicBox.x * k, musicBox.z * k, 7, 0, 7); c.fillStyle = '#9BE3FF'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); }
   if (side === 4 && !bay.id) { c.beginPath(); c.arc(TOWN.x * k, TOWN.z * k, 7, 0, 7); c.fillStyle = '#9BE3FF'; c.fill(); c.lineWidth = 3; c.strokeStyle = INK; c.stroke(); }
   if (job.x !== undefined) { c.beginPath(); c.arc(job.x * k, job.z * k, 8, 0, 7); c.fillStyle = '#FFD166'; c.fill(); c.lineWidth = 3; c.stroke(); }
   c.translate(S.x * k, S.z * k); c.rotate(S.yaw); c.beginPath(); c.moveTo(0, -13); c.lineTo(9, 9); c.lineTo(0, 4); c.lineTo(-9, 9); c.closePath();
@@ -2344,7 +2439,7 @@ muteBtn.addEventListener('click', () => {
 });
 showLook();
 function swapLook() {
-  round = !round; store.set('saka-deep-look', round ? 'round' : 'paper'); showLook();
+  round = !round; store.set('saka-deep-body', round ? 'round' : 'paper'); showLook();
   if (mode !== 'play') return;
   sfx.flip(); S.theta = round ? Math.PI / 2 : 0;
   for (let i = 0; i < 7; i++) bubble(S.x + Math.random() * 2 - 1, S.y + Math.random() - 0.5, S.z, 0.2 + Math.random() * 0.3, 0, 1 + Math.random(), 0, 1.2);
@@ -2394,7 +2489,9 @@ const SCENES = [ // who가 있으면 그 친구와 이야기하는 장면. got�
   { name: '보조 미션, 뽁 찾기: 빵집', stage: 7, got: 17, fixed: 8, side: 1, at: [-22, 10, -1.6] },
   { name: '보조 미션, 뽁 찾기: 등대', stage: 7, got: 17, fixed: 8, side: 2, at: [-38, 32, -2.07] },
   { name: '보조 미션, 뽁 찾기: 광장', stage: 7, got: 17, fixed: 8, side: 3, at: [-12, 27, 0.64] },
-  { name: '보조 미션, 광장 분수 고치기', stage: 7, got: 17, fixed: 8, side: 4, at: [0, 24, 0] }
+  { name: '보조 미션, 광장 분수 고치기', stage: 7, got: 17, fixed: 8, side: 4, at: [0, 24, 0] },
+  { name: '보조 미션, 여덟: 망치 찾기', stage: 7, got: 17, fixed: 8, who: '여덟', shop: true },
+  { name: '보조 미션, 광장 오르골', stage: 7, got: 17, fixed: 8, work: 2, shop: true, at: [5, 22, 0.4] }
 ];
 const FIXES = ['우체국', '빵집', '분홍 소라집', '주전자 집', '버섯 집', '장화 집', '초록 소라집', '언덕 등대 집'];
 const DEV = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname); // 사이트에서는 켜지지 않는다
@@ -2410,6 +2507,7 @@ function jump(n, last) { // last: 그 장면의 마지막 대사부터
   for (const name of FIXES.slice(0, q.fixed || 0)) { const h = houseOf(name); h.fixed = true; h.t = 1; wood -= h.need; } // 주운 것에서 집을 고친 만큼 뺀다
   for (const o of friends) o.met = o.name === '꾸벅' ? stage > 0 : o.name === '단단' ? stage > 1 : o.name === '여덟' && stage > 2;
   if (q.side !== undefined) { side = q.side; bbok.met = bbok.thanked = true; moveBbok(0); }
+  if (q.shop) { const h = houseOf('수리점'); h.fixed = true; h.t = 1; wood -= h.need; friendOf('여덟').met = friendOf('여덟').thanked = true; } if (q.work) work = q.work;
   hedge.value = stage >= 8 ? 1 : 0; showWood();
   if (f) { S.x = f.x - f.house.fx * 5; S.z = f.z - f.house.fz * 5; S.y = f.y; S.yaw = f.house.look; } else if (q.at) { [S.x, S.z, S.yaw] = q.at; S.y = floorY(S.x, S.z) + (q.at[3] || 6); }
   S.camYaw = S.yaw; S.speed = 0; if (q.bay) arrive(q.bay);
@@ -2447,7 +2545,7 @@ function update(dt) {
   if (redraws > 0 && Math.floor(time * 3) !== Math.floor((time - dt) * 3)) { redraws--; for (const c of [front, back, backHub, backTail, backTop]) c.redraw(); }
   if (mode === 'end' || mode === 'done') ending(dt);
   else { if (mode === 'talk') talkStep(dt); if (mode === 'load') tripStep(dt); swim(dt); aimCamera(); lookFriends(); }
-  moveFriends(dt); moveHouses(dt); moveBeacon(dt); moveFountain(dt); moveTown(dt); planksStep(dt);
+  moveFriends(dt); moveHouses(dt); moveBeacon(dt); moveFountain(dt); moveBox(dt); moveTown(dt); planksStep(dt);
   pose(dt); pearlsStep(dt); world(dt);
   const k = mode === 'end' || mode === 'done' ? 1.3 : 5;
   camera.position.lerp(camTo, 1 - Math.exp(-k * dt)); look.lerp(lookTo, 1 - Math.exp(-k * dt));
