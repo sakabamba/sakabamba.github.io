@@ -40,9 +40,7 @@ const REWARDS = {
   phones: { game: 'choir', from: '사카 합창단', how: '숨은 장면 하나 찾기', ok: () => num('saka-choir-best') >= 1 },
   tails: { game: 'choir', from: '사카 합창단', how: '숨은 장면 모두 찾기', ok: () => num('saka-choir-best') >= 5 },
   jet: { game: 'core', from: '사카 핵까지', how: '지구의 핵까지 파기', ok: () => peek('saka-core-save', d => d.p[0].core > 0) },
-  baby: { game: 'core', from: '사카 핵까지', how: '태양의 핵까지 파기', ok: () => peek('saka-core-save', d => d.p[3].core > 0) },
-  shade: { game: 'home', from: '사카의 집', how: '집 2단계 만들기', ok: () => num('saka-home-best') >= 2 },
-  quilt: { game: 'home', from: '사카의 집', how: '집 5단계 만들기', ok: () => num('saka-home-best') >= 5 }
+  baby: { game: 'core', from: '사카 핵까지', how: '태양의 핵까지 파기', ok: () => peek('saka-core-save', d => d.p[3].core > 0) }
 };
 
 /* ---------- 옷 그림 ----------
@@ -72,8 +70,6 @@ const ITEMS = {
   dino: { slot: 'body', name: '공룡 옷', say: '어흥. 아니, 크앙.', back: '<path d="M-92 -18 L-96 -48 L-70 -32 L-66 -66 L-42 -44 L-32 -78 L-10 -48Z" fill="#FF9F80"/>', art: cloth('#8CCB6E', '<g fill="#6BAA50" stroke="none"><circle cx="-66" cy="-8" r="8"/><circle cx="-40" cy="-24" r="7"/><circle cx="-38" cy="10" r="9"/><circle cx="-62" cy="18" r="5"/></g><path d="M-90 42 Q-50 20 -4 40 V70 H-90Z" fill="#F4EBB0" stroke="none"/>') },
   ribbon: { slot: 'tail', name: '꼬리 리본', say: '뒤에 뭐 있어?', art: '<path d="M-107 0 L-125 -29 H-89Z M-107 0 L-125 29 H-89Z" fill="#FF9FC4"/><circle cx="-107" cy="0" r="8.5" fill="#FF9FC4"/>' },
   pot: { slot: 'hat', name: '냄비', say: '라면 먹던 거 아니지?', art: onHead('<path d="M-36 -12 H-46 V-22 H-36 M36 -12 H46 V-22 H36" fill="none" stroke-width="6"/><path d="M-35 4 V-32 Q0 -42 35 -32 V4 Q0 13 -35 4Z" fill="#E8B23E"/><path d="M-35 -4 Q0 5 35 -4" fill="none"/><path d="M-22 -27 Q-10 -31 0 -31" fill="none" stroke="#fff"/>') },
-  shade: { slot: 'hat', name: '전등갓', say: '좋은 생각이 나면 켜질 거야.', art: onHead('<path d="M-20 -44 H20 L40 2 Q0 13 -40 2Z" fill="#FFE9A8"/><path d="M-24 -35 Q0 -29 24 -35 M-36 -7 Q0 3 36 -7" fill="none" stroke="#F27D72" stroke-width="5"/><path d="M26 1 V20" fill="none" stroke-width="3"/><circle cx="26" cy="23" r="4.5" fill="#FFD166" stroke-width="3"/>') },
-  quilt: { slot: 'body', name: '이불', say: '침대가 나를 따라왔어.', art: cloth('#9BD3E8', '<g stroke="none"><path d="M-95 -60 H-62 V-18 H-95Z M-34 -60 H0 V-18 H-34Z M-62 -18 H-34 V20 H-62Z M-95 20 H-62 V60 H-95Z M-34 20 H0 V60 H-34Z" fill="#FFF4D6"/></g><path d="M-62 -60 V60 M-34 -60 V60 M-95 -18 H0 M-95 20 H0" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 6"/>' + bars([-15], '#fff', 7)) },
   apron: { slot: 'body', name: '앞치마', say: '흘려도 돼. 앞치마가 먹을 거야.', art: cloth('#FFF4D6', bars([-80, -62, -44, -26], '#F27D72', 7) + '<path d="M-66 8 H-36 V30 Q-51 40 -66 30Z" fill="#fff" stroke-width="3"/><path d="M-51 27 C-62 19 -56 12 -51 17 C-46 12 -40 19 -51 27Z" fill="#F27D72" stroke="none"/>') },
   racer: { slot: 'hat', name: '레이싱 헬멧', say: '부릉. 입으로 낸 소리야.', art: onHead('<path d="M-46 9 C-50 -48 50 -48 46 9 Q0 -7 -46 9Z" fill="#F27D72"/><path d="M-10 -33 Q0 -35 10 -33 L11 2 Q0 0 -11 2Z" fill="#fff" stroke-width="3"/><path d="M-49 9 Q0 -8 49 9" fill="none" stroke-width="13"/><path d="M-49 9 Q0 -8 49 9" fill="none" stroke="#FFD166" stroke-width="6"/>') },
   miner: { slot: 'hat', name: '광부 헬멧', say: '앞이 밝아졌어. 여전히 모르겠어.', art: onHead('<path d="M-33 0 C-34 -46 34 -46 33 0Z" fill="#FFD166"/><path d="M-13 -26 V-6 M13 -26 V-6" fill="none" stroke="#D9A52F" stroke-width="5"/><path d="M-46 2 Q0 -12 46 2 Q0 14 -46 2Z" fill="#FFD166"/><circle cy="-17" r="12" fill="#8B979B"/><circle cy="-17" r="6.5" fill="#FFF8D0" stroke-width="2.5"/>') },
@@ -105,7 +101,6 @@ const REAR_BODY = {
   tube: '<ellipse rx="68" ry="56" fill="none" stroke-width="31"/><ellipse rx="68" ry="56" fill="none" stroke="#fff" stroke-width="23"/><ellipse rx="68" ry="56" fill="none" stroke="#F27D72" stroke-width="23" stroke-linecap="butt" stroke-dasharray="32.6 32.6"/>',
   pj: backCloth('#8F86D6', [[-44, -14, 9], [-22, -40, 7], [30, -36, 9], [48, 2, 8], [-34, 26, 8], [30, 32, 9]].map(([x, y, r]) => `<path d="${star(x, y, r)}" fill="#FFE9A8" stroke="none"/>`).join('')),
   rain: backCloth('#FFD166', '<path d="M0 -60 V60" fill="none" stroke-width="3"/><path d="M-72 22 Q0 46 72 22" fill="none" stroke="#fff" stroke-width="9"/>'),
-  quilt: backCloth('#9BD3E8', '<path d="M-80 -70 H-24 V-20 H-80Z M24 -70 H80 V-20 H24Z M-24 -20 H24 V24 H-24Z M-80 24 H-24 V70 H-80Z M24 24 H80 V70 H24Z" fill="#FFF4D6" stroke="none"/><path d="M-24 -60 V60 M24 -60 V60 M-72 -20 H72 M-72 24 H72" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="5 6"/>'),
   apron: '<path d="M-66 -8 Q0 14 66 -8" fill="none" stroke-width="15"/><path d="M-66 -8 Q0 14 66 -8" fill="none" stroke="#FFF4D6" stroke-width="8"/><path d="M0 4 L-26 -12 V22Z M0 4 L26 -12 V22Z" fill="#FFF4D6"/><circle cy="4" r="8" fill="#F27D72"/>',
   dino: '<path d="M-30 -48 L-36 -74 L-14 -62 L0 -88 L14 -62 L36 -74 L30 -48Z" fill="#FF9F80"/>' + backCloth('#8CCB6E', '<g fill="#6BAA50" stroke="none"><circle cx="-42" cy="-10" r="9"/><circle cx="-24" cy="-34" r="7"/><circle cx="36" cy="-26" r="9"/><circle cx="46" cy="10" r="7"/><circle cx="-36" cy="26" r="8"/></g>')
 };
