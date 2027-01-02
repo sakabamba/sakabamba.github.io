@@ -52,6 +52,8 @@
 | `beauty` | `saka-beauty-album` | 사진첩. 최근 사진 12장 |
 | `care` | `saka-care-best` | 찍은 전후 사진 수. 옷 한 벌을 얻는 조건 |
 | `care` | `saka-care-album` | 사진첩. 최근 사진 12장 |
+| `deep` | `saka-deep-save`의 `stage`, `side` | 이야기와 보조 미션이 어디까지 갔는지. `stage` 5와 `side` 5가 옷 두 벌을 얻는 조건 |
+| `deep` | `saka-deep-best` | 고친 집 수 (0~12). 첫 화면 카드에 나온다 |
 | 함께 | `saka-muted`, `saka-closet`, `saka-online` | 소리 끔, 공용 옷장, 내 이름 |
 
 게임 파일에 있는 아래 코드도 그대로 둔다.
