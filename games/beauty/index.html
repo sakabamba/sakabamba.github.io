@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사카 뷰티숍 - 사카밤바 오락실</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<style>
+  :root { --ink: #2B2A33; --pink: #FF9FC4; --cream: #FFF9F2; --sun: #FFD98A; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #FFE3EE; }
+  body { color: var(--ink); font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  button, a { font: inherit; color: var(--ink); touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  :focus-visible { outline: 3px solid #7A5CD6; outline-offset: 2px; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #order { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); min-height: 44px; max-width: calc(100vw - 196px); padding: 5px 11px; border: 2px solid var(--ink); border-radius: 14px; background: var(--cream); font-weight: 700; font-size: 14px; line-height: 1.3; text-align: left; }
+  #order small { display: block; font-size: 12px; color: #A03A6B; }
+  #btns { position: fixed; z-index: 4; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); display: flex; gap: 5px; }
+  #btns > * { min-width: 52px; height: 44px; padding: 0 7px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ink); border-radius: 12px; background: var(--cream); font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap; }
+  #say { position: fixed; left: 0; top: 0; z-index: 1; max-width: min(250px, 60vw); padding: 7px 13px; border: 3px solid var(--ink); border-radius: 16px 16px 16px 3px; background: #fff; font-size: 16px; font-weight: 700; line-height: 1.35; pointer-events: none; }
+  #panel { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(184px + env(safe-area-inset-bottom)); padding: 6px 0 env(safe-area-inset-bottom); background: #FFC9DD; border-top: 4px solid var(--ink); }
+  #random { position: absolute; right: 10px; top: -60px; height: 48px; padding: 0 14px 0 6px; display: flex; align-items: center; gap: 2px; border: 3px solid var(--ink); border-radius: 15px; background: var(--sun); font-weight: 700; font-size: 15px; } #random[hidden] { display: none; } #random canvas { width: 38px; height: 38px; } #random:active { transform: translateY(2px); }
+  #tabs { display: flex; gap: 5px; padding: 0 8px; max-width: 760px; margin: 0 auto; }
+  #tabs button { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 2px; border: 2px solid var(--ink); border-radius: 12px; background: var(--cream); font-weight: 700; font-size: 14px; white-space: nowrap; }
+  #tabs [aria-pressed=true] { background: var(--pink); }
+  #tabs #shoot { background: var(--sun); }
+  #tabs .small { flex: .72 1 0; } #tabs #undo { flex: 1.15 1 0; letter-spacing: -.5px; }
+  #colors, #tray { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 6px 8px 0; }
+  #colors { height: 44px; }
+  #colors button { flex: none; width: 36px; height: 36px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--c); }
+  #colors [aria-pressed=true] { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #7A5CD6; transform: scale(.86); }
+  #colors .part { width: auto; padding: 0 11px; border-width: 2px; border-radius: 12px; background: var(--cream); font-weight: 700; font-size: 14px; }
+  #colors .part[aria-pressed=true] { box-shadow: none; transform: none; background: var(--pink); }
+  #colors span { align-self: center; padding-left: 4px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  #tray button { flex: none; width: 72px; height: 82px; padding: 2px 1px 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 3px solid var(--ink); border-radius: 15px; background: var(--cream); font-weight: 700; font-size: 12px; line-height: 1.15; }
+  #tray canvas { width: 50px; height: 50px; pointer-events: none; }
+  #tray [aria-pressed=true] { background: var(--sun); }
+  .card { position: fixed; z-index: 5; inset: 0; display: flex; align-items: center; justify-content: center; padding: 62px 12px 12px; background: rgba(90,40,70,.5); }
+  .card > div { width: 100%; max-width: 420px; max-height: 100%; overflow: auto; padding: 16px; border: 4px solid var(--ink); border-radius: 20px; background: var(--cream); text-align: center; }
+  .card h1 { margin: 0 0 6px; font-size: 25px; }
+  .card p { margin: 0 0 12px; line-height: 1.55; white-space: pre-line; }
+  .card .row { display: flex; gap: 7px; }
+  .card .row > * { flex: 1 1 0; min-height: 50px; padding: 4px; display: flex; align-items: center; justify-content: center; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font-weight: 700; font-size: 16px; text-decoration: none; }
+  .card .row .main { background: var(--pink); }
+  #photo { display: block; width: min(100%, 300px); margin: 0 auto 10px; padding: 9px 9px 26px; border: 3px solid var(--ink); background: #fff; transform: rotate(-2deg); }
+  #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  #grid button { padding: 5px 5px 14px; border: 2px solid var(--ink); background: #fff; }
+  #grid img { display: block; width: 100%; }
+  #flash { position: fixed; z-index: 6; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #flash.on { animation: flash .5s ease-out; }
+  @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (min-width: 700px) and (min-height: 600px) { #tray, #colors { justify-content: safe center; } #say { font-size: 20px; max-width: 300px; } #order { font-size: 17px; } #order small { font-size: 14px; } #tabs button { font-size: 16px; } }
+  @media (max-width: 420px) { #btns > * { min-width: 46px; padding: 0 5px; font-size: 13px; } #tabs button { font-size: 13px; } }
+  @media (orientation: landscape) and (max-height: 520px) { /* 눕힌 휴대폰: 도구는 오른쪽에 */
+    #panel { left: auto; top: calc(60px + env(safe-area-inset-top)); width: calc(318px + env(safe-area-inset-right)); height: auto; padding: 6px env(safe-area-inset-right) 4px 0; border-top: 4px solid var(--ink); border-left: 4px solid var(--ink); border-radius: 18px 0 0 0; display: flex; flex-direction: column; }
+    #random { position: fixed; right: calc(200px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); height: 44px; padding: 0 9px 0 3px; gap: 0; border-width: 2px; border-radius: 12px; font-size: 14px; } #random canvas { width: 30px; height: 30px; }
+    #tray { flex: 1; min-height: 0; flex-wrap: wrap; align-content: flex-start; overflow: auto; } #tray button { width: 71px; height: 74px; } #tray canvas { width: 42px; height: 42px; } #tabs, #colors { flex: none; } #colors:empty { display: none; }
+    #order { max-width: calc(100vw - 340px); } .card { padding: 8px 12px; } .card > div { max-width: 560px; } #photo { width: 128px; margin-bottom: 7px; padding: 6px 6px 14px; } #shot h1 { font-size: 20px; margin: 0 0 3px; } #shot p { margin-bottom: 7px; line-height: 1.35; } #shot .row > * { min-height: 44px; } .card > div { padding: 10px 14px; } #tabs { gap: 3px; padding: 0 5px; width: 100%; } #tabs button { font-size: 12.5px; } #grid { grid-template-columns: repeat(5, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { #flash.on { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" role="img" aria-label="사카의 얼굴. 아래에서 도구를 고르고 얼굴을 문지르거나 눌러서 꾸며요. 스페이스를 누르면 고른 도구를 한 번 써요."></canvas>
+<button id="order" type="button"><small>사카의 주문 (누르면 바꿔요)</small><span id="orderText"></span></button>
+<div id="say" hidden></div>
+<div id="btns"><a href="../../index.html">오락실</a><button id="albumBtn" type="button">사진첩</button><button id="muteBtn" type="button">소리 끔</button></div>
+<div id="panel"><button id="random" type="button" hidden>아무거나</button><div id="tabs"><button type="button" data-t="care">케어</button><button type="button" data-t="make">화장</button><button type="button" data-t="deco">꾸미기</button><button type="button" id="shoot">사진!</button><button type="button" id="undo" class="small" >뒤로가기</button><button type="button" id="fresh" class="small">새로</button></div><div id="colors"></div><div id="tray"></div></div>
+<div id="intro" class="card" role="dialog" aria-modal="true" aria-labelledby="introT"><div><h1 id="introT">사카 뷰티숍</h1><p id="introP"></p><div class="row"><button id="open" class="main" type="button">어서 오세요</button></div></div></div>
+<div id="shot" class="card" role="dialog" aria-modal="true" aria-labelledby="shotT" hidden><div><h1 id="shotT">찰칵!</h1><img id="photo" alt="꾸민 사카의 사진"><p id="shotP"></p><div class="row"><a id="dl" download="saka-beauty.png">사진 저장</a><button id="more" type="button">더 꾸미기</button><button id="again" class="main" type="button">새 얼굴</button></div></div></div>
+<div id="album" class="card" role="dialog" aria-modal="true" aria-labelledby="albumT" hidden><div><h1 id="albumT">사진첩</h1><p id="albumP"></p><div id="grid"></div><div class="row"><button id="albumX" class="main" type="button">닫기</button></div></div></div>
+<div id="flash"></div>
+<div id="news" class="sr" aria-live="polite"></div>
+
+<script src="../../closet.js"></script>
+<script>
+'use strict';
+if (window.SakaCloset) window.SakaCloset.watch(); // 공용 옷장의 선물 장면. 얼굴을 꾸미는 게임이라 옷은 입지 않는다
+
+/* ---------- 조정하기 쉬운 값 ---------- */
+const TUNE = {
+  creamDab: 11,     // 크림 한 번에 얹히는 크기
+  creamWide: 36,    // 손으로 폈을 때 퍼지는 크기
+  handWide: 32,     // 손이 한 번에 문지르는 범위
+  packTime: 5,     // 팩을 붙이고 기다리는 시간(초)
+  cucumber: 3.6,   // 오이를 올린 뒤 사카가 먹어 버리기까지의 시간(초)
+  stretch: 46,     // 볼이 늘어나는 정도
+  undo: 12,        // 되돌릴 수 있는 횟수
+  album: 12,       // 사진첩에 남는 사진 수
+  brush: { blush: [15, 0.1], paint: [4.6, 1], glitter: [20, 1], eraser: [11, 1] }, // 붓마다 [크기, 진하기]. 반짝이는 뿌려지는 범위
+  glitterSize: [0.25, 0.55], // 반짝이 별의 크기(가장 작게, 가장 크게)
+};
+const COLORS = ['#FF8FB3', '#F2564B', '#FF9F55', '#FFD166', '#8CCB6E', '#5CCFDB', '#5FA8D3', '#B58CF0', '#7A5238', '#2B2A33', '#FFFFFF', 'rainbow'];
+const COLOR_NAMES = ['분홍', '빨강', '주황', '노랑', '초록', '하늘', '파랑', '보라', '갈색', '검정', '하양', '무지개'];
+
+const $ = id => document.getElementById(id);
+const pick = l => l[Math.floor(Math.random() * l.length)];
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
+};
+const INK = '#2B2A33';
+const canvas = $('game');
+let ctx = canvas.getContext('2d'), time = 0;
+
+/* ---------- 그림 도구 (다른 게임과 같은 것) ---------- */
+const ell = (x, y, a, b = a) => `M${x - a} ${y}a${a} ${b} 0 1 0 ${a * 2} 0a${a} ${b} 0 1 0 ${-a * 2} 0Z`;
+const star = (x, y, r, k = 0.48) => 'M' + Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5, q = i % 2 ? r * k : r; return `${(x + Math.sin(a) * q).toFixed(1)} ${(y - Math.cos(a) * q).toFixed(1)}`; }).join('L') + 'Z';
+const paths = new Map();
+let thin = 1; // 크게 그릴 때 선이 너무 굵어지지 않게
+const path = d => { let p = paths.get(d); if (!p) { p = new Path2D(d); if (paths.size < 900) paths.set(d, p); } return p; };
+function P(d, fill, stroke = INK, lw = 3.5) {
+  const p = path(d);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(p); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw * thin; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(p); }
+}
+function at(x, y, s, r, f) { ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r); if (Array.isArray(s)) ctx.scale(s[0], s[1]); else if (s !== 1) ctx.scale(s, s); f(); ctx.restore(); }
+function label(text, x, y, size, color = '#fff', line = INK, align = 'center') {
+  ctx.font = `700 ${size}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (line) { ctx.strokeStyle = line; ctx.lineWidth = size / 4; ctx.strokeText(text, x, y); }
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+function box(x, y, w, h, r, fill, lw = 4) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (lw) { ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke(); } }
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), clamp(t, 0, 1))).toString(16).padStart(2, '0')).join('');
+
+/* ---------- 소리 ---------- */
+let audio = null, noiseBuf = null, muted = store.get('saka-muted') === '1';
+function wakeAudio() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    if (!noiseBuf) { noiseBuf = audio.createBuffer(1, audio.sampleRate, audio.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  } catch { audio = null; }
+}
+function tone(from, to, len, type = 'sine', vol = 0.12, delay = 0) {
+  if (muted || !audio) return;
+  const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + 0.01);
+}
+function hiss(freq, len, vol, delay = 0) {
+  if (muted || !audio || !noiseBuf) return;
+  const t = audio.currentTime + delay, s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.1;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(audio.destination); s.start(t, 0); s.stop(t + Math.min(len, 1) + 0.02);
+}
+const LADDER = [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+const rung = i => LADDER[clamp(i, 0, 10)];
+const sfx = {
+  tap: () => tone(520, 660, 0.07, 'triangle', 0.1), no: () => tone(210, 150, 0.14, 'triangle', 0.14),
+  move: () => { hiss(900, 0.3, 0.14); tone(300, 620, 0.22, 'sine', 0.08); },
+  plop: () => { tone(620, 150, 0.16, 'sine', 0.22); hiss(900, 0.14, 0.12, 0.05); },
+  munch: () => [0, 0.11, 0.22].forEach(d => { hiss(1100, 0.07, 0.3, d); tone(190, 120, 0.06, 'triangle', 0.1, d); }),
+  spit: () => { hiss(1600, 0.12, 0.25); tone(500, 200, 0.15, 'triangle', 0.12); },
+  coin: i => tone(rung(i % 11), rung(i % 11) * 1.5, 0.09, 'triangle', 0.13),
+  good: () => [659, 784, 988].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.12, i * 0.07)),
+  done: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.26, 'triangle', 0.13, i * 0.1)),
+  squeak: () => tone(rand(900, 1100), rand(1300, 1500), 0.07, 'sine', 0.06), water: () => hiss(2600, 0.2, 0.09), rub: () => hiss(1400, 0.12, 0.08),
+  quack: () => { tone(620, 420, 0.1, 'sawtooth', 0.07); tone(560, 380, 0.12, 'sawtooth', 0.07, 0.13); },
+  flush: () => { hiss(700, 1, 0.3); tone(400, 90, 1.1, 'sine', 0.1, 0.2); }, click: () => tone(1200, 700, 0.03, 'square', 0.06),
+  boing: () => tone(240, 520, 0.16, 'sine', 0.2), knock: () => [0, 0.17, 0.34].forEach(d => tone(190, 110, 0.07, 'triangle', 0.3, d)),
+  ding: () => { tone(1568, 1560, 0.6, 'sine', 0.16); tone(3136, 3120, 0.3, 'sine', 0.05); }, pop: () => tone(700, 1300, 0.06, 'sine', 0.14),
+  splat: () => { hiss(600, 0.35, 0.35); tone(240, 70, 0.25, 'sine', 0.25); }, fly: () => { tone(220, 1300, 0.6, 'sine', 0.12); hiss(1200, 0.9, 0.3); }
+};
+
+/* ---------- 사카의 말 ---------- */
+const ORDERS = ['울 것 같은데 안 우는 눈으로', '안 꾸민 듯 꾸민 느낌으로', '월요일을 이기는 얼굴로', '할머니가 귀엽다고 할 만큼', '무서운데 귀엽게. 그 반대도 좋아', '딸기 케이크처럼', '아무도 나인 줄 모르게', '세상에서 제일 바쁜 사람처럼', '방금 일어난 공주님처럼', '무지개가 질투하게', '록 스타인데 일찍 자는', '곰돌이랑 친구처럼', '증명사진인데 신나게', '비밀 요원. 근데 반짝이는', '생일인 척. 생일 아니야', '고양이 반, 나 반', '100살 어려 보이게', '네 마음대로. 책임은 안 져'];
+const LINES = {
+  hi: ['예쁘게 해 주세요. 지금도 예쁘지만.', '얼굴은 여기 있어요. 전부 다요.', '표정은 안 바뀌어요. 미리 말할게요.'],
+  poke: ['말랑.', '거긴 볼이야. 얼굴이 다 볼이야.', '한 번 더 누르면 한 번 더 말랑해.', '눌렀지? 눌린 얼굴이 이 얼굴이야.'],
+  foam: ['몽글몽글. 나 지금 구름이야.', '거품 수염이다. 나 아빠 같아?', '향기 좋다. 먹으면 안 되지?'], wipe: ['뽀송!', '물수건이 나보다 부드러워.', '개운해. 표정이 말해 주잖아.'], clean: ['반짝반짝. 얼굴이 새것이야.', '초코가 없어졌어. 조금 아쉬워.'],
+  pack: ['척! 시원해. 나 안 보이지?', '지금 말하면 주름 생겨. 밤바.', '이거 붙이고 택배 받으러 나갈 뻔했어.'], packWait: ['아직이야. 촉촉해지는 중.', '조금만 더. 피부가 마시고 있어.'], packOk: ['다 됐어! 옆에서부터 쭈욱 떼 줘.', '이제 떼도 돼. 살살. 아니 시원하게.'], peel: ['쭈우욱. 내 얼굴도 따라가.', '얼굴까지 떼지는 마.'], peeled: ['뿅! 촉촉해졌어. 물이 나올 것 같아.', '볼에서 광이 나. 불 꺼도 되겠어.'],
+  spa: ['팩에 오이까지. 나 오늘 호강하네.', '앞도 안 보이고 말도 못 해. 완벽해.', '오이 냄새가 나는데 참을게. 팩 중이니까.'],
+  cucumber: ['시원해. 아무것도 안 보여. 좋다.', '오이다. 오이… 냄새 좋다….'], ate: ['아삭. 어디 갔지? 나는 몰라.', '미안. 눈보다 입이 빨랐어.', '하나 더 올려 줘. 이번엔 안 먹을게. 아마.'],
+  random: ['아무거나 했더니 아무거나가 됐어.', '눈 감고 한 거 아니지?', '오. 이게 나라고? 밤바.', '다시 눌러도 돼. 나는 계속 나야.', '유행은 이렇게 시작되는 거야.'],
+  roller: ['말랑말랑말랑말랑.', '얼굴이 푸딩이 됐어.', '데굴데굴. 기분 좋아.'], cream: ['톡톡. 차가워. 생크림 아니지?', '듬뿍 줘. 얼굴이 넓어.', '이제 손으로 펴 발라 줘.'], spread: ['손이 따뜻해. 나는 손이 없어서 부러워.', '쓱쓱. 흡수되는 소리가 들려.', '미끌미끌. 파리가 미끄러지겠어.'], absorbed: ['쏙 스며들었어. 촉촉해.', '크림이 다 어디 갔지? 내 안에.'], pet: ['좋아. 계속해. 안 바빠.', '거기. 거기야. 볼 전체가 거기야.', '나 지금 녹는 중이야.', '쓰다듬으면 예뻐진대. 그럼 계속해.', '고양이들이 왜 그러는지 알겠어.'], off: ['어, 벌써 떼?', '시원했는데. 괜찮아.', '마음이 바뀌었구나. 나도 자주 그래.'], stretch: ['쭈우욱! 나 얼굴 길어졌어?', '놔 줘. 아니 더 당겨.', '떡 아니야. 떡 같지만.'], glow: ['나 지금 전등이야?', '너무 반짝여서 미안해.'],
+  blush: ['부끄러운 거 아니야. 화장이야.', '볼이 봄이 됐어.'], paint: ['간질간질. 작품이 되는 중이야.', '얼굴이 도화지야. 잘 골랐네.'], glitter: ['반짝이가 눈에… 안 들어갔어. 다행.', '나 지금 축제야.'], eraser: ['지우니까 내가 나오네. 안녕.', '다시 처음의 나.'], lip: ['입이 제일 세모난 게 매력이야.', '음빠. 음빠. 안 되네.', '이 색 나랑 잘 어울려. 다 어울려.'],
+  wig: ['머리카락이다! 바람아 불어라.', '미용실 이모, 조금만 다듬어 주세요.', '샴푸 광고 들어오겠어.'], band: ['머리 위가 바빠졌어.', '이거 쓰니까 똑똑해진 것 같아.'], ear: ['귀가 없는데 귀걸이야. 마법이지.', '찰랑찰랑. 귀가 생긴 기분.'], glass: ['잘 보여. 원래도 잘 보였어.', '안경 쓰니까 글자가… 못 읽어.'], lash: ['깜빡. 바람 불었지? 내 속눈썹이야.', '눈꺼풀이 무거워졌어. 멋의 무게야.'],
+  brow: [[], ['나 화났어. 아니 안 났어. 눈썹이 났어.'], ['슬퍼 보여? 기분은 최고야.'], ['깜짝이야. 무슨 일이야? 아무 일도 없어.'], ['진지해. 오늘 저녁 메뉴 때문이야.']],
+  busy: ['팩부터 떼자. 이러다 팩이 예뻐져.'], foamy: ['거품부터 닦자. 거품이 화장하겠어.'], order: ['그거 말고 이거 할래.', '마음이 바뀌었어. 얼굴은 그대로야.'],
+  photo: ['나 지금 감동받았어. 티 나?', '이 사진은 가보로 물려줄게.', '찍는 순간 웃었어. 봤지?', '거울아, 거울아. 대답 안 해도 알아.', '주문한 거랑 똑같아. 아니면 말고.'], plain: ['아무것도 안 했는데 완벽하대. 내가.', '자연스러운 게 최고야.']
+};
+
+/* ---------- 지금 상태 ---------- 얼굴의 자리는 가운데가 (0, 0), 가로 ±70, 세로 ±58 */
+const FACE_D = ell(0, 0, 70, 58), MOUTH = 'M-18 14H18L0 41Z';
+const STAINS = [[-54, 22, 9, '#8A5A3C'], [30, 34, 8, '#8A5A3C'], [-16, 44, 6, '#F2667F'], [56, 12, 7, '#F2667F'], [4, -40, 7, '#8A5A3C']];
+const blank = () => ({ lip: '', lash: 0, brow: 0, wig: 0, hair: '#7A5238', band: 0, ear: 0, glass: 0 });
+let look = blank(), stains = STAINS.map(() => 1), foam = [], pack = null, cuc = 0, cream = [], glow = 0;
+let tab = 'care', part = 'wig', tool = 'foam', color = '#FF8FB3', lipColor = '#F2564B', both = true, hue = 0;
+let W = 0, H = 0, U = 1, OX = 0, OY = 0, RW = 0, RH = 0;
+const FACE = { x: 200, y: 262, s: 2.2 };
+let blink = 0, blinkWait = 2, jolt = 0, chew = 0, talkT = 0, quip = 10, pull = { x: 0, y: 0, vx: 0, vy: 0, on: false }, started = false, busy = false;
+const ptr = { x: 200, y: 200, f: { x: 0, y: 0 }, down: false, on: false, id: null, touch: false };
+let love = 0; // 쓰다듬어서 좋은 정도(0~1)
+let bits = [], pops = [], jobs = [], flies = [];
+const later = (t, f) => jobs.push({ t, f });
+const K = 4, paint = document.createElement('canvas'); paint.width = 160 * K; paint.height = 136 * K; // 화장이 그려지는 투명한 종이
+const pc = paint.getContext('2d'); pc.setTransform(K, 0, 0, K, 80 * K, 68 * K);
+let history = [];
+function remember() { const c = document.createElement('canvas'); c.width = paint.width; c.height = paint.height; c.getContext('2d').drawImage(paint, 0, 0); history.push({ c, look: JSON.stringify(look) }); if (history.length > TUNE.undo) history.shift(); }
+function wipePaint() { pc.save(); pc.setTransform(1, 0, 0, 1, 0, 0); pc.clearRect(0, 0, paint.width, paint.height); pc.restore(); }
+function undo() { const h = history.pop(); if (!h) { say('더 되돌리면 아기 때로 가.'); sfx.no(); return; } wipePaint(); pc.save(); pc.setTransform(1, 0, 0, 1, 0, 0); pc.drawImage(h.c, 0, 0); pc.restore(); look = JSON.parse(h.look); sfx.rub(); fill(); }
+function resize() {
+  W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, 2), r = $('panel').getBoundingClientRect(), side = r.left > 40; canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
+  RW = side ? r.left : W; RH = side ? H : r.top; U = Math.min(RW / 400, (RH - 8) / 425); OX = (RW - 400 * U) / 2; OY = RH - 425 * U - Math.max(0, (RH - 425 * U) * 0.34);
+}
+const toStage = (x, y) => [FACE.x + x * FACE.s, FACE.y + y * FACE.s];
+function burst(x, y, n, colors, power = 170) { const [a, b] = toStage(x, y); for (let i = 0; i < n; i++) { const r = rand(0, 6.28), v = rand(0.3, 1) * power; bits.push({ x: a, y: b, vx: Math.cos(r) * v, vy: Math.sin(r) * v - power * 0.4, t: rand(0.4, 0.9), r: rand(3, 7), c: pick(colors), k: Math.random() < 0.5 }); } bits = bits.slice(-160); }
+const popText = (text, x, y, c = '#fff', size = 32) => { const [a, b] = toStage(x, y); pops.push({ text, x: clamp(a, 60, 340), y: Math.max(40, b), t: 1.1, c, size }); };
+const PASTEL = ['#FFB3D0', '#FFE08A', '#BFE9F7', '#D8C8F7', '#fff'];
+function say(text, hold = 2.2) { const t = Array.isArray(text) ? pick(text) : text; if (!t) return; talkT = hold + t.length * 0.05; $('say').textContent = t; $('say').hidden = false; quip = talkT + rand(9, 14); placeSay(); }
+function placeSay() { const el = $('say'), w = el.offsetWidth, h = el.offsetHeight, top = $('order').getBoundingClientRect().bottom + 6; el.style.transform = `translate(${clamp(OX + 232 * U, 8, Math.max(8, RW - 8 - w))}px,${Math.max(top, OY + (FACE.y - (look.wig || look.band ? 106 : 72) * FACE.s) * U - h)}px)`; }
+
+/* ---------- 그림: 얼굴 ---------- */
+const line = (d, c, w) => { const p = new Path2D(d); ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.stroke(p); };
+const both2 = f => { f(-1); f(1); };
+function eyesAndMouth(live) {
+  const shut = (blink > 0 || love > 0.45) && live, lx = live && ptr.on ? clamp(ptr.f.x / 60, -1, 1) * 5 : 2, ly = live && ptr.on ? clamp(ptr.f.y / 50, -1, 1) * 5 : 3;
+  if (love > 0.05 && live) { ctx.globalAlpha = Math.min(0.75, love); P(ell(-47, 15, 13, 8) + ell(47, 15, 13, 8), '#FF9FB4', 0); ctx.globalAlpha = 1; }
+  if (shut) P('M-54-9Q-40-3-26-9M26-9Q40-3 54-9', 0, INK, 3);
+  else { P(ell(-40, -10, 15) + ell(40, -10, 15), '#fff', INK, 3); at(lx, ly, 1, 0, () => { P(ell(-40, -10, 6.5) + ell(40, -10, 6.5), INK, 0); if (glow > 0.5) P(ell(-42, -12.5, 2) + ell(38, -12.5, 2), '#fff', 0); }); }
+  const y = shut ? 4 : 0; both2(q => at(q * 40, -10 + y, [q, 1], 0, () => { // 속눈썹
+    if (look.lash === 1) P('M4-14L7-21M10-11L15-17M14-5L20-9', 0, INK, 2.6);
+    if (look.lash === 2) ['#F2564B', '#FFB03A', '#8CCB6E', '#5FA8D3', '#B58CF0'].forEach((c, i) => at(0, 0, 1, -0.5 + i * 0.48, () => { P('M0-15V-27', 0, INK, 6); P('M0-16V-27', 0, c, 3.2); }));
+  }));
+  P(ell(-8, 0, 3, 4) + ell(8, 0, 3, 4), INK, 0);
+  const open = 1 - Math.abs(Math.sin(chew * 16)) * 0.45 * (chew > 0); at(0, 14, [1, open], 0, () => at(0, -14, 1, 0, () => { if (look.lip) { P(MOUTH, 0, INK, 14); P(MOUTH, 0, look.lip, 9); } P(MOUTH, '#111116', '#111116', 2.5); if (look.lip) P('M-15 9.5H-6', 0, 'rgba(255,255,255,.75)', 2.4); }));
+}
+const BROWS = ['없음', '화남', '슬픔', '깜짝', '진지'];
+function brows(n) {
+  both2(q => at(q * 40, -36, [q, 1], 0, () => {
+    const c = '#5A4038'; if (n === 1) P('M-15 7L14-7', 0, c, 7); if (n === 2) P('M-15-8Q0-8 15 6', 0, c, 6); if (n === 3) P('M-14-6Q0-22 14-6', 0, c, 5); if (n === 4) P('M-16 3H16', 0, c, 9);
+  }));
+}
+const shade = (c, k = 0.22) => mix(c, '#2B2A33', k);
+/* 가발. back은 얼굴 뒤, front는 얼굴 앞 */
+const WIGS = [
+  { name: '없음' },
+  { name: '단발', back(c) { P('M-82 40C-98-62-62-88 0-88S98-62 82 40Q66 54 56 36H-56Q-66 54-82 40Z', c, INK, 3); }, front: bangs },
+  { name: '똥머리', back(c) { both2(q => { P(ell(q * 50, -72, 24), c, INK, 3); P(`M${q * 50 - 10}-76Q${q * 50}-90 ${q * 50 + 10}-78Q${q * 50 + 6}-62 ${q * 50 - 6}-66`, 0, shade(c), 3); }); }, front(c) { bangs(c); both2(q => P(ell(q * 42, -55, 7), '#FF8FB3', INK, 2.5)); } },
+  { name: '뽀글이', back(c) { for (let i = 0; i < 15; i++) { const a = Math.PI * (0.86 + i * 0.0914); P(ell(Math.round(Math.cos(a) * 72), Math.round(Math.sin(a) * 66 - 6), 20), c, INK, 3); } P(ell(0, -18, 70, 60), c, 0); }, front(c) { for (let i = 0; i < 7; i++) P(ell(-48 + i * 16, -50 + Math.abs(i - 3) * 4, 12), c, INK, 2.5); P('M-44-46H44', 0, c, 12); } },
+  { name: '공주님', back(c) { P('M-78-20C-92-84-46-92 0-92S92-84 78-20C96 8 74 24 88 46C98 66 76 84 62 70C46 60 52 40 54 20H-54C-52 40-46 60-62 70C-76 84-98 66-88 46C-74 24-96 8-78-20Z', c, INK, 3); P('M-76 2Q-86 26-74 48M76 2Q86 26 74 48', 0, shade(c), 3); }, front(c) { P('M-68-14C-76-70-40-80 0-80S76-70 68-14C58-42 34-50 8-58C-18-46-54-44-68-14Z', c, INK, 3); } },
+  { name: '록 스타', front(c) { const l = ['#F2667F', '#FFB03A', '#FFE08A', '#8CCB6E', '#5FA8D3', '#B58CF0']; [-50, -32, -12, 12, 32, 50].forEach((x, i) => at(x, -50 + Math.abs(x) * 0.18, 1, x * 0.012, () => P('M-12 10L0-44L12 10Z', c === '#7A5238' ? l[i] : i % 2 ? c : shade(c, 0.15), INK, 3))); } },
+  { name: '세 가닥', front(c) { for (const [x, r] of [[-9, -0.5], [0, 0], [9, 0.5]]) at(x, -55, 1, r + (calm ? 0 : Math.sin(time * 3 + x) * 0.08), () => { P('M0 0Q-5-16 4-30', 0, INK, 6); P('M0 0Q-5-16 4-30', 0, c, 3); }); } },
+  { name: '이 대 팔', front(c) { P('M-69-10C-80-70-40-84 2-82C50-82 80-62 69-10C62-24 50-32 30-35C2-38-24-44-38-52C-42-38-56-26-69-10Z', c, INK, 3); P('M-26-58Q16-54 52-38M-22-68Q22-68 57-50', 0, shade(c, 0.3), 2.5); } }
+];
+function bangs(c) { P('M-68-12C-78-70-42-80 0-80S78-70 68-12Q60-34 46-38Q36-30 26-40Q14-30 0-40Q-14-30-26-40Q-36-30-46-38Q-60-34-68-12Z', c, INK, 3); P('M-34-66Q-14-74 12-72', 0, 'rgba(255,255,255,.55)', 5); }
+const BANDS = [
+  { name: '없음' },
+  { name: '리본', d() { at(34, -62, 1, 0.3, () => { P('M0 0C-16-22-36-18-32 0C-36 18-16 20 0 0C16-22 36-18 32 0C36 18 16 20 0 0Z', '#FF8FB3', INK, 3); P(ell(0, 0, 7), '#FF6F9F', INK, 3); }); } },
+  { name: '왕관', d() { P('M-32-52L-38-90L-17-72L0-98L17-72L38-90L32-52Q0-62-32-52Z', '#FFD166', INK, 3); P(ell(0, -68, 5) + ell(-20, -62, 3.5) + ell(20, -62, 3.5), '#F2667F', INK, 2); } },
+  { name: '토끼 귀', d() { both2(q => at(q * 26, -50, [q, 1], 0.14, () => { P('M-13 0C-20-52-8-70 2-70C14-70 20-50 13 0Z', '#fff', INK, 3); P('M-5-6C-9-44-4-58 2-58C8-58 11-44 6-6Z', '#FFB3D0', 0); })); } },
+  { name: '고양이 귀', d() { both2(q => at(q * 42, -46, [q, 1], 0.28, () => { P('M-22 6L-2-40L22 4Z', '#FFC78A', INK, 3); P('M-9-1L-1-24L10-2Z', '#FFB3D0', 0); })); } },
+  { name: '꽃 왕관', d() { [-56, -34, -12, 12, 34, 56].forEach((x, i) => at(x, -60 + x * x * 0.0075, 1, 0, () => { P(ell(0, -8, 6) + ell(8, -2, 6) + ell(5, 7, 6) + ell(-5, 7, 6) + ell(-8, -2, 6), ['#FF8FB3', '#FFE08A', '#D8C8F7'][i % 3], INK, 2.2); P(ell(0, 0, 4.5), '#fff', INK, 1.8); })); } },
+  { name: '헤어롤', d() { [-34, 0, 34].forEach((x, i) => at(x, -58 + Math.abs(x) * 0.12, 1, x * 0.012, () => { box(-15, -11, 30, 22, 8, ['#B58CF0', '#FF8FB3', '#5CCFDB'][i], 3); P('M-7-10V10M0-10V10M7-10V10', 0, 'rgba(255,255,255,.7)', 2); })); } }
+];
+const EARS = [
+  { name: '없음' }, { name: '하트', d() { P('M0 24C-20 10-10 0 0 9C10 0 20 10 0 24Z', '#F2667F', INK, 2.5); } }, { name: '별', d() { P(star(0, 16, 12), '#FFD166', INK, 2.5); } },
+  { name: '체리', d() { P('M0 2Q-8 10-8 18M0 2Q7 10 8 20', 0, '#6BAF5A', 2.5); P(ell(-8, 22, 7) + ell(8, 24, 7), '#F2564B', INK, 2.5); } }, { name: '곰돌이', d() { P(ell(-8, 10, 5) + ell(8, 10, 5), '#C98A5E', INK, 2.5); P(ell(0, 18, 12), '#C98A5E', INK, 2.5); P(ell(-4, 16, 1.5) + ell(4, 16, 1.5) + ell(0, 21, 2), INK, 0); } }
+];
+const GLASSES = [
+  { name: '없음' }, { name: '하트 안경', d() { both2(q => at(q * 40, -10, 1.7, 0, () => P('M0 14C-24-1-13-15 0-6C13-15 24-1 0 14Z', 'rgba(255,143,179,.45)', '#F2564B', 3))); P('M-17-14Q0-20 17-14', 0, '#F2564B', 5); } },
+  { name: '동그란 안경', d() { P(ell(-40, -10, 22) + ell(40, -10, 22), 'rgba(255,255,255,.25)', '#5A4038', 4.5); P('M-18-12Q0-20 18-12', 0, '#5A4038', 4.5); } }, { name: '선글라스', d() { P('M-66-24H-14Q-13 10-40 12Q-66 8-66-24ZM66-24H14Q13 10 40 12Q66 8 66-24Z', '#3A3550', INK, 3); P('M-14-20H14', 0, INK, 5); P('M-56-16L-46-2M24-16L34-2', 0, 'rgba(255,255,255,.55)', 4); } }
+];
+const heartArt = () => P('M0 12C-24-4-12-17 0-7C12-17 24-4 0 12Z', '#F2667F', INK, 2.2);
+function backdrop(x0, y0, w, h) { // 분홍 물방울 벽지
+  ctx.fillStyle = '#FFE3EE'; ctx.fillRect(x0, y0, w, h); const g = 62; let j = Math.floor(y0 / g);
+  for (let y = j * g; y < y0 + h + g; y += g, j++) for (let x = Math.floor(x0 / g) * g + (j & 1 ? g / 2 : 0) - g; x < x0 + w + g; x += g) P(ell(x, y, 9), '#FFD0E2', 0);
+}
+const PACKS = [['딸기 팩', '#FFB3C6'], ['꿀 팩', '#FFE08A'], ['곰돌이 팩', '#D9A878']];
+const PACK_D = FACE_D + ell(-40, -10, 15) + ell(40, -10, 15) + ell(-8, 0, 3, 4) + ell(8, 0, 3, 4) + MOUTH; // 구멍이 눈, 콧구멍, 입의 선에 딱 맞아서 틈이 없다
+function packArt(n) {
+  const c = PACKS[n][1]; ctx.save(); const p = new Path2D(PACK_D); ctx.fillStyle = c; ctx.fill(p, 'evenodd'); ctx.clip(p, 'evenodd');
+  if (n === 0) for (const [x, y] of [[-14, -36], [16, -30], [0, -20], [-52, 24], [52, 24], [-30, 30], [32, 32], [-60, -4]]) P(`M${x} ${y}v3`, 0, '#F2564B', 4); if (n === 1) for (const [x, y] of [[0, -34], [-16, -26], [16, -26], [-46, 24], [46, 24], [-32, 34], [32, 34]]) at(x, y, 1, 0, () => P('M0-9L8-4V4L0 9L-8 4V-4Z', 0, '#F2B33A', 2.5)); if (n === 2) { P(ell(0, 6, 28, 20), '#FFE3C4', 0); P(ell(0, 0, 18, 10), '#8A5A3C', INK, 2.5); }
+  ctx.restore(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(p);
+}
+function head(live) { // 꾸민 얼굴 전체
+  const w = WIGS[look.wig]; if (w.back) w.back(look.hair);
+  if (pack && pack.n === 2 && !look.wig) both2(q => P(ell(q * 50, -46, 15), PACKS[2][1], INK, 3));
+  P(FACE_D, '#C5CACE', 0); P('M-69 10Q0 32 69 10C62 42 34 58 0 58C-34 58-62 42-69 10Z', '#F1F2EF', 0);
+  ctx.save(); ctx.clip(path(FACE_D));
+  if (glow > 0.02) { ctx.globalAlpha = Math.min(1, glow); at(-48, -28, 1, -0.7, () => P(ell(0, 0, 17, 5.5), 'rgba(255,255,255,.8)', 0)); P(ell(-34, -40, 4), 'rgba(255,255,255,.8)', 0); at(50, 26, 1, -0.7, () => P(ell(0, 0, 11, 4), 'rgba(255,255,255,.75)', 0)); ctx.globalAlpha = 1; }
+  STAINS.forEach(([x, y, r, c], i) => { if (stains[i] < 0.05) return; ctx.globalAlpha = Math.min(1, stains[i] * 1.5); P(ell(x, y, r, r * 0.8) + ell(x + r, y + 2, r * 0.5) + ell(x - r * 0.8, y + 3, r * 0.45), c, 0); ctx.globalAlpha = 1; });
+  ctx.drawImage(paint, -80, -68, 160, 136); for (const c of cream) { ctx.globalAlpha = Math.min(1, c.t); at(c.x, c.y, c.r, 0, () => P(ell(0, 0, 1), '#fff', 0)); } ctx.globalAlpha = 1; ctx.restore();
+  P(FACE_D, 0, INK, 3); eyesAndMouth(live);
+  if (w.front) w.front(look.hair); if (look.brow) brows(look.brow); if (look.glass) GLASSES[look.glass].d(); if (look.ear) both2(q => at(q * 69, 16, 1, calm ? 0 : Math.sin(time * 3 + q) * 0.1, () => { P(ell(0, 0, 2.5), '#FFD166', INK, 1.6); EARS[look.ear].d(); })); if (look.band) BANDS[look.band].d();
+  for (const f of foam) at(f.x, f.y, f.r / 10, 0, () => { P(ell(0, 0, 10), '#fff', '#E3C3D6', 2); P(ell(-3, -4, 2.4), '#FFE3EE', 0); });
+  if (pack) { const e = -74 + pack.peel * 148, dir = pack.side; ctx.save(); ctx.beginPath(); if (dir > 0) ctx.rect(e, -70, 160, 140); else ctx.rect(-160 - e + 0, -70, 160, 140); ctx.clip(); packArt(pack.n); ctx.restore(); if (pack.peel > 0.02) { const x = dir > 0 ? e : -e, h = Math.sqrt(Math.max(0, 1 - (x / 70) ** 2)) * 53; line(`M${x} ${-h}Q${x - dir * 26} 0 ${x} ${h}`, INK, 15); line(`M${x} ${-h}Q${x - dir * 26} 0 ${x} ${h}`, '#fff', 9); } }
+  if (cuc) /* 오이는 팩 위에도 올라간다 */ both2(q => at(q * 40, -10, pack ? 1.12 : 1, q * 0.4, () => { P(ell(0, 0, 17), '#DDF3C4', '#5A9A4B', 4); P(ell(0, -8, 1.8, 3) + ell(7, 3, 1.8, 3) + ell(-7, 3, 1.8, 3), '#fff', '#A9CF8A', 1.2); }));
+}
+
+/* ---------- 그림: 도구 ---------- */
+const hue2 = () => `hsl(${Math.round(hue) % 360} 85% 68%)`, ink = () => color === 'rainbow' ? hue2() : color;
+const handle = c => { P('M8-8L30-30', 0, INK, 12); P('M8-8L30-30', 0, c, 6.5); };
+const TOOL_ART = {
+  foam() { box(-11, -16, 22, 32, 7, '#BFE9F7', 3); box(-6, -25, 12, 9, 3, '#fff', 3); P(ell(-14, 14, 7) + ell(0, 18, 9) + ell(13, 13, 7), '#fff', INK, 2.5); }, wipe() { P('M-22-16Q-10-22 0-16T22-16V16Q10 22 0 16T-22 16Z', '#BFE9F7', INK, 3); P('M-20-4Q-8-10 0-4T20-4', 0, '#fff', 4); },
+  cucumber() { P(ell(0, 0, 21), '#DDF3C4', '#5A9A4B', 5); P(ell(0, -9, 2.2, 4) + ell(8, 4, 2.2, 4) + ell(-8, 4, 2.2, 4), '#fff', '#A9CF8A', 1.5); }, roller() { P('M4 4L24 26', 0, INK, 12); P('M4 4L24 26', 0, '#FFD166', 6.5); at(-4, -6, 1, -0.78, () => box(-19, -9, 38, 18, 9, '#FFB3D0', 3)); }, cream() { box(-20, -4, 40, 22, 7, '#D8C8F7', 3); P('M-16-5Q-14-20 0-16Q8-28 10-14Q18-14 16-5Z', '#fff', INK, 3); }, stretch() { P('M-25 2Q-14-16 0-13Q14-16 25 2Q14 20 0 17Q-14 20-25 2Z', '#FFD9E6', INK, 3); P('M-12 2H12M-6-4L-13 2L-6 8M6-4L13 2L6 8', 0, '#E0558A', 3.5); },
+  hand() { const f = (c, l) => { for (const [x, y, r] of [[-13, -8, -0.22], [-4, -12, -0.06], [5, -11, 0.1], [13, -6, 0.26]]) at(x, y, 1, r, () => P('M0 8V-9', 0, c, 8 + l)); at(-15, 8, 1, -0.9, () => P('M0 6V-9', 0, c, 8 + l)); P(ell(0, 9, 14, 13), c, c, l || 0.01); }; f(INK, 6); f('#FFE3C4', 0); P('M-5 15Q1 19 7 14', 0, '#E9B48C', 2.5); },
+  blush() { handle('#FF8FB3'); P('M12-12Q-2-20-14-6Q-22 6-20 18Q-6 18 4 8Q16-2 12-12Z', ink(), INK, 3); }, paint() { handle('#FFB03A'); P('M10-10Q-4-12-10 4L-18 18L-2 12Q12 4 10-10Z', ink(), INK, 3); },
+  glitter() { box(-12, -8, 24, 28, 6, '#FFF1C7', 3); P('M-12-8Q0-26 12-8Z', '#FFB3D0', INK, 3); P(star(0, 6, 8), ink(), INK, 2); }, eraser() { P('M-20-6L-4-20L20 4L4 18Z', '#fff', INK, 3); P('M-20-6L-12-13L12 11L4 18Z', '#FFB3D0', INK, 3); }, lip() { box(-10, 0, 20, 24, 4, '#FFD166', 3); P('M-7 1V-16L7-24V1Z', lipColor === 'rainbow' ? hue2() : lipColor, INK, 3); }, both() { P('M0-22V22', 0, INK, 2.5); P('M-6-10L-20 0L-6 10ZM6-10L20 0L6 10Z', '#FFB3D0', INK, 3); }
+};
+const icon = (f, s = 1) => { const c = document.createElement('canvas'), g = ctx; c.width = c.height = 120; ctx = c.getContext('2d'); ctx.setTransform(1.7 * s, 0, 0, 1.7 * s, 60, 60); f(); ctx = g; return c; };
+
+/* ---------- 도구 쓰기 ---------- */
+const inFace = (p, k = 1) => Math.hypot(p.x / 70, p.y / 58) < k;
+const PAINTS = ['blush', 'paint', 'glitter', 'eraser'];
+const addGlow = n => { const b = glow; glow = Math.min(1, glow + n); if (b < 1 && glow >= 1) { sfx.done(); say(LINES.glow); burst(0, 0, 30, PASTEL, 260); } };
+let rub = 0, chat = 0, lastP = null;
+const talkSome = l => { if (talkT <= 0 && chat <= 0) { chat = 5; say(l); } };
+function blocked() { if (pack) { say(LINES.busy); return true; } if (foam.length > 3) { say(LINES.foamy); return true; } return false; }
+function stamp(x, y, kind) {
+  const [r, a] = TUNE.brush[kind], c = ink(); if (kind === 'glitter') { for (let i = 0; i < 2; i++) { const q = rand(0, 6.28), d = r * Math.sqrt(Math.random()), g = ctx; ctx = pc; at(x + Math.cos(q) * d, y + Math.sin(q) * d, rand(...TUNE.glitterSize), q, () => P(star(0, 0, 10, 0.4), Math.random() < 0.3 ? '#fff' : c, 0)); ctx = g; } return; }
+  const g = pc.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'transparent'); pc.globalAlpha = a; pc.fillStyle = c; pc.beginPath(); pc.arc(x, y, r, 0, 7); if (kind === 'blush') { pc.save(); pc.clip(); for (let i = 4; i; i--) { pc.globalAlpha = a / 3; pc.beginPath(); pc.arc(x, y, r * i / 4, 0, 7); pc.fill(); } pc.restore(); } else pc.fill(); pc.globalAlpha = 1;
+}
+function strokeTo(a, b) { // 붓질
+  const kind = tool, r = TUNE.brush[kind][0], d = Math.hypot(b.x - a.x, b.y - a.y), sides = both ? [1, -1] : [1]; hue += d * 2.4;
+  for (const q of sides) {
+    if (kind === 'eraser') pc.globalCompositeOperation = 'destination-out';
+    if (kind === 'paint' || kind === 'eraser') { pc.strokeStyle = kind === 'eraser' ? '#000' : ink(); pc.lineWidth = r * 2; pc.lineCap = 'round'; pc.beginPath(); pc.moveTo(a.x * q, a.y); pc.lineTo(b.x * q + 0.01, b.y); pc.stroke(); }
+    else { const n = Math.max(1, Math.ceil(d / (kind === 'glitter' ? 5 : 3))); for (let i = 1; i <= n; i++) stamp(lerp(a.x, b.x, i / n) * q, lerp(a.y, b.y, i / n), kind); }
+    pc.globalCompositeOperation = 'source-over';
+  }
+}
+function press(p) { // 얼굴을 누른 순간
+  rub = 0; lastP = p; const on = inFace(p, 1.12);
+  if (tab === 'deco') { if (on) poke(p); return; }
+  if (tab === 'care') {
+    if (pack) { if (pack.t < TUNE.packTime) { say(LINES.packWait); jolt = 0.5; sfx.boing(); return; } if (Math.abs(p.x) < 92) { pack.grab = true; pack.side = p.x < 0 ? 1 : -1; pack.x = p.x; say(LINES.peel, 1.4); sfx.squeak(); } return; }
+    if (tool === 'stretch') { if (on) { pull.on = true; pull.sx = p.x; pull.sy = p.y; sfx.boing(); talkSome(LINES.stretch); } return; }
+    if (tool.startsWith('pack')) { if (on) putPack(Number(tool[4])); return; } if (tool === 'cucumber') { if (on) putCucumber(); return; } if (on) care(p, 6); return;
+  }
+  if (!on || blocked()) { act = ''; return; }
+  if (tool === 'lip') { act = 'lip'; lipstick(p); return; } if (PAINTS.includes(tool)) { remember(); act = 'paint'; strokeTo(p, p); sfx.tap(); }
+}
+let act = '';
+function lipstick(p) { if (act !== 'lip' || Math.hypot(p.x, p.y - 24) > 26) return; const c = lipColor === 'rainbow' ? hue2() : lipColor; if (look.lip === c) return; if (lipColor !== 'rainbow' || !look.lip) { remember(); popText('음빠!', 0, 30, '#FFE08A'); burst(0, 26, 10, ['#FFB3D0', '#fff'], 130); sfx.good(); talkSome(LINES.lip); } look.lip = c; hue += 9; }
+function drag(p, d) {
+  const a = lastP || p; lastP = p; if (pull.on) return; if (pack) { peel(p); return; }
+  if (tab === 'care') { if (inFace(p, 1.15)) care(p, d); return; } if (act === 'lip') lipstick(p); if (act === 'paint') { strokeTo(a, p); rub += d; if (rub > 22) { rub = 0; if (tool === 'glitter') tone(rand(1400, 2200), rand(2200, 2900), 0.07, 'sine', 0.04); else sfx.rub(); } talkSome(LINES[tool]); }
+}
+function release() {
+  if (pull.on) { pull.on = false; sfx.boing(); popText(pick(['띠용!', '말랑!', '뽀잉!']), pull.sx, pull.sy - 20, '#FFE08A'); addGlow(0.04); } if (pack) pack.grab = false; act = ''; lastP = null;
+}
+function poke(p) { jolt = 0.9; sfx.boing(); say(LINES.poke, 1.4); pull.vx += p.x * 2; }
+/* 케어 */
+function spread(p, d) { // 손이나 롤러로 크림을 펴 바른다. 닿은 크림이 있으면 true
+  const n = cream.length; let hit = false; for (const c of cream) if (Math.hypot(c.x - p.x, c.y - p.y) < TUNE.handWide + c.r * 0.5) { hit = true; c.t -= d / 190; c.r = Math.min(TUNE.creamWide, c.r + d / 7); c.x += (p.x - c.x) * 0.04; c.y += (p.y - c.y) * 0.04; } cream = cream.filter(c => c.t > 0.04);
+  if (!hit) return false; addGlow(d / 2600); if (rub > 20 && tool === 'hand') { rub = 0; hiss(1500, 0.09, 0.07); } if (tool === 'hand') talkSome(LINES.spread);
+  if (n && !cream.length) { sfx.good(); say(LINES.absorbed); popText('쏙!', 0, -30, '#FFE08A'); burst(0, 0, 20, PASTEL, 220); } return true;
+}
+function care(p, d) {
+  rub += d;
+  if (tool === 'foam') { STAINS.forEach(([x, y], i) => { if (Math.hypot(x - p.x, y - p.y) < 22) stains[i] = Math.max(0, stains[i] - d / 90); }); if (rub > 7) { rub = 0; sfx.rub(); const x = p.x + rand(-10, 10), y = p.y + rand(-9, 9); if (foam.length < 90 && inFace({ x, y }, 1.02) && Math.hypot(x + 40, y + 10) > 21 && Math.hypot(x - 40, y + 10) > 21) foam.push({ x, y, r: rand(6, 12) }); talkSome(LINES.foam); } }
+  if (tool === 'wipe') { const n = foam.length; foam = foam.filter(f => Math.hypot(f.x - p.x, f.y - p.y) > 19); if (rub > 20) { rub = 0; sfx.water(); } if (n > foam.length) { addGlow((n - foam.length) * 0.004); talkSome(LINES.wipe); if (!foam.length) { sfx.good(); const ok = stains.every(s => s < 0.05); if (ok) stains.fill(0); say(ok ? LINES.clean : '거품은 없는데 초코가 남았어. 한 번 더!'); burst(0, 0, 24, PASTEL, 230); popText('뽀송!', 0, -30, '#FFE08A'); } } }
+  if (tool === 'roller') { jolt = Math.max(jolt, 0.25); pull.vx += rand(-1, 1) * d * 1.3; pull.vy += rand(-1, 1) * d; addGlow(d / 5200); if (rub > 24) { rub = 0; sfx.squeak(); } talkSome(LINES.roller); }
+  if (tool === 'cream') { if (rub > 9) { rub = 0; cream.push({ x: p.x + rand(-9, 9), y: p.y + rand(-9, 9), r: TUNE.creamDab * rand(0.7, 1.2), t: 1 }); if (cream.length > 70) cream.shift(); hiss(1800, 0.06, 0.05); } talkSome(LINES.cream); }
+  if (tool === 'roller') spread(p, d);
+  if (tool === 'hand') { // 크림이 있으면 펴 바르고, 없으면 쓰다듬는다
+    if (spread(p, d)) return;
+    love = Math.min(1, love + d / 260); pull.vx += clamp(d, 0, 8) * Math.sign(p.x - (care.x || 0)) * 2; care.x = p.x; addGlow(d / 9000);
+    if (rub > 46) { rub = 0; const [x, y] = toStage(p.x, p.y); pops.push({ heart: true, x: x + rand(-20, 20), y: y - 26, t: 1 }); tone(rand(700, 900), rand(950, 1150), 0.1, 'sine', 0.05); } if (love > 0.4) talkSome(LINES.pet);
+  }
+}
+function putPack(n) { if (pack) return; if (foam.length > 3) { say(LINES.foamy); return; } pack = { n, t: 0, peel: 0, side: 1, grab: false }; jolt = 1; sfx.plop(); popText('척!', 0, -40, '#FFE08A', 42); say(LINES.pack); fill(); }
+function peel(p) {
+  if (!pack.grab) return; const d = (p.x - pack.x) * pack.side; pack.x = p.x; if (d <= 0) return; const b = pack.peel; pack.peel = Math.min(1, pack.peel + d / 130); pull.x += pack.side * d * 0.25; if (Math.floor(b * 9) !== Math.floor(pack.peel * 9)) { tone(200 + pack.peel * 500, 320 + pack.peel * 700, 0.09, 'sawtooth', 0.04); hiss(2200, 0.08, 0.1); }
+  if (pack.peel < 1) return; flies.push({ n: pack.n, x: 0, t: 0, d: pack.side }); pack = null; tool = 'hand'; jolt = 1.2; pull.vx += 300; sfx.pop(); sfx.done(); popText('뿅!', 0, -30, '#FFE08A', 46); burst(0, 0, 34, PASTEL, 300); say(LINES.peeled); addGlow(0.5); fill();
+}
+function putCucumber() { if (foam.length > 3) { say(LINES.foamy); return; } if (cuc) return; cuc = TUNE.cucumber; sfx.plop(); popText('착!', 0, -30, '#FFE08A'); say(pack ? LINES.spa : LINES.cucumber); fill(); }
+function useKey() { // 키보드로 한 번 쓰기
+  if (tab === 'deco') { poke({ x: 20, y: 10 }); return; } if (tab === 'care') { if (pack) { if (pack.t < TUNE.packTime) say(LINES.packWait); else { pack.grab = true; pack.x = 0; pack.side = 1; peel({ x: 40 }); if (pack) pack.grab = false; } return; } if (tool === 'stretch') { pull.vx += 500; sfx.boing(); return; } if (tool.startsWith('pack')) putPack(Number(tool[4])); else if (tool === 'cucumber') putCucumber(); else { const s = tool === 'foam' ? STAINS[Math.max(0, stains.findIndex(v => v > 0.05))] : tool === 'wipe' && foam[0] ? [foam[0].x, foam[0].y] : tool === 'hand' && cream[0] ? [cream[0].x, cream[0].y] : [rand(-45, 45), rand(-30, 40)]; for (let i = 0; i < 6; i++) care({ x: s[0] + rand(-6, 6), y: s[1] + rand(-6, 6) }, 16); } return; }
+  if (tool === 'lip') { press({ x: 0, y: 24 }); release(); return; } const p = { x: -45, y: 20 }; press(p); if (act === 'paint') drag({ x: p.x + 8, y: p.y }, 8); release();
+}
+
+/* ---------- 아무거나 ---------- 화장과 꾸미기를 섞는다. 뒤로가기 한 번이면 돌아온다 */
+const DOODLES = [ // 붓으로 그리는 무늬
+  () => [-16, 0, 16].map(x => [[x, -42], [x, -42]]), () => [0, 15].map(y => [[47, 13 + y], [58, 10 + y]]), () => [[[34, 18], [34, 18]], [[44, 24], [44, 24]], [[52, 16], [52, 16]]],
+  () => [[[-20, -44], [0, -49]], [[0, -49], [20, -44]]], () => [[[36, 30], [41, 25]], [[41, 25], [46, 30]], [[46, 30], [51, 25]]], () => [[[0, -50], [0, -28]]]
+];
+function surprise() {
+  if (blocked()) return; remember(); wipePaint(); const keep = [tool, color, both], any = (l, k) => Math.random() < k ? 1 + Math.floor(Math.random() * (l - 1)) : 0;
+  const line = (k, c, l) => { tool = k; color = c; for (const [a, b] of l) strokeTo({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }); }; both = true;
+  if (Math.random() < 0.85) { const c = pick([0, 0, 1, 2, 7].map(i => COLORS[i])); for (let i = 0; i < 5; i++) line('blush', c, [[[46, 20], [51, 21]]]); }
+  if (Math.random() < 0.7) line('paint', pick(COLORS), pick(DOODLES)()); if (Math.random() < 0.5) line('glitter', pick([COLORS[3], COLORS[0], COLORS[7]]), [[[30, 42], [50, 32]]]);
+  [tool, color, both] = keep;
+  const old = JSON.stringify(look); do look = { lip: Math.random() < 0.8 ? pick(COLORS.slice(0, -1)) : '', wig: any(WIGS.length, 0.8), hair: pick(COLORS.slice(0, -1)), brow: any(BROWS.length, 0.6), lash: any(3, 0.6), band: any(BANDS.length, 0.55), ear: any(EARS.length, 0.55), glass: any(GLASSES.length, 0.4) }; while (JSON.stringify(look) === old);
+  jolt = 1; sfx.good(); popText('짜잔!', 0, -62, '#FFE08A'); burst(0, -20, 34, PASTEL, 280); say(LINES.random);
+}
+$('random').prepend(icon(() => { at(0, 0, 1, -0.16, () => { box(-19, -19, 38, 38, 9, '#FFB3D0', 3); P(ell(-9, -9, 3.6) + ell(9, 9, 3.6) + ell(0, 0, 3.6) + ell(9, -9, 3.6) + ell(-9, 9, 3.6), '#fff', INK, 2); }); })); $('random').onclick = () => { if (busy) return; wakeAudio(); surprise(); fill(); };
+
+/* ---------- 아래쪽 물건 ---------- */
+const headIcon = (f, s = 0.38, y = 8) => icon(() => at(0, y, s, 0, () => { P(FACE_D, '#C5CACE', INK, 5); P(ell(-40, -10, 14) + ell(40, -10, 14), '#fff', INK, 4); P(ell(-38, -8, 6) + ell(42, -8, 6), INK, 0); P(MOUTH, '#111116'); f(); }));
+function items() {
+  const t = (id, name) => ({ id, name, on: tool === id, pic: () => icon(TOOL_ART[id]), use() { tool = id; sfx.tap(); } });
+  if (tab === 'care') return [t('foam', '거품 세안'), t('wipe', '물수건'), ...PACKS.map(([name], n) => ({ id: 'pack' + n, name, on: !!pack && pack.n === n, pic: () => icon(() => at(0, 0, 0.42, 0, () => { thin2(() => packArt(n)); })), use() { if (pack && pack.n === n) { pack = null; tool = 'hand'; sfx.pop(); say(LINES.off, 1.6); return; } tool = 'pack' + n; pack = null; putPack(n); } })), { ...t('cucumber', '오이'), on: cuc > 0, use() { if (cuc) { cuc = 0; tool = 'hand'; sfx.pop(); say(LINES.off, 1.6); return; } tool = 'cucumber'; putCucumber(); } }, t('cream', '크림'), t('hand', '손'), t('roller', '롤러'), t('stretch', '볼 늘리기')];
+  if (tab === 'make') return [t('blush', '볼터치'), t('lip', '립스틱'), t('paint', '붓'), t('glitter', '반짝이'), t('eraser', '지우개'), { id: 'both', name: both ? '양쪽 같이' : '한쪽만', on: both, pic: () => icon(TOOL_ART.both), use() { both = !both; sfx.tap(); } }];
+  const group = (key, list, line, draw, s, y) => list.map((v, n) => n ? { id: key + n, name: v.name || v, on: look[key] === n, pic: () => headIcon(() => draw(v, n), s, y), use() { remember(); const on = look[key] === n; look[key] = on ? 0 : n; sfx[on ? 'rub' : 'pop'](); jolt = 0.7; if (!on) { burst(0, -50, 12, PASTEL, 200); say(key === 'brow' ? LINES.brow[n] : LINES[line]); } } } : null).filter(Boolean);
+  const wig = WIGS.map((v, n) => n ? { id: 'wig' + n, name: v.name, on: look.wig === n, pic: () => icon(() => at(0, 8, 0.3, 0, () => { if (v.back) v.back(look.hair); P(FACE_D, '#C5CACE', INK, 5); P(ell(-40, -10, 14) + ell(40, -10, 14), '#fff', INK, 4); P(MOUTH, '#111116'); if (v.front) v.front(look.hair); })), use() { remember(); const on = look.wig === n; look.wig = on ? 0 : n; sfx[on ? 'rub' : 'pop'](); jolt = 0.7; if (!on) { say(LINES.wig); burst(0, -50, 12, PASTEL, 200); } } } : null).filter(Boolean);
+  const all = { wig, brow: () => group('brow', BROWS, 'brow', (v, n) => brows(n)), lash: () => group('lash', ['없음', '짧은 속눈썹', '무지개 속눈썹'], 'lash', (v, n) => { const o = look.lash; look.lash = n; const b = blink; blink = 0; eyesAndMouth(false); blink = b; look.lash = o; }), band: () => group('band', BANDS, 'band', v => v.d(), 0.33, 14), ear: () => group('ear', EARS, 'ear', v => both2(q => at(q * 62, 14, 1.5, 0, v.d)), 0.3, 0), glass: () => group('glass', GLASSES, 'glass', v => v.d()) };
+  return part === 'wig' ? wig : all[part]();
+}
+const PARTS = { wig: '가발', brow: '눈썹', lash: '속눈썹', band: '머리 장식', ear: '귀걸이', glass: '안경' };
+const thin2 = f => f();
+let list = [], shownKey = '';
+function fill() {
+  const el = $('tray'), x = tab === shownKey ? [el.scrollLeft, el.scrollTop] : [0, 0], f = el.contains(document.activeElement) && document.activeElement.dataset.id, fc = $('colors').contains(document.activeElement) && document.activeElement.dataset.c; shownKey = tab; list = items(); $('random').hidden = tab === 'care'; if (tab === 'deco' && part === 'wig') COLORS.slice(0, -1).forEach((c, i) => list.push({ id: 'hair' + i, name: COLOR_NAMES[i] + ' 머리', on: look.hair === c, pic: () => icon(() => { P('M-20 24C-30-34 30-34 20 24Q10 14 8-2H-8Q-10 14-20 24Z', c, INK, 3); }), use() { remember(); look.hair = c; if (!look.wig) look.wig = 1; sfx.tap(); } })); el.innerHTML = '';
+  for (const t of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = t.id; b.setAttribute('aria-pressed', !!t.on); b.append(t.pic(), t.name); b.onclick = () => { if (busy) return; wakeAudio(); t.use(); fill(); }; el.append(b); } [el.scrollLeft, el.scrollTop] = x;
+  const cs = $('colors'), need = tab === 'make' && tool !== 'eraser' ? (tool === 'lip' ? lipColor : color) : tab === 'deco' ? (part === 'wig' ? look.hair : '') : null, sx = cs.scrollLeft; cs.innerHTML = '';
+  if (need !== null) { if (tab === 'deco') { for (const k in PARTS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'part'; b.dataset.c = k; b.textContent = PARTS[k]; b.setAttribute('aria-pressed', part === k); b.onclick = () => { wakeAudio(); part = k; $('tray').scrollLeft = $('tray').scrollTop = 0; sfx.tap(); fill(); }; cs.append(b); } } else COLORS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.c = c; b.style.setProperty('--c', c === 'rainbow' ? 'conic-gradient(#F2667F,#FFD166,#8CCB6E,#5CCFDB,#B58CF0,#F2667F)' : c); b.setAttribute('aria-label', COLOR_NAMES[i]); b.setAttribute('aria-pressed', c === need); b.onclick = () => { wakeAudio(); if (tool === 'lip') lipColor = c; else color = c; sfx.tap(); fill(); }; cs.append(b); }); }
+  else if (tab === 'care') { const s = document.createElement('span'); s.textContent = pack ? (pack.t < TUNE.packTime ? '스며드는 중… 한 번 더 누르면 떼요' : '얼굴 옆을 잡고 쭈욱 떼요') : { foam: '얼굴을 문질러 거품을 내요', wipe: '거품을 쓱쓱 닦아요', roller: '얼굴에 대고 데굴데굴 굴려요', cream: '크림을 톡톡 얹고, 손이나 롤러로 펴 발라요', hand: '크림을 펴 바르거나 쓰다듬어요', stretch: '볼을 잡고 쭉 당겼다 놓아요', cucumber: '오이는 얼마 못 가요' }[tool] || ''; cs.append(s); } else { const s = document.createElement('span'); s.textContent = '쓱쓱 문질러 지워요'; cs.append(s); } cs.scrollLeft = sx;
+  if (f) { const b = [...el.children].find(b => b.dataset.id === f); if (b) b.focus({ preventScroll: true }); } if (fc) { const b = [...cs.children].find(b => b.dataset.c === fc); if (b) b.focus({ preventScroll: true }); }
+  for (const b of document.querySelectorAll('#tabs [data-t]')) b.setAttribute('aria-pressed', b.dataset.t === tab);
+}
+for (const b of document.querySelectorAll('#tabs [data-t]')) b.onclick = () => { if (busy) return; wakeAudio(); tab = b.dataset.t; tool = tab === 'care' ? 'foam' : tab === 'make' ? 'blush' : ''; sfx.move(); fill(); };
+$('undo').onclick = () => { if (!busy) { wakeAudio(); undo(); } };
+function freshFace() { look = blank(); wipePaint(); history = []; stains = STAINS.map(() => 1); foam = []; pack = null; cuc = 0; cream = []; love = 0; glow = 0; tab = 'care'; tool = 'foam'; newOrder(); fill(); }
+$('fresh').onclick = () => { if (busy) return; wakeAudio(); const b = $('fresh'); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = '새로'; freshFace(); sfx.fly(); say('새 얼굴이야. 아까랑 똑같지만.'); } else { b.dataset.sure = 1; b.textContent = '정말?'; setTimeout(() => { delete b.dataset.sure; b.textContent = '새로'; }, 2500); } };
+let order = ''; function newOrder() { let o; do o = pick(ORDERS); while (o === order); order = o; $('orderText').textContent = `“${o}”`; }
+$('order').onclick = () => { if (busy) return; wakeAudio(); newOrder(); sfx.tap(); say(LINES.order, 1.6); };
+
+/* ---------- 사진 ---------- */
+let album = []; try { const a = JSON.parse(store.get('saka-beauty-album')); if (Array.isArray(a)) album = a.filter(p => p && /^data:image\/(jpeg|png);base64,/.test(p.i)).map(p => ({ i: p.i, o: String(p.o || '').slice(0, 60) })).slice(-TUNE.album); } catch { /* 저장된 사진이 망가졌으면 빈 사진첩 */ }
+let shots = Math.max(0, Math.floor(Number(store.get('saka-beauty-best')) || 0));
+function keepAlbum() { while (!store.set('saka-beauty-album', JSON.stringify(album)) && album.length > 1) album.shift(); } // 자리가 모자라면 오래된 사진부터 뺀다
+function snapshot(size) { const c = document.createElement('canvas'), g = ctx, b = blink; c.width = c.height = size; ctx = c.getContext('2d'); ctx.scale(size / 400, size / 400); blink = 0; backdrop(0, 0, 400, 400); at(200, 226, 1.98, 0, () => head(false)); ctx = g; blink = b; return c; }
+$('shoot').onclick = () => {
+  if (busy) return; wakeAudio(); if (pack) { say(LINES.busy); sfx.no(); return; } busy = true; say('하나, 둘, 셋… 웃어야지. 웃고 있어.', 1.6); ['3', '2', '1'].forEach((n, i) => later(i * 0.55, () => { popText(n, 0, -62, '#fff', 60); tone(700, 700, 0.1, 'triangle', 0.14); }));
+  later(1.75, () => {
+    hiss(3000, 0.1, 0.3); tone(1600, 500, 0.08, 'square', 0.06); $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); foam = []; const big = snapshot(800), small = snapshot(320).toDataURL('image/jpeg', 0.85), plain = !look.lip && !look.wig && !look.brow && !look.lash && !look.band && !look.glass && !look.ear && !history.length;
+    $('photo').src = big.toDataURL('image/png'); $('dl').href = $('photo').src; $('dl').download = 'saka-beauty.png'; $('shotP').textContent = `주문: “${order}”\n${pick(plain ? LINES.plain : LINES.photo)}`; album.push({ i: small, o: order }); album = album.slice(-TUNE.album); keepAlbum(); shots++; store.set('saka-beauty-best', String(shots)); later(0.35, () => { busy = false; $('say').hidden = true; talkT = 0; $('shot').hidden = false; $('again').focus({ preventScroll: true }); sfx.done(); });
+  });
+};
+const shut = id => { $(id).hidden = true; sfx.tap(); canvas.focus({ preventScroll: true }); };
+$('more').onclick = () => shut('shot'); $('again').onclick = () => { shut('shot'); freshFace(); say(LINES.hi); };
+function openAlbum() { if (busy || !started) return; $('albumP').textContent = album.length ? `지금까지 ${shots}장 찍었어요. 사진첩에는 최근 ${TUNE.album}장이 남아요.` : '아직 사진이 없어요. 꾸미고 “사진!”을 눌러 보세요.'; $('grid').innerHTML = ''; for (const p of [...album].reverse()) { const b = document.createElement('button'), i = document.createElement('img'); b.type = 'button'; i.src = p.i; i.alt = p.o; b.append(i); b.onclick = () => { $('album').hidden = true; $('photo').src = p.i; $('dl').href = p.i; $('dl').download = 'saka-beauty.jpg'; $('shotP').textContent = `주문: “${p.o}”`; $('shot').hidden = false; }; $('grid').append(b); } $('album').hidden = false; $('albumX').focus({ preventScroll: true }); }
+$('albumBtn').onclick = () => { wakeAudio(); sfx.tap(); openAlbum(); }; $('albumX').onclick = () => shut('album');
+const covered = () => !$('intro').hidden || !$('shot').hidden || !$('album').hidden;
+
+/* ---------- 배경음악 (오리지널 곡) ---------- 한 마디 6칸(살랑살랑 세 박자), '-'는 쉼표 */
+const SONG = {
+  volume: 0.34, speed: 250, // 1분에 지나가는 칸 수
+  melody: ['A4 - C5 F5 - C5', 'D5 - C5 A4 - -', 'G4 - A#4 D5 - A#4', 'C5 - A#4 G4 - -', 'A4 - C5 F5 - G5', 'A5 - F5 D5 - -', 'C5 - D5 A#4 - G4', 'F4 - A4 F4 - -'].join(' ').split(' '),
+  chords: ['F', 'Dm', 'Gm', 'C', 'F', 'Dm', 'C', 'F']
+};
+const CHORDS = { F: [41, 57, 60], Dm: [38, 57, 62], Gm: [43, 58, 62], C: [36, 58, 64] };
+const midi = n => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[n[0]] + (n[1] === '#' ? 1 : 0) + (Number(n.slice(-1)) + 1) * 12;
+const music = { gain: null, level: 0, step: 0, next: 0 };
+function note(type, m, t, len, vol) { const o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.value = 440 * 2 ** ((m - 69) / 12); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(music.gain); o.start(t); o.stop(t + len + 0.02); }
+function updateMusic() {
+  if (!audio || audio.state !== 'running') return; if (!music.gain) { music.gain = audio.createGain(); music.gain.gain.value = 0; music.gain.connect(audio.destination); }
+  const now = audio.currentTime, want = muted || document.hidden ? 0 : SONG.volume; if (want !== music.level) { music.level = want; music.gain.gain.cancelScheduledValues(now); music.gain.gain.setTargetAtTime(want, now, want ? 0.25 : 0.02); } if (!want) return; if (music.next < now) music.next = now + 0.08;
+  while (music.next < now + 0.25) { const len = 60 / SONG.speed, s = music.step % 6, [r, a, b] = CHORDS[SONG.chords[Math.floor(music.step / 6)]], n = SONG.melody[music.step]; if (!s) note('triangle', r, music.next, len * 3, 0.15); if (s === 2 || s === 4) { note('sine', a, music.next, len * 1.3, 0.05); note('sine', b, music.next, len * 1.3, 0.05); } if (n !== '-') { note('sine', midi(n) + 12, music.next, len * 2, 0.06); note('triangle', midi(n), music.next, len * 1.6, 0.05); } music.next += len; music.step = (music.step + 1) % SONG.melody.length; }
+}
+const showMute = () => { $('muteBtn').textContent = muted ? '소리 켬' : '소리 끔'; };
+$('muteBtn').onclick = () => { muted = !muted; store.set('saka-muted', muted ? '1' : '0'); wakeAudio(); showMute(); updateMusic(); };
+
+/* ---------- 그리기와 시간 ---------- */
+function faceShape() { const j = Math.sin(jolt * 20) * 0.05 * Math.min(1, jolt * 2), bob = calm ? 0 : Math.sin(time * 1.8) * 2; return { x: FACE.x + pull.x * 0.45, y: FACE.y + bob + pull.y * 0.45, sx: FACE.s * (1 + Math.min(0.42, Math.abs(pull.x) / 150) - Math.abs(pull.y) / 420 + j), sy: FACE.s * (1 + Math.min(0.35, Math.abs(pull.y) / 150) - Math.abs(pull.x) / 420 - j) }; }
+function render() {
+  const d = Math.min(devicePixelRatio || 1, 2); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H); ctx.setTransform(d * U, 0, 0, d * U, OX * d, OY * d); backdrop(-OX / U, -OY / U, W / U, H / U);
+  const f = faceShape(); P(ell(200, 408, 130, 12), 'rgba(43,42,51,.1)', 0); at(f.x, f.y, [f.sx, f.sy], pull.x * 0.0009, () => head(true));
+  for (const q of flies) at(FACE.x + q.d * q.t * 260, FACE.y - Math.sin(q.t * 2.6) * 120 + q.t * 90, FACE.s * (1 - q.t * 0.45), q.t * 5 * q.d, () => packArt(q.n));
+  if (glow > 0.3 && !pack) for (let i = 0; i < Math.round(glow * 6); i++) { const k = (time * 0.5 + i * 0.37) % 1, a = i * 2.4; at(FACE.x + Math.cos(a) * 168, FACE.y + Math.sin(a) * 134, Math.sin(k * Math.PI) * 1.1, 0, () => P(star(0, 0, 13, 0.34), '#fff', '#FFC46B', 2)); }
+  if (pack && pack.t < TUNE.packTime) { box(130, 408, 140, 15, 7, '#fff', 3); box(133, 411, Math.max(6, 134 * pack.t / TUNE.packTime), 9, 4, '#FF8FB3', 0); }
+  for (const b of bits) { ctx.globalAlpha = Math.min(1, b.t * 3); at(b.x, b.y, b.r / 10, b.t * 4, () => P(b.k ? star(0, 0, 12) : ell(0, 0, 9), b.c, 0)); } ctx.globalAlpha = 1;
+  for (const p of pops) { ctx.globalAlpha = Math.min(1, p.t * 2.5); if (p.heart) at(p.x, p.y, 1.5, Math.sin(p.t * 9) * 0.2, heartArt); else label(p.text, p.x, p.y, p.size, p.c); } ctx.globalAlpha = 1;
+  if (ptr.on && started && !busy && !pull.on && tab !== 'deco' && !(pack) && TOOL_ART[tool] && tool !== 'stretch' && tool !== 'cucumber' && inFace(ptr.f, 1.5)) { const o = { blush: [18, -18], paint: [20, -20], eraser: [0, 0], lip: [0, 24], glitter: [14, -26], foam: [0, -14], wipe: [0, 0], hand: [0, 6], roller: [4, 6], cream: [22, -16] }[tool] || [0, 0]; at(ptr.x + o[0], ptr.y + o[1], 1, 0, TOOL_ART[tool]); }
+}
+let packSaid = false;
+function update(dt) {
+  time += dt; blinkWait -= dt; blink -= dt; if (blinkWait < 0) { blink = 0.14; blinkWait = rand(2, 5); } jolt = Math.max(0, jolt - dt * 1.3); chew = Math.max(0, chew - dt * 1.4); chat -= dt;
+  for (const j of jobs) j.t -= dt; const due = jobs.filter(j => j.t <= 0); jobs = jobs.filter(j => j.t > 0); for (const j of due) j.f();
+  for (const b of bits) { b.t -= dt; b.vy += 380 * dt; b.x += b.vx * dt; b.y += b.vy * dt; } bits = bits.filter(b => b.t > 0); for (const p of pops) { p.t -= dt; p.y -= dt * 30; } pops = pops.filter(p => p.t > 0); for (const f of flies) f.t += dt * 1.3; flies = flies.filter(f => f.t < 1.3);
+  if (tab !== 'care') for (const c of cream) c.t -= dt * 0.9; cream = cream.filter(c => c.t > 0); love = Math.max(0, love - dt * (ptr.down ? 0.12 : 0.7)); // 안 펴 바른 크림은 화장할 때 저절로 스며든다
+  if (pull.on) { const k = Math.min(1, dt * 18); pull.x += (clamp((ptr.f.x - pull.sx) * 1.5, -TUNE.stretch * 1.6, TUNE.stretch * 1.6) - pull.x) * k; pull.y += (clamp((ptr.f.y - pull.sy) * 1.5, -TUNE.stretch, TUNE.stretch) - pull.y) * k; pull.vx = pull.vy = 0; }
+  else { pull.vx = clamp(pull.vx, -900, 900); pull.vy = clamp(pull.vy, -700, 700); pull.vx += (-pull.x * 260 - pull.vx * 7) * dt; pull.vy += (-pull.y * 260 - pull.vy * 7) * dt; pull.x = clamp(pull.x + pull.vx * dt, -60, 60); pull.y = clamp(pull.y + pull.vy * dt, -50, 50); }
+  if (talkT > 0) { talkT -= dt; if (talkT <= 0) $('say').hidden = true; else placeSay(); } if (!started || covered()) return;
+  if (pack) { const b = pack.t; pack.t += dt; if (b < TUNE.packTime && pack.t >= TUNE.packTime) { sfx.ding(); say(LINES.packOk); fill(); } }
+  if (cuc && !pack) { cuc -= dt; // 팩을 하는 동안에는 오이를 안 먹고 참는다
+    if (cuc <= 0) { cuc = 0; chew = 1.3; sfx.munch(); jolt = 0.6; if (tool === 'cucumber') tool = 'hand'; fill(); burst(0, 26, 12, ['#DDF3C4', '#8CCB6E', '#fff'], 150); popText('아삭아삭', 0, 20, '#DDF3C4'); addGlow(0.15); later(0.9, () => say(LINES.ate)); } }
+  quip -= dt; if (quip < 0 && talkT <= 0 && !busy && !ptr.down) { quip = rand(12, 18); say(pick([LINES.hi, LINES.poke, LINES.photo].flat())); }
+}
+
+/* ---------- 누르기 ---------- */
+function point(e) { const x = (e.clientX - OX) / U, y = (e.clientY - OY) / U, f = { x: (x - FACE.x) / FACE.s, y: (y - FACE.y) / FACE.s }, d = Math.hypot(f.x - ptr.f.x, f.y - ptr.f.y); ptr.x = x; ptr.y = y; ptr.f = f; ptr.on = true; ptr.touch = e.pointerType !== 'mouse'; return d; }
+canvas.addEventListener('pointerdown', e => { if (ptr.down || e.button > 0 || !started || busy || covered()) return; wakeAudio(); canvas.focus({ preventScroll: true }); try { canvas.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 누르기 */ } point(e); ptr.down = true; ptr.id = e.pointerId; press({ ...ptr.f }); });
+canvas.addEventListener('pointermove', e => { if (ptr.down && ptr.id !== e.pointerId) return; const l = ptr.down && e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of l.length ? l : [e]) { const d = point(c); if (ptr.down) drag({ ...ptr.f }, d); } });
+const end = e => { if (!ptr.down || ptr.id !== e.pointerId) return; ptr.down = false; release(); if (ptr.touch) ptr.on = false; };
+canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('pointerleave', e => { if (!ptr.down && e.pointerType === 'mouse') ptr.on = false; }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (!started || busy) return; if (e.key === 'Escape') { if (!$('album').hidden) shut('album'); else if (!$('shot').hidden) shut('shot'); return; } if (covered()) return; if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; } if ((e.key !== ' ' && e.key !== 'Enter') || e.target.closest && e.target.closest('button, a')) return; e.preventDefault(); wakeAudio(); useKey(); });
+/* 손가락: 얼굴을 빠르게 문지른 직후에는 브라우저가 클릭을 빠뜨릴 때가 있어서, 아래 단추는 손가락을 떼는 순간 바로 누른다 */
+let tap = null, tapped = -1e9;
+$('panel').addEventListener('pointerdown', e => { const b = e.target.closest('button'); tap = b && e.pointerType !== 'mouse' ? { b, id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+$('panel').addEventListener('pointerup', e => { const t = tap; tap = null; if (!t || t.id !== e.pointerId || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return; t.b.click(); tapped = performance.now(); });
+$('panel').addEventListener('pointercancel', () => { tap = null; });
+addEventListener('click', e => { if (e.isTrusted && performance.now() - tapped < 400) { e.stopPropagation(); e.preventDefault(); } }, true); // 뒤늦게 온 같은 클릭은 무시
+for (const id of ['tray', 'colors']) $(id).addEventListener('wheel', e => { const el = $(id); if (!e.deltaX && el.scrollWidth > el.clientWidth + 2) { el.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+addEventListener('resize', resize); document.addEventListener('visibilitychange', updateMusic); setInterval(updateMusic, 80);
+$('open').onclick = () => { wakeAudio(); $('intro').hidden = true; started = true; sfx.ding(); say(LINES.hi, 2.6); canvas.focus({ preventScroll: true }); };
+let lastT = 0; function frame(t) { const dt = Math.min(0.04, (t - lastT) / 1000 || 0); lastT = t; update(dt); render(); requestAnimationFrame(frame); }
+showMute(); newOrder(); resize(); fill(); $('introP').textContent = '사카가 예뻐지러 왔어요.\n씻기고, 팩하고, 화장하고, 사진도 찍어 주세요.\n점수는 없어요. 마음대로 꾸며요!'; $('open').focus({ preventScroll: true }); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
