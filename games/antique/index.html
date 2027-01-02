@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사카 골동품 가게 - 사카밤바 오락실</title>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<style>
+  :root { --ink: #2B2A33; --cream: #FFF6E3; --sun: #FFD166; --wood: #8F5B3A; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #3C5E59; }
+  body { color: var(--ink); font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; word-break: keep-all; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  button, a { font: inherit; color: var(--ink); touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  :focus-visible { outline: 3px solid #5CCFDB; outline-offset: 2px; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  #name { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); max-width: calc(100vw - 206px); min-height: 44px; padding: 5px 11px; display: flex; flex-direction: column; justify-content: center; border: 2px solid var(--ink); border-radius: 12px; background: var(--cream); font-weight: 700; font-size: 14px; line-height: 1.25; pointer-events: none; }
+  #name small { font-size: 12px; color: #8A5230; }
+  #btns { position: fixed; z-index: 4; top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); display: flex; gap: 5px; }
+  #btns > * { min-width: 54px; height: 44px; padding: 0 7px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--ink); border-radius: 12px; background: var(--cream); font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap; }
+  #say { position: fixed; left: 0; top: 0; z-index: 1; width: max-content; padding: 7px 13px; border: 3px solid var(--ink); border-radius: 16px 16px 16px 3px; background: #fff; font-size: 16px; font-weight: 700; line-height: 1.35; pointer-events: none; }
+  #panel { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; height: calc(128px + env(safe-area-inset-bottom)); padding: 9px 8px calc(9px + env(safe-area-inset-bottom)); background: var(--wood); border-top: 4px solid var(--ink); display: flex; justify-content: center; }
+  #tray, #after { width: 100%; max-width: 900px; display: flex; gap: 6px; justify-content: center; }
+  #tray button { position: relative; overflow: hidden; flex: 1 1 0; min-width: 0; max-width: 108px; padding: 4px 1px 7px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 3px solid var(--ink); border-radius: 15px; background: var(--cream); font-weight: 700; font-size: 13px; line-height: 1.15; white-space: nowrap; }
+  #tray canvas { width: 62px; height: 62px; max-width: 100%; object-fit: contain; pointer-events: none; }
+  #tray [aria-pressed=true] { background: var(--sun); }
+  #tray .ok { background: #C9DDC4; }
+  #tray i { position: absolute; left: 0; bottom: 0; height: 7px; width: 0; background: #E4733F; }
+  #tray .ok i { background: #4F9A63; }
+  #tray .next { animation: hop .7s ease-in-out infinite; }
+  @keyframes hop { 50% { transform: translateY(-5px); } }
+  #tray canvas { min-height: 0; flex: 0 1 auto; }
+  #after button { flex: 1 1 0; border: 3px solid var(--ink); border-radius: 16px; background: var(--cream); font-weight: 700; font-size: 16px; }
+  #after .main { flex: 1.5 1 0; background: var(--sun); }
+  #after [aria-pressed=true] { background: #BFE3E6; }
+  .card { position: fixed; z-index: 5; inset: 0; display: flex; align-items: center; justify-content: center; padding: 62px 12px 12px; background: rgba(30,38,40,.6); }
+  .card > div { width: 100%; max-width: 440px; max-height: 100%; overflow: auto; padding: 16px; border: 4px solid var(--ink); border-radius: 20px; background: var(--cream); text-align: center; }
+  .card h1 { margin: 0 0 6px; font-size: 25px; }
+  .card p { margin: 0 0 12px; line-height: 1.55; white-space: pre-line; }
+  .card .row { display: flex; gap: 7px; }
+  .card .row > * { flex: 1 1 0; min-height: 50px; padding: 4px; display: flex; align-items: center; justify-content: center; border: 3px solid var(--ink); border-radius: 14px; background: #fff; font-weight: 700; font-size: 16px; text-decoration: none; }
+  .card .row .main { background: var(--sun); }
+  #introPic { display: block; width: min(100%, 300px); margin: 0 auto 6px; }
+  #photo { display: block; width: min(100%, 330px); margin: 0 auto 12px; border: 3px solid var(--ink); border-radius: 6px; }
+  #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 12px; }
+  #grid button { min-width: 0; padding: 4px 1px 6px; border: 2px solid var(--ink); border-radius: 12px; background: #fff; font-weight: 700; font-size: 12px; line-height: 1.2; }
+  #grid button:disabled { background: #E4D8C2; color: #6B5C4C; cursor: default; }
+  #grid canvas { display: block; width: 100%; max-width: 78px; margin: 0 auto 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (min-width: 700px) and (min-height: 600px) { #say { font-size: 20px; } #name { font-size: 17px; } #name small { font-size: 14px; } #tray button { font-size: 15px; } }
+  @media (max-width: 420px) { #btns > * { min-width: 48px; padding: 0 5px; font-size: 13px; } #tray { gap: 4px; } #tray button { font-size: 12.5px; } }
+  @media (max-width: 699px) { /* 좁은 화면에서 도구가 많으면 두 줄 */
+    #panel.many { height: calc(178px + env(safe-area-inset-bottom)); }
+    .many #tray { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 5px; } .many #tray button { max-width: none; padding: 2px 0 6px; font-size: 12px; border-width: 2.5px; border-radius: 12px; } .many #tray canvas { width: 46px; height: 46px; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) { /* 눕힌 휴대폰: 도구는 오른쪽에 */
+    #panel { left: auto; top: calc(62px + env(safe-area-inset-top)); width: calc(250px + env(safe-area-inset-right)); height: auto; padding: 8px calc(8px + env(safe-area-inset-right)) 8px 8px; border-left: 4px solid var(--ink); border-radius: 18px 0 0 0; }
+    #tray { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 104px); } #tray button { padding: 2px 0 6px; font-size: 11.5px; letter-spacing: -.4px; } #tray canvas { width: 44px; height: 44px; } .many #tray { grid-template-columns: repeat(4, 1fr); } #after { flex-direction: column; } #after button { min-height: 44px; }
+    #say { font-size: 14px; padding: 5px 10px; } .card { padding: 8px 12px; } .card > div { max-width: 620px; padding: 10px 14px; } #grid { grid-template-columns: repeat(6, 1fr); } #introPic { width: 150px; } #photo { width: 210px; margin-bottom: 7px; } .card p { margin-bottom: 7px; line-height: 1.4; }
+  }
+  @media (prefers-reduced-motion: reduce) { #tray .next { animation: none; outline: 4px solid #5CCFDB; } }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" role="img" aria-label="작업대 위의 낡은 물건. 아래에서 도구를 고르고 문질러서 깨끗하게 만들어요. 키보드는 숫자로 도구를 고르고, 화살표로 움직이며 스페이스를 누르고 있으면 문질러요."></canvas>
+<div id="name"><small id="nameS"></small><span id="nameT"></span></div>
+<div id="say" hidden></div>
+<div id="btns"><a href="../../index.html">오락실</a><button id="shelfBtn" type="button">진열장</button><button id="muteBtn" type="button">소리 끔</button></div>
+<div id="panel"><div id="tray"></div><div id="after" hidden><button id="cmp" type="button" aria-pressed="false">전과 후</button><button id="snap" type="button">사진</button><button id="put" class="main" type="button">진열장에 놓기</button></div></div>
+<div id="intro" class="card" role="dialog" aria-modal="true" aria-labelledby="introT"><div><canvas id="introPic" width="600" height="330" aria-hidden="true"></canvas><h1 id="introT">사카 골동품 가게</h1><p id="introP"></p><div class="row"><button id="open" class="main" type="button">가게 열기</button></div></div></div>
+<div id="shot" class="card" role="dialog" aria-modal="true" aria-labelledby="shotT" hidden><div><h1 id="shotT">전과 후</h1><img id="photo" alt="닦기 전과 닦은 뒤의 물건 사진"><div class="row"><a id="dl" download="saka-antique.png">사진 저장</a><button id="shotX" class="main" type="button">닫기</button></div></div></div>
+<div id="shelf" class="card" role="dialog" aria-modal="true" aria-labelledby="shelfT" hidden><div><h1 id="shelfT">진열장</h1><p id="shelfP"></p><div id="grid"></div><div class="row"><button id="shelfX" class="main" type="button">닫기</button></div></div></div>
+<div id="news" class="sr" aria-live="polite"></div>
+
+<script src="../../closet.js"></script>
+<script>
+'use strict';
+const CLOSET = window.SakaCloset || { bake() {}, draw() {}, watch() {} }; // 오락실 공용 옷장에서 입은 옷
+CLOSET.bake();
+CLOSET.watch(); // 새 옷을 얻으면 선물 장면을 보여 준다
+
+/* ---------- 조정하기 쉬운 값 ---------- */
+const TUNE = {
+  enough: 0.07,     // 이만큼만 남으면 나머지는 저절로 깨끗해진다 (0.07 = 7%)
+  chipHits: 3,      // 따개비 하나를 떼려면 긁어야 하는 횟수
+  chips: 9,         // 물건 하나에 붙어 있는 것의 수
+  sneeze: 0.45,     // 먼지를 이만큼 털면 사카가 재채기한다
+  sneezeOdds: 0.5,  // 재채기를 할 확률 (첫 물건은 꼭 한다)
+  goldReach: 21,    // 금붓이 금에 닿는 거리
+  noise: 1,         // 문지르는 소리의 크기
+  soakTime: 3.2,    // 녹약을 바르고 기다리는 시간(초)
+  dentHits: 2,      // 찌그러진 곳 하나를 펴려면 맞혀야 하는 횟수
+  beat: 0.75,       // 망치 동그라미가 줄어드는 빠르기 (클수록 어렵다)
+  turns: 2.5,       // 나사 하나를 조이는 바퀴 수
+  shards: 4,        // 떨어지는 조각 수
+  snap: 24,         // 조각이 제자리에 붙는 거리
+  doodles: 4,       // 돋보기로 찾는 낙서 수
+  look: 0.6,        // 낙서를 돋보기로 누르고 있어야 하는 시간(초)
+  hint: 8,          // 이만큼 쉬고 있으면 사카가 어떤 도구인지 말해 준다(초)
+  chat: 1.1         // 사카가 말을 마치고 다음 말을 꺼내기까지(초). 크면 조용해진다
+};
+/* 닦는 순서와 도구. size: 한 번에 닦이는 크기, power: 한 번에 닦이는 정도(작으면 여러 번 문지른다),
+   sound: [소리 높이, 날카로움, 크기] */
+const TOOLS = {
+  chip:  { name: '긁개', size: 30, sound: [1900, 2, 0.1] },
+  dust:  { name: '먼지 붓', size: 36, power: 0.24, sound: [4200, 0.7, 0.1] },
+  tag:   { name: '핀셋', size: 30, sound: [2600, 1.5, 0.12] },
+  soak:  { name: '녹약', size: 34, sound: [500, 1, 0.16] },
+  rust:  { name: '쇠솔', size: 29, power: 0.08, sound: [2500, 3, 0.17] },
+  grime: { name: '거품 솔', size: 36, power: 0.15, sound: [750, 1.2, 0.24] },
+  foam:  { name: '물', size: 40, power: 0.22, sound: [3000, 0.4, 0.13] },
+  wet:   { name: '드라이기', size: 42, power: 0.13, sound: [1500, 0.3, 0.2] },
+  dent:  { name: '망치', size: 30 },
+  spot:  { name: '돋보기', size: 30 },
+  screw: { name: '드라이버', size: 30, sound: [1700, 5, 0.1] },
+  piece: { name: '풀', size: 30 },
+  gold:  { name: '금붓', size: 20, sound: [1300, 2, 0.05] },
+  fade:  { name: '물감', size: 34, power: 0.17, sound: [900, 0.8, 0.12] },
+  dull:  { name: '광내기', size: 40, power: 0.12, sound: [1100, 2.5, 0.12] }
+};
+/* dent, spot, screw, piece는 지금 쓰지 않는다. 물건의 steps에 넣으면 나온다.
+   (맞히고 찾는 일이라 편하게 문지르는 느낌과 달라서 뺐다) */
+const LAYER = ['dull', 'fade', 'wet', 'grime', 'foam', 'rust', 'soak', 'dust']; // 아래부터 쌓이는 순서
+
+const $ = id => document.getElementById(id);
+const bags = new Map();
+function deal(l) { // 한 바퀴 다 돌 때까지 같은 말을 다시 하지 않는다
+  let b = bags.get(l); if (!b) bags.set(l, b = { rest: [], last: '' });
+  if (!b.rest.length) b.rest = l.filter(t => t !== b.last || l.length < 2).sort(() => Math.random() - 0.5);
+  return b.last = b.rest.pop();
+}
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = l => l[Math.floor(Math.random() * l.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const seeded = n => () => { n |= 0; n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
+};
+const INK = '#2B2A33';
+const canvas = $('game'), main = canvas.getContext('2d');
+let ctx = main, time = 0;
+
+/* ---------- 그림 도구 ---------- */
+const ell = (x, y, a, b = a) => `M${x - a} ${y}a${a} ${b} 0 1 0 ${a * 2} 0a${a} ${b} 0 1 0 ${-a * 2} 0Z`;
+const paths = new Map();
+const path = d => { let p = paths.get(d); if (!p) { p = new Path2D(d); if (paths.size < 900) paths.set(d, p); } return p; };
+function P(d, fill, stroke = INK, lw = 5) {
+  const p = path(d);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(p); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(p); }
+}
+function at(x, y, s, r, f) { ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r); if (Array.isArray(s)) ctx.scale(s[0], s[1]); else if (s !== 1) ctx.scale(s, s); f(); ctx.restore(); }
+// 오른쪽 아래에 그늘이 지는 덩어리. inside: 안쪽에만 그려지는 무늬
+function solid(d, base, shade, inside, dx = -13, dy = -11) {
+  ctx.save(); ctx.clip(path(d)); ctx.fillStyle = shade; ctx.fill(path(d));
+  ctx.save(); ctx.translate(dx, dy); ctx.fillStyle = base; ctx.fill(path(d)); ctx.restore();
+  if (inside) inside(); ctx.restore(); P(d, null);
+}
+function tube(d, color, w) { P(d, null, INK, w + 10); P(d, null, color, w); }
+function label(text, x, y, size, color = '#fff', line = INK) {
+  ctx.font = `700 ${size}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  if (line) { ctx.strokeStyle = line; ctx.lineWidth = size / 4; ctx.strokeText(text, x, y); }
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+function face(x, y, k, blink) { // 사카의 얼굴. 어떤 물건이든 표정은 똑같다
+  at(x, y, k, 0, () => {
+    for (const e of [-40, 40]) {
+      if (blink) P(`M${e - 14} -10 H${e + 14}`, null, INK, 4.5);
+      else { P(ell(e, -10, 16), '#fff', INK, 4); P(ell(e, -10, 6.4), INK, null); }
+    }
+    P(ell(-8, 0, 3, 4), INK, null); P(ell(8, 0, 3, 4), INK, null);
+    P('M-18 14 H18 L0 41Z', '#111116', '#111116', 3);
+  });
+}
+function saka(blink, wear) { // 진짜 사카의 정면
+  P(ell(0, 0, 70, 58), '#C5CACE', null);
+  P('M-69 10 Q0 32 69 10 C62 42 34 58 0 58 C-34 58 -62 42 -69 10Z', '#F1F2EF', null);
+  P(ell(0, 0, 70, 58), null, INK, 4);
+  for (const x of [-40, 40]) {
+    if (blink) P(`M${x - 14} -10 H${x + 14}`, null, INK, 4);
+    else { P(ell(x, -10, 15), '#fff', INK, 3); P(ell(x, -10, 6), INK, null); }
+  }
+  P(ell(-8, 0, 3, 4), INK, null); P(ell(8, 0, 3, 4), INK, null);
+  P('M-18 14 H18 L0 41Z', '#111116', '#111116', 3);
+  if (wear) CLOSET.draw(ctx, 'front');
+}
+
+/* ---------- 소리 ---------- */
+let audio = null, noiseBuf = null, rubNode = null, muted = store.get('saka-muted') === '1';
+function wakeAudio() {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    if (!noiseBuf) {
+      noiseBuf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+      s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; g.gain.value = 0;
+      s.connect(f).connect(g).connect(audio.destination); s.start(); rubNode = { f, g };
+    }
+  } catch { audio = null; }
+}
+function rubSound(tool, speed) { // 문지르는 빠르기에 따라 커지는 소리
+  if (!audio || !rubNode) return;
+  const t = audio.currentTime, s = tool && TOOLS[tool].sound;
+  if (muted || !s) { rubNode.g.gain.setTargetAtTime(0, t, 0.05); return; }
+  rubNode.f.frequency.setTargetAtTime(s[0] * (0.85 + speed * 0.35), t, 0.03); rubNode.f.Q.value = s[1];
+  rubNode.g.gain.setTargetAtTime(s[2] * speed * TUNE.noise, t, 0.03);
+}
+function tone(from, to, len, type = 'sine', vol = 0.12, delay = 0) {
+  if (muted || !audio) return;
+  const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + 0.01);
+}
+function hiss(freq, len, vol, delay = 0) {
+  if (muted || !audio || !noiseBuf) return;
+  const t = audio.currentTime + delay, s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.1;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + len * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(audio.destination); s.start(t, 0); s.stop(t + len + 0.02);
+}
+const LADDER = [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+const rung = i => LADDER[clamp(i, 0, 10)];
+const bell = (f, d = 0, v = 0.12) => { tone(f, f * 0.998, 0.9, 'sine', v, d); tone(f * 2.01, f * 2, 0.4, 'sine', v * 0.35, d); };
+// 오르골 노래. 새로 지은 것이다 [높이(0 = 도), 몇 박자 뒤에]
+const TUNE_BOX = [[7, 0], [12, 1], [16, 2], [14, 3], [12, 3.5], [9, 4], [7, 5], [4, 6], [7, 7], [9, 8], [12, 9], [11, 10], [7, 11], [14, 12], [12, 13], [9, 14], [12, 15], [0, 8], [5, 4], [0, 0], [7, 12]];
+const sfx = {
+  tap: () => tone(520, 660, 0.07, 'triangle', 0.1), no: () => tone(210, 150, 0.14, 'triangle', 0.12),
+  thud: () => { tone(150, 60, 0.22, 'sine', 0.35); hiss(500, 0.2, 0.25); },
+  scrape: () => hiss(rand(1700, 2300), 0.06, 0.28), pop: i => { tone(rung(i) * 0.9, rung(i) * 1.7, 0.08, 'sine', 0.2); hiss(1500, 0.05, 0.2); },
+  peel: () => hiss(rand(2200, 3200), 0.07, 0.16), rip: () => { hiss(2600, 0.3, 0.4); tone(300, 900, 0.16, 'triangle', 0.1, 0.12); },
+  squeak: () => tone(rand(1250, 1500), rand(1800, 2200), 0.07, 'sine', 0.05), blub: () => tone(rand(300, 500), rand(600, 900), 0.06, 'sine', 0.05),
+  step: () => [659, 784, 988].forEach((f, i) => tone(f, f, 0.2, 'triangle', 0.12, i * 0.07)),
+  done: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => bell(f, i * 0.09, 0.09)),
+  put: () => { tone(260, 180, 0.1, 'triangle', 0.25); bell(1047, 0.1, 0.07); },
+  sniff: () => { hiss(1400, 0.25, 0.12); hiss(1700, 0.3, 0.16, 0.4); }, sneeze: () => { hiss(1300, 0.45, 0.6); tone(620, 190, 0.25, 'sawtooth', 0.09); },
+  gold: i => bell(rung(i % 11), 0, 0.06),
+  clang: () => { bell(rand(820, 900), 0, 0.16); hiss(2600, 0.06, 0.25); }, miss: () => { tone(260, 170, 0.12, 'square', 0.07); },
+  tick: () => tone(1500, 1100, 0.025, 'square', 0.05), tight: () => { tone(500, 900, 0.1, 'triangle', 0.16); bell(1319, 0.08, 0.07); },
+  drop: () => [0, 0.09, 0.2, 0.27].forEach((d, i) => tone(900 - i * 110, 600 - i * 80, 0.07, 'triangle', 0.16, d)), stick: () => { tone(330, 660, 0.09, 'sine', 0.2); hiss(900, 0.05, 0.16); },
+  found: () => [784, 1175].forEach((f, i) => bell(f, i * 0.09, 0.09)), boing: () => tone(240, 520, 0.16, 'sine', 0.16),
+  kettle: () => { tone(700, 1900, 1.1, 'sine', 0.07); tone(705, 1910, 1.1, 'sine', 0.05); hiss(4200, 1.5, 0.12, 0.2); },
+  clock: () => { for (let i = 0; i < 22; i++) tone(i % 2 ? 1900 : 2300, i % 2 ? 1890 : 2290, 0.06, 'triangle', 0.1, i * 0.055); },
+  coin: () => { bell(1976, 0, 0.1); bell(2637, 0.09, 0.1); [0.5, 0.62, 0.7].forEach(d => tone(900, 850, 0.05, 'square', 0.03, d)); },
+  flower: () => [0, 1, 2, 3, 4].forEach(i => tone(rung(i * 2), rung(i * 2) * 1.3, 0.12, 'sine', 0.12, i * 0.1)),
+  mirror: () => bell(1319, 0, 0.08), click: () => { tone(1200, 700, 0.03, 'square', 0.08); },
+  wood: i => { tone(420 + i * 130, 300 + i * 100, 0.07, 'triangle', 0.28); hiss(900, 0.05, 0.2); },
+  radio: () => { hiss(3000, 0.8, 0.12); [[262, 0.8], [349, 1.05], [262, 1.5], [349, 1.75]].forEach(([f, d]) => tone(f, f * 0.94, 0.2, 'sawtooth', 0.06, d)); },
+  cheer: () => { [523, 523, 523, 784].forEach((f, i) => tone(f, f, i > 2 ? 0.5 : 0.1, 'sawtooth', 0.05, i * 0.13)); hiss(2400, 1.3, 0.12, 0.35); },
+  box: () => TUNE_BOX.forEach(([n, d]) => bell(523 * 2 ** (n / 12), d * 0.33, 0.07)),
+  creak: () => { tone(190, 330, 0.25, 'sawtooth', 0.05); tone(900, 860, 0.08, 'square', 0.05, 0.26); },
+  saka: () => { tone(330, 300, 0.13, 'triangle', 0.16); tone(440, 400, 0.18, 'triangle', 0.16, 0.17); }
+};
+const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch { /* 떨림이 없는 기기 */ } };
+
+/* ---------- 물건 ----------
+   기록에 이름(id)으로 저장하므로 id는 바꾸지 않는다. 새 물건은 saka(진짜 사카) 앞에 넣는다.
+   좌표는 가운데가 0, 위아래 양옆이 190쯤까지. o.a는 만진 뒤 흐른 시간(초), 안 만졌으면 -1
+   steps: 닦는 순서, rust: 녹 색 두 가지, cracks: 금 간 곳, tags: 붙어 있는 딱지 */
+const BRASS = ['#E8B94E', '#BE8730'], ORANGE = ['#B4623A', '#8C4527'], GREEN = ['#6FA58E', '#4C7F6C'];
+const swing = (a, len, n) => a < 0 || a > len ? 0 : Math.sin(a * n) * (1 - a / len);
+function dollDraw(open, level, k) { // 인형 속의 인형 속의 인형
+  const half = (top, f) => { ctx.save(); ctx.beginPath(); ctx.rect(-170, top ? -200 : 22, 340, top ? 222 : 200); ctx.clip(); f(); ctx.restore(); };
+  const colors = [['#D9665B', '#B34A44'], ['#5FA3B5', '#437F92'], ['#E3A94A', '#BA8230'], ['#8DB36B', '#6B9150']][level];
+  const all = () => {
+    solid('M0 -165 C60 -165 84 -120 78 -72 C122 -28 126 70 102 150 Q0 166 -102 150 C-126 70 -122 -28 -78 -72 C-84 -120 -60 -165 0 -165Z', colors[0], colors[1], () => {
+      P('M-130 22 H130', null, '#FFF1D6', 10);
+      for (const x of [-78, 0, 78]) at(x, 92, 1, 0, () => { for (let i = 0; i < 5; i++) at(0, 0, 1, i * 1.257, () => P(ell(0, -13, 8, 11), '#FFF1D6', null)); P(ell(0, 0, 7), '#F2C14E', null); });
+    });
+    P(ell(0, -82, 64, 55), '#C5CACE', INK, 4); ctx.save(); ctx.clip(path(ell(0, -82, 64, 55))); P('M-70 -72 Q0 -48 70 -72 V0 H-70Z', '#F1F2EF', null); ctx.restore(); P(ell(0, -82, 64, 55), null, INK, 4);
+    face(0, -84, 0.88);
+  };
+  if (open <= 0) return all();
+  const u = Math.min(1, open), e = 1 - (1 - u) ** 3;
+  ctx.save(); ctx.scale(lerp(1, k, e), lerp(1, k, e)); ctx.translate(-38 * e, 34 * e);
+  at(0, 30 - 52 * e, 0.7, 0, () => dollDraw(open - 1, level + 1, 0.86));
+  half(false, all); P('M-113 22 Q0 34 113 22', null, INK, 4);
+  at(168 * e, 108 * e - Math.sin(u * Math.PI) * 130, 0.86, 0.34 * e, () => { half(true, all); P('M-113 22 H113', null, INK, 4); });
+  ctx.restore();
+}
+const ITEMS = [
+  { id: 'kettle', name: '사카 주전자', guess: '물에서 건진 둥근 것', steps: ['dust', 'soak', 'rust', 'dull'], dents: [[-84, 92], [84, 92], [0, 122]],
+    talk: ['이건 분명 냄비야. 아니면 모자. 아니면 작은 집.', '코가 길게 나와 있어. 거짓말을 많이 했나 봐.', '물에서 건졌대. 물 담는 거면 집에서 건진 거네.', '손잡이가 있다는 건, 누가 데리고 다녔다는 거야. 부럽다.', '나도 배에 물 많이 넣을 수 있어. 내기할래?', '흔들어 봤는데 아무 소리도 안 나. 얌전한 애야.'], rust: GREEN, dur: 1.7, sound: 'kettle',
+    open: '첫 손님 물건이야. 먼지가 나보다 나이가 많아.', say: '예쁜 주전자네. 누구 닮았는데. 누구지.', play: ['삐이이. 물이 끓었대. 물은 없는데.', '김이 난다. 나도 가끔 나.'],
+    draw(o) {
+      tube('M-80 -34 C-96 -172 96 -172 80 -34', '#8A5A3A', 15);
+      solid('M88 20 C126 8 124 -44 142 -66 L176 -54 C168 -14 160 56 92 82Z', ...BRASS);
+      solid(ell(0, 55, 122, 98), ...BRASS, () => { P('M-90 10 Q-74 -22 -40 -32', null, '#FFF0BE', 11); });
+      solid('M-66 142 H66 L76 162 H-76Z', ...BRASS);
+      at(0, o.a >= 0 && o.a < 1.5 ? -Math.abs(Math.sin(o.a * 26)) * 9 : 0, 1, swing(o.a, 1.5, 21) * 0.06, () => { solid('M-64 -32 Q-52 -74 0 -76 Q52 -74 64 -32 Q0 -16 -64 -32Z', ...BRASS); solid(ell(0, -86, 15, 13), '#8A5A3A', '#6B432A'); });
+      face(0, 52, 1.12);
+    },
+    fx(a) { if (a < 1.5 && Math.random() < 0.55) puff(158, -72, 70, -130, '#fff', 11); } },
+  { id: 'bank', name: '사카 저금통', guess: '달그락거리는 통통한 것', steps: ['dust', 'tag', 'grime', 'foam', 'wet', 'dull'],
+    talk: ['통통해. 잘 먹고 산 물건이야.', '달그락거려. 배고파서 나는 소리는 아니겠지.', '사카 아님이라고 쓰여 있어. 누가 물어봤어?', '굳이 아니라고 하니까 더 궁금하잖아.', '다리가 짧네. 나는 다리가 없어서 이겼다. 아니 졌나.', '돈이 들었으면 반반 하자. 내가 큰 반.'], dur: 1.1, sound: 'coin', tags: [[6, -8, 150, 56, -0.14, '사카 아님']],
+    open: '흔들면 소리가 나. 나는 안 나.', say: '잘생긴 저금통이야. 왜인지 마음에 들어.', play: ['땡그랑. 부자가 됐어. 오백 원만큼.', '배부르대. 나는 배고픈데.'],
+    draw(o) {
+      for (const x of [-74, 74]) solid(`M${x - 24} 118 H${x + 24} V150 Q${x} 162 ${x - 24} 150Z`, '#6FAFC7', '#4E8CA5');
+      if (o.a >= 0 && o.a < 0.45) at(0, -190 + o.a * 260, [Math.cos(o.a * 20), 1], 0, () => { P(ell(0, 0, 25), '#FFD166'); P(ell(0, 0, 14), null, '#C98F2B', 4); });
+      at(0, 20, [1 + swing(o.a - 0.42, 0.6, 22) * 0.05, 1 - swing(o.a - 0.42, 0.6, 22) * 0.05], 0, () => {
+        solid(ell(0, 0, 145, 118), '#8CC7DB', '#61A2BB', () => {
+          P('M-150 24 Q0 66 150 24 V130 H-150Z', '#F7F3E6', null);
+          for (const [x, y] of [[-96, -52], [96, -52], [-58, -84], [58, -84]]) for (let i = 0; i < 5; i++) at(x, y, 1, i * 1.257, () => P(ell(0, -8, 5, 7), '#F7F3E6', null));
+          for (const x of [-98, 98]) P(ell(x, 34, 19, 12), '#F2A0A0', null);
+          P('M-118 -28 Q-104 -66 -72 -84', null, '#DDF4FA', 9);
+        });
+        P('M-32 -100 H32', null, INK, 13); face(0, 0, 1.3);
+      });
+    } },
+  { id: 'clock', name: '사카 자명종', guess: '똑딱 소리가 날 것 같은 것', steps: ['chip', 'soak', 'rust', 'fade', 'dull'], dents: [[-62, 84], [62, 84], [0, -38]], screws: [[0, 135], [-94, -29], [94, -29]],
+    talk: ['따개비가 열 집이나 살아. 여기가 나보다 이웃이 많네.', '귀가 두 개 있어. 머리 위에. 멋 부렸나 봐.', '귀를 대 봤더니 아무 소리도 안 나. 시간이 낮잠 중이야.', '나는 시간을 배로 알아. 지금은 간식 시간이야. 늘 그래.', '다리가 바깥으로 벌어졌어. 급한 일이 있나.', '이거 혹시 만두 찌는 기계 아니야?'], rust: ORANGE, dur: 1.5, sound: 'clock',
+    open: '따개비가 살고 있어. 이사를 부탁해 보자.', say: '눈이 마주쳤어. 시계랑. 시계가 먼저 봤어.', play: ['일어났어! 나는 아까부터 일어나 있었지만.', '시끄러운데 표정은 차분하네. 본받아야지.'],
+    draw(o) {
+      const sh = swing(o.a, 1.4, 60) * 6;
+      at(sh, 0, 1, 0, () => {
+        tube('M-70 118 L-98 158', '#C65A4E', 14); tube('M70 118 L98 158', '#C65A4E', 14);
+        tube('M0 -96 V-142', '#9AA6AE', 7); at(0, -96, 1, swing(o.a, 1.4, 60) * 0.55, () => solid('M-15 -66 H15 V-44 H-15Z', '#9AA6AE', '#74818A'));
+        for (const k of [-1, 1]) at(k * 70, -100, 1, k * 0.52, () => solid('M-46 14 C-46 -46 46 -46 46 14Z', ...BRASS));
+        solid(ell(0, 26, 122), '#D9665B', '#B34A44', () => P('M-104 -18 Q-88 -66 -46 -84', null, '#F4A79C', 9));
+        P(ell(0, 26, 96), '#FFF6E3');
+        for (let i = 0; i < 12; i++) at(0, 26, 1, i * Math.PI / 6, () => P(`M0 -84 V${i % 3 ? -77 : -70}`, null, INK, i % 3 ? 4 : 7));
+        face(0, 28, 0.98);
+        const d = new Date(), m = d.getMinutes() / 60, h = (d.getHours() % 12 + m) / 12;
+        at(0, 26, 1, h * Math.PI * 2, () => P('M0 8 V-42', null, INK, 8)); at(0, 26, 1, m * Math.PI * 2, () => P('M0 10 V-64', null, '#C65A4E', 5));
+        P(ell(0, 26, 7), '#E8B94E', INK, 3);
+      });
+    } },
+  { id: 'vase', name: '사카 달항아리', guess: '금이 간 커다란 것', steps: ['dust', 'grime', 'foam', 'wet', 'gold', 'dull'],
+    talk: ['크다. 숨바꼭질할 때 쓰는 건가.', '금이 갔대서 부자인 줄 알았어. 그 금이 아니래.', '입이 위에 있네. 밥 먹기 편하겠다.', '동글동글해. 보름달이 떨어진 거면 신고해야 하나.', '조심조심. 나 지금 숨도 꼬리로 쉬고 있어.', '깨지면 내가 안 그랬다고 말할 준비 됐어.'], dur: 99, sound: 'flower', grime: ['#7A6A50', '#5E503B'],
+    cracks: [[[-118, 2], [-92, -18], [-84, -44], [-54, -62], [-46, -92]], [[112, 66], [84, 78], [76, 104], [44, 116], [34, 148]], [[62, -62], [78, -38], [104, -32]]],
+    open: '조심해. 금이 갔어. 내 마음은 괜찮아.', say: '깨진 데가 제일 반짝여. 멋진 항아리야.', play: ['꽃이 피었어. 물은 마음으로 줬어.', '꽃병이었구나. 머리에 꽃 꽂은 줄 알았어.'],
+    draw(o) {
+      if (o.a >= 0) [[-46, '#F2A0A0', -0.5], [46, '#FFD166', 0.5], [-24, '#9CC9E8', -0.24], [25, '#F4B3D0', 0.24], [0, '#F27D72', 0]].forEach(([x, c, r], i) => {
+        const g = clamp((o.a - i * 0.1) * 3, 0, 1), e = g * (1 + Math.sin(g * Math.PI) * 0.35); if (!g) return;
+        at(x * 0.6, -98, e, r + Math.sin(time * 1.6 + i) * 0.04, () => { P('M0 10 V-46', null, '#4F8A56', 7); P('M0 -14 Q20 -18 24 -34 Q4 -34 0 -14Z', '#6FAE6A', INK, 3); for (let p = 0; p < 6; p++) at(0, -58, 1, p * 1.047, () => P(ell(0, -14, 9, 12), c, INK, 3)); P(ell(0, -58, 9), '#FFF1D6', INK, 3); });
+      });
+      solid('M-52 -112 H52 C54 -88 132 -66 134 24 C134 104 92 148 58 160 H-58 C-92 148 -134 104 -134 24 C-132 -66 -54 -88 -52 -112Z', '#F6F6F0', '#D3DCE0', () => { P('M-150 -56 Q0 -28 150 -56', null, '#4F7FB0', 6); P('M-150 118 Q0 144 150 118', null, '#4F7FB0', 6); for (const x of [-92, -62, 62, 92]) P(`M${x - 11} 104 q11 -18 22 0`, null, '#4F7FB0', 5); });
+      P(ell(0, -112, 53, 11), '#D3DCE0'); P(ell(0, -111, 39, 5.5), '#5B6670', null); face(0, 22, 1.25);
+    } },
+  { id: 'mirror', name: '사카 손거울', guess: '손잡이가 달린 납작한 것', steps: ['chip', 'grime', 'foam', 'wet', 'fade', 'dull'],
+    talk: ['프라이팬이네. 달걀 있어?', '탁구채 같기도 해. 나랑 한 판 할래. 나는 손이 없어서 네가 이겨.', '납작하게 살면 어떤 기분일까. 문틈으로 다닐 수 있겠다.', '자꾸 누가 보는 것 같아. 밤바.', '닦을수록 누가 나오는 것 같은데. 인사해야 하나.'], dur: 1.8, sound: 'mirror',
+    open: '납작해. 전병인가. 먹으면 안 되겠지.', say: '이건 그냥 거울이네. 어, 안에 누가 있어.', play: ['거울이 나보다 늦게 깜빡였어. 졸린가 봐.', '안녕. 대답이 없네. 수줍은 친구야.'],
+    draw(o) {
+      solid('M-20 78 H20 L28 168 Q0 186 -28 168Z', '#B77FA8', '#935F86'); P('M-14 118 H14 M-15 136 H15', null, INK, 4);
+      solid(ell(0, -36, 128, 122), '#B77FA8', '#935F86');
+      for (let i = 0; i < 20; i++) { const r = i * Math.PI / 10; P(ell(Math.sin(r) * 114, -36 - Math.cos(r) * 108, 7), '#FFF1D6', INK, 3); }
+      ctx.save(); ctx.clip(path(ell(0, -36, 99, 93))); ctx.fillStyle = '#CDEBF0'; ctx.fillRect(-120, -160, 240, 240);
+      at(0, -18 + (o.a >= 0 ? Math.sin(Math.min(1, o.a / 1.6) * Math.PI) * -7 : 0), 1.12, 0, () => saka(o.a > 0.75 && o.a < 1.1));
+      P('M-92 -40 L-28 -138 M-66 -28 L6 -138', null, 'rgba(255,255,255,.55)', 13); ctx.restore(); P(ell(0, -36, 99, 93), null);
+    } },
+  { id: 'lamp', name: '사카 램프', guess: '갓을 쓴 것', steps: ['dust', 'tag', 'soak', 'rust', 'fade', 'dull'], dents: [[-88, -14], [88, -14], [0, -112]], screws: [[-48, 152], [48, 152], [0, 84]],
+    talk: ['치마야? 아주 튼튼한 치마네.', '안 팔아요라고 쓰여 있어. 알겠어요. 안 살게요.', '진짜예요는 가짜가 하는 말인데.', '끈이 달려 있어. 당기지 말아야지. 당길까. 말아야지. 당길까.', '우산을 세워 둔 거 아닐까. 비 안 오는데 미리 온 우산.', '심해에서는 이마에 불 달린 애가 인기 많아. 나는 이마만 많아.'], rust: ORANGE, dur: 99, sound: 'click', toggle: true, tags: [[-48, -76, 112, 46, 0.1, '안 팔아요'], [48, 4, 104, 42, -0.1, '진짜예요']],
+    open: '딱지가 붙어 있어. 살살 떼 줘. 아니 쭉.', say: '불을 켜면 무섭게 생겼을까. 똑같이 생겼어.', play: ['환해졌어. 내가 웃어서 그런가. 안 웃었지만.', '불 꺼도 표정이 보여. 늘 똑같으니까.'],
+    draw(o) {
+      const on = o.a >= 0;
+      tube('M0 40 V132', BRASS[0], 18); solid('M-70 162 C-70 124 70 124 70 162Z', ...BRASS);
+      P('M84 46 V104', null, INK, 3); P(ell(84, 110, 8), '#E8B94E', INK, 4);
+      solid('M-58 -152 H58 C76 -98 146 -52 154 44 Q0 74 -154 44 C-146 -52 -76 -98 -58 -152Z', on ? '#FFE9A0' : '#7FB59B', on ? '#FFCF66' : '#5C937B', () => { P('M-160 26 Q0 58 160 26 V80 H-160Z', on ? '#FFB45A' : '#C9684F', null); P('M-160 26 Q0 58 160 26', null, INK, 4); });
+      P('M-58 -152 Q0 -140 58 -152', null, INK, 5); face(0, -38, 1.12);
+    } },
+  { id: 'doll', name: '사카 나무 인형', guess: '속이 비어 있는 것', steps: ['chip', 'dust', 'tag', 'rust', 'fade', 'dull'], tags: [[0, 84, 150, 46, 0.06, '열지 마시오']],
+    talk: ['두드리면 통통. 나 두드려도 통통. 우리 친척인가.', '열지 마시오래. 열면 뭐가 나오길래. 아, 궁금해. 너무 궁금해.', '속이 비었대. 나도 점심 전에는 그래.', '안에서 누가 밀고 있는 것 같아. 월세는 내나?', '볼링핀이면 굴러올 준비를 해야 돼. 나 공 닮았대.'], rust: ['#8F7A5E', '#6E5B44'], dur: 99, sound: 'wood', tapMax: 3,
+    open: '두드리면 통통 소리가 나. 나도 해 볼까. 통.', say: '곱다. 그런데 안에서 소리가 나.', play: ['안에 또 있어!', '또 있어. 똑같이 생겼어.', '제일 작은 애야. 표정은 제일 커.'],
+    draw(o) { dollDraw(o.open || 0, 0, 0.72); } },
+  { id: 'radio', name: '사카 라디오', guess: '네모나고 무거운 것', steps: ['dust', 'tag', 'grime', 'foam', 'wet', 'fade', 'dull'], screws: [[-136, -68], [136, -68], [-136, 120], [136, 120]],
+    talk: ['무겁다. 안에 형제가 많이 사나 봐.', '고장, 그리고 괄호 열고, 아마도. 자신 없는 사람이 썼네.', '머리에 막대기가 났어. 사춘기인가.', '도시락통이면 좋겠다. 안에 돈가스가 있으면 더 좋겠다.', '네모난 건 늘 비밀이 있어. 상자도 그렇고 두부도 그래.', '귀를 대니까 바다 소리가 나. 아, 여기 바다지.'], dur: 2.4, sound: 'radio', tags: [[-8, 72, 170, 48, 0.05, '고장 (아마도)']],
+    open: '귀를 대 봤어. 귀가 없어서 이마를 댔어.', say: '눈을 돌리면 소리가 커진대. 아야.', play: ['방금 밤바라고 했지? 내 방송인가 봐.', '잘 나온다. 고장은 딱지가 난 거였어.'],
+    draw(o) {
+      tube('M92 -84 L140 -172', '#AEB8BE', 6); P(ell(142, -175, 8), '#D9665B', INK, 4); tube('M-96 -84 C-96 -138 60 -138 60 -84', '#8A5A3A', 12);
+      at(0, 0, [1 + swing(o.a, 2.3, 24) * 0.03, 1 - swing(o.a, 2.3, 24) * 0.03], 0, () => {
+        solid('M-118 -88 H118 Q156 -88 156 -50 V102 Q156 140 118 140 H-118 Q-156 140 -156 102 V-50 Q-156 -88 -118 -88Z', '#E58A62', '#BE6743', () => P('M-170 74 H170 V150 H-170Z', '#FFF1D6', null));
+        P('M-154 74 H154', null, INK, 4); P('M-112 -68 H112 Q122 -68 122 -58 V-44 Q122 -34 112 -34 H-112 Q-122 -34 -122 -44 V-58 Q-122 -68 -112 -68Z', '#FFF1D6', INK, 4);
+        for (let i = 0; i < 11; i++) P(`M${-100 + i * 20} -60 v${i % 5 ? 8 : 15}`, null, INK, 3);
+        P(`M${lerp(-62, 70, o.a < 0 ? 0 : Math.min(1, o.a * 1.5))} -66 V-36`, null, '#D2432F', 5);
+        for (const x of [-1, 1]) for (let i = 0; i < 5; i++) P(`M${x * (62 + i * 17)} 88 V126`, null, '#8A5A3A', 6);
+        face(0, 38, 1.5);
+      });
+      for (const x of [-120, 120]) solid(`M${x - 18} 140 H${x + 18} V156 H${x - 18}Z`, '#6B432A', '#53331F');
+    },
+    fx(a) { if (a > 0.8 && a < 2.3) note(rand(-90, 90), -100); } },
+  { id: 'trophy', name: '사카 트로피', guess: '귀가 두 개 달린 것', steps: ['chip', 'dust', 'soak', 'rust', 'fade', 'dull'], dents: [[-72, -14], [72, -14], [0, 26]], screws: [[-100, -141], [100, -141], [0, 72]],
+    talk: ['귀가 이렇게 크면 소문을 다 듣겠다.', '컵이면 엄청 목마른 사람 거야.', '국그릇이네. 국 좋아. 나 국에 들어간 적은 없어.', '나 상 받은 적 있어. 밥상.', '무거운 걸 보니 중요한 거야. 나도 무거우니까 중요해.'], rust: GREEN, dur: 2, sound: 'cheer',
+    open: '귀가 있어. 부럽다.', say: '무표정 대회 일등이래. 누가 탔을까.', play: ['축하해. 누군지는 몰라도.', '상 탄 사람은 기뻤을 거야. 티는 안 났겠지만.'],
+    draw(o) {
+      for (const k of [-1, 1]) at(0, 0, [k, 1], 0, () => tube('M92 -106 C168 -116 160 -6 72 -2', BRASS[0], 14));
+      at(0, 0, [1 + swing(o.a, 0.8, 18) * 0.05, 1 - swing(o.a, 0.8, 18) * 0.04], 0, () => {
+        solid('M-20 42 H20 L28 92 H-28Z', ...BRASS);
+        solid('M-106 -134 H106 C108 -14 62 50 0 56 C-62 50 -108 -14 -106 -134Z', ...BRASS, () => P('M-84 -104 C-82 -54 -68 -22 -50 -4', null, '#FFF0BE', 10));
+        solid('M-116 -152 H116 Q124 -142 116 -130 H-116 Q-124 -142 -116 -152Z', ...BRASS); face(0, -66, 1.16);
+      });
+      solid('M-76 92 H76 L88 162 H-88Z', '#8A5A3A', '#6B432A'); P('M-64 104 H64 V148 H-64Z', '#FFF1D6', INK, 4); label('무표정 1등', 0, 127, 22, INK, null);
+    },
+    fx(a) { if (a < 1.4) confetti(); } },
+  { id: 'box', name: '사카 오르골', guess: '손잡이를 돌리고 싶은 것', steps: ['dust', 'tag', 'grime', 'foam', 'wet', 'gold', 'fade', 'dull'], screws: [[-136, 157], [0, 157], [136, 157]],
+    talk: ['돌리지 마시오래. 돌리지 말래. 돌리고 싶다. 돌리고 싶어.', '누가 상자 위에 공을 올려놨어. 아, 공이 아니네.', '손잡이가 있으면 돌리는 게 예의 아니야?', '케이크 같아. 초는 내가 불게. 코로.', '내가 아는 노래는 하나야. 제목은 밤바. 가사도 밤바.', '위에 서 있는 거 힘들겠다. 내려오라고 해도 대답이 없어.'], dur: 5.6, sound: 'box', tags: [[0, 60, 130, 44, -0.06, '돌리지 마시오']],
+    cracks: [[[-126, 128], [-98, 108], [-88, 84], [-62, 78], [-52, 54]], [[126, 72], [102, 86], [98, 112], [76, 126]]],
+    open: '돌리지 말라고 쓰여 있어. 돌리고 싶어졌어.', say: '위에서 누가 춤춰. 표정이 진지해.', play: ['좋은 노래다. 눈물이 날 뻔했어. 안 났어.', '빙글빙글. 나도 저렇게 돌면 어지러울 텐데.'],
+    draw(o) {
+      const turn = o.a >= 0 && o.a < 5.6 ? Math.cos(o.a * 2.244) : 1, w = Math.sign(turn || 1) * Math.max(0.1, Math.abs(turn));
+      P('M0 26 V2', null, INK, 12);
+      at(0, -62, [1.18 * Math.abs(w), 1.18], 0, () => { if (w > 0) saka(); else { P(ell(0, 0, 70, 58), '#C5CACE', INK, 4); P('M1 -8 Q8 -24 20 -42 Q15 4 20 50 Q6 30 1 14 Q-5 4 1 -8Z', '#A7ADB3', INK, 4); } });
+      solid(ell(0, 24, 82, 17), '#FFF1D6', '#DCC7A2');
+      tube('M134 92 H164', '#9AA6AE', 8); at(162, 92, 1, o.a >= 0 && o.a < 5.6 ? o.a * 5 : 0, () => { tube('M0 0 V-36', '#9AA6AE', 8); P(ell(0, -40, 11), '#D9665B', INK, 4); });
+      solid('M-138 32 H138 V150 H-138Z', '#5E8FA8', '#41708A', () => { for (let i = -4; i < 5; i++) P(`M${i * 32} 92 l15 24 l-15 24 l-15 -24Z`, '#88B7CB', null); P('M-120 48 H120 V76 H-120Z', '#E8B94E', null); });
+      solid('M-150 148 H150 V166 H-150Z', '#E8B94E', '#BE8730'); solid('M-148 26 H148 V44 H-148Z', '#E8B94E', '#BE8730');
+    },
+    fx(a) { if (a < 5.3 && Math.random() < 0.3) note(rand(-120, 120), -120); } },
+  { id: 'helmet', name: '사카 투구', guess: '머리에 쓰는 것 같은 것', steps: ['chip', 'dust', 'soak', 'rust', 'fade', 'dull'], dents: [[-98, 112], [98, 112], [0, -98]], screws: [[-118, -44], [118, -44], [0, 146]],
+    talk: ['양동이네. 뒤집어쓰면 안 되는 양동이.', '머리에 깃털이 났어. 새였나. 철로 된 새.', '나 저거 쓰면 이마만 들어가. 이마에서 끝나.', '우리 집안은 원래 얼굴이 갑옷이야. 진짜야. 화석 봐.', '장군님은 이걸 쓰고 라면을 어떻게 드셨을까.', '안에서 누가 나를 보는 것 같아. 안녕하세요, 장군님.'], rust: ORANGE, dur: 99, sound: 'creak', toggle: true,
+    open: '장군님 거래. 장군님도 머리가 컸나 봐.', say: '가면을 벗으면 어떤 얼굴일까. 두근두근.', play: ['벗었는데 똑같아!', '다시 썼어. 달라진 게 없어.'],
+    draw(o) {
+      solid('M0 -128 C-10 -186 66 -190 92 -160 C70 -158 62 -142 26 -120Z', '#D9665B', '#B34A44');
+      solid('M-128 128 C-142 20 -124 -128 0 -130 C124 -128 142 20 128 128 Q0 172 -128 128Z', '#A9B5BC', '#7C8A93', () => P('M-98 -42 Q-76 -94 -34 -106', null, '#E3EBEE', 10));
+      const e = o.a < 0 ? o.shut >= 0 ? clamp(1 - o.shut * 4, 0, 1) : 0 : clamp(o.a * 3, 0, 1);
+      P('M-104 -44 H104 V84 Q0 128 -104 84Z', '#3A3F49'); ctx.save(); ctx.clip(path('M-104 -44 H104 V84 Q0 128 -104 84Z')); at(0, 26, 1.36, 0, () => saka()); ctx.restore(); P('M-104 -44 H104 V84 Q0 128 -104 84Z', null);
+      at(0, -48 - e * 62, [1, 1 - e * 0.55], 0, () => { solid('M-114 -10 H114 V134 Q0 184 -114 134Z', '#C3CDD2', '#93A1A9', () => { for (const x of [-94, 94]) for (const y of [14, 118]) P(ell(x, y, 5), '#7C8A93', null); P('M0 -10 V34', null, '#93A1A9', 5); }); face(0, 76, 1.3); });
+      for (const x of [-118, 118]) P(ell(x, -44, 12), '#E8B94E');
+    } },
+  { id: 'saka', name: '사카', guess: '가게에 원래 있던 것', steps: ['chip', 'dust', 'tag', 'grime', 'foam', 'wet', 'dull'], tags: [[0, 30, 150, 50, -0.08, '비매품']],
+    talk: ['(어디선가 웅얼웅얼 소리가 난다.)', '읍읍. 으브브.', '(물건이 조금 따뜻하다.)', '으음냐. 오 분만.', '읍. 브브브. 밥브?', '(배에서 꼬르륵 소리가 났다. 물건 배에서.)'], dur: 0.8, sound: 'saka',
+    open: '(가게가 조용하다. 사장님이 안 보인다.)', say: '나 물건 아닌데. 계속 말했는데. 속으로.', play: ['어제 청소하다 잠들었어.', '개운하다. 단골 할래.', '나는 안 팔아. 얼마 줄 건데?', '이제 일하러 갈게. 밤바.'],
+    draw(o) { at(0, 40, [2 * (1 + swing(o.a, 0.7, 20) * 0.06), 2 * (1 - swing(o.a, 0.7, 20) * 0.07)], 0, () => saka(o.live && time % 4 < 0.14, o.live)); } }
+];
+const byId = id => ITEMS.find(i => i.id === id);
+
+/* ---------- 사카의 말 ---------- */
+const LINES = {
+  look: { // 단계가 시작될 때. 도구 이름은 말하지 않고 상태만 말한다
+    chip: ['뭐가 다닥다닥 붙어 있어. 세 들어 사는 애들이야.', '혹이 많네. 떼면 시원하겠다. 남의 혹이 제일 시원해.'],
+    dust: ['먼지가 이불처럼 덮였어. 깨워야 되나 말아야 되나.', '뿌옇다. 내 눈이 그런 거 아니지? 물건이 그런 거지?'],
+    tag: ['딱지가 붙어 있네. 저런 건 끝이 살짝 들려 있어야 제맛이야.', '누가 글씨를 써 붙였어. 떼면 혼나나. 내가 사장이지. 떼자.'],
+    soak: ['녹이 단단해. 그냥 밀면 팔 빠져. 약부터 먹이자. 내가 먹는 거 아니고.', '이 녹은 고집이 세. 말랑하게 만들어야 돼.'],
+    rust: ['이제 벅벅 벗길 시간이야. 벅벅. 말만 해도 시원해.', '녹 아래에 누가 있어. 까슬까슬한 걸로 불러 보자.'],
+    dent: ['어, 여기 움푹 들어갔네. 누가 앉았나.', '찌그러졌어. 살살 말고 정확하게. 동그라미가 작아졌을 때 땅!'],
+    grime: ['때가 꼬질꼬질해. 얘 마지막 목욕이 공룡 때야.', '까맣다. 몽글몽글한 게 필요해. 내 마음에도.'],
+    foam: ['거품투성이가 됐어. 생크림 아니야. 먹어 봤어.', '거품을 씻어 내자. 쏴아 하는 거. 그거.'],
+    wet: ['축축해. 감기 걸리겠다. 따뜻한 바람 없나.', '물방울이 잔뜩이야. 부채질은 내가 못 해. 손이 없거든.'],
+    spot: ['깨끗해 보이지? 누가 아주 작게 낙서를 해 놨대. 나는 아니야.', '자세히 봐야 보이는 게 있대. 나는 자세히 봐도 졸리기만 해.'],
+    screw: ['덜렁덜렁해. 나사가 풀렸어. 나 말고 물건이.', '나사가 튀어나왔어. 시계 방향으로 빙글빙글. 나도 같이 돌게.'],
+    piece: ['어? 어어? …나 안 만졌어.', '툭 소리 났지. 바람이 그랬어. 바람 없지만.'],
+    gold: ['금이 갔네. 금 간 데는 금으로. 말장난 아니고 진짜 그렇게 한대.', '이 금을 따라가 줘. 천천히. 숨 참고. 나는 이미 참고 있어.'],
+    fade: ['색이 다 날아갔어. 어디로 갔을까. 남쪽인가.', '희끗희끗해. 나처럼. 근데 나는 원래 이 색이야.'],
+    dull: ['거의 다 됐어! 반짝임만 깨우면 돼. 보들보들한 걸로.', '마지막이야. 뽀드득 소리가 나면 성공이야. 안 나도 내가 입으로 낼게.']
+  },
+  tool: { chip: ['긁개로 톡톡 긁어 봐.'], dust: ['먼지 붓으로 쓱쓱이야.'], tag: ['핀셋으로 딱지를 잡고 쭈욱.'], soak: ['녹약을 골고루 발라 줘. 빈틈없이.'], rust: ['쇠솔로 벅벅 문질러 줘.'], dent: ['망치야. 동그라미가 작아질 때 땅!'], grime: ['거품 솔로 몽글몽글.'], foam: ['물을 뿌려 줘. 쏴아.'], wet: ['드라이기로 위이잉.'], spot: ['돋보기로 천천히 훑어 봐. 찾으면 꾹.'], screw: ['드라이버로 나사를 잡고 시계 방향으로 빙글빙글.'], piece: ['풀로 붙이자. 조각을 끌어다 제자리에.'], gold: ['금붓으로 금을 따라 그려 줘.'], fade: ['물감으로 색을 돌려주자.'], dull: ['광내기 천으로 뽀드득.'] },
+  wrong: { // 안 맞는 도구를 썼을 때
+    chip: ['긁개는 아니래. 물건이 간지럽대.', '긁을 게 없는데 긁으면 그냥 괴롭히는 거야.'], dust: ['붓으로 간질이면 웃을까 봐? 안 웃어. 나 봐.', '먼지는 벌써 집에 갔어.'], tag: ['핀셋으로 꼬집지 마. 나까지 아파.', '뗄 게 없어. 내 볼은 안 돼.'], soak: ['약은 아플 때 먹는 거야.', '녹약은 녹한테만. 디저트 아니야.'], rust: ['쇠솔은 너무 까칠해. 아침의 나 같아.', '벅벅은 좋은데 지금은 아니야.'],
+    dent: ['망치를 꺼냈어?! 잠깐. 대화로 풀자.', '망치는 마음이 급할 때 쓰는 거 아니야.'], grime: ['거품은 좋은데 순서가 있대. 나도 늘 헷갈려.', '지금 거품 내면 그냥 파티야.'], foam: ['물부터? 물건이 깜짝 놀랐어.', '목마른 건 나야. 물건 말고.'], wet: ['머리 말릴 사람? 아무도 머리가 없는데.', '바람은 시원하다. 도움은 안 됐어.'], spot: ['뭐가 크게 보이긴 해. 내 얼굴. 원래 커.', '탐정 놀이는 조금 이따가.'],
+    screw: ['조일 나사가 없어. 내 나사 찾는 거 아니지?', '빙글빙글은 좋은데 아직이야.'], piece: ['붙일 게 없어. 너랑 나 사이 붙일래?', '풀은 아껴. 내가 간식으로… 아니야.'], gold: ['금칠은 비싸. 잠깐 넣어 둬.', '금은 마지막 즈음에. 영화도 그렇잖아.'], fade: ['색칠은 깨끗해진 다음에. 도화지가 까매.', '물감 냄새 좋다. 지금은 냄새만.'], dull: ['지금 광내면 때가 반짝여.', '뽀드득은 맨 끝에. 맛있는 건 나중에 먹는 거야.'], none: ['도구를 골라 줘. 손으로 만지면 손이 섭섭해.', '아래에서 하나 골라 봐. 나는 다 좋아.']
+  },
+  idle: ['나 말 안 한 지 삼 초 됐어. 힘들었어.', '지금 이 정적 들려? 내가 없애 줄게. 밤바.', '너 집중하는구나. 방해 안 할게. 근데 있잖아.', '내가 닦으면 더 빨라. 손만 있으면.', '나 배고파서 아까 그 먼지 맛있어 보였어. 아니야. 아니야.', '나 지금 웃는 중이야. 오래 보면 보여. 한 백 년.', '손님이 없네. 그래서 조용해. 나만 시끄러워.', '나 4억 살이야. 여기서 내가 제일 골동품이야. 안 팔아.', '값은 안 정했어. 정하면 팔아야 하잖아.', '이 가게 물건들, 왜 다 편안하게 생겼지.', '밤바. 뜻은 없어. 뜻이 없어서 좋은 말이야.', '나 지금 엄청 신났어. 얼굴 봐. 이게 그 얼굴이야.', '문질문질 보고 있으면 저녁이 돼. 저녁이면 밥이 돼.', '나 말이 좀 많지? 4억 년 동안 들어 줄 사람이 없었어.', '가게 이름을 사카와 친구들로 바꿀까. 친구 구하는 중이야.', '눈 깜빡였다. 방금 못 봤지. 아까운 장면이었는데.', '너 잘한다. 나는 보는 걸 잘해. 좋은 팀이야.', '아까 하던 말이 뭐였지. 안 하던 말이었나.', '오늘 점심은 뭐였을까. 먹은 사람이 나인데 모르겠어.', '조용히 할까? 응. …. 이제 됐지.'],
+  poke: ['말랑. 나는 안 닦아도 돼. 아침에 씻었어. 작년 아침에.', '왜 불러. 나 바빠. 구경하느라.', '나는 비매품이야. 만지는 건 무료.', '얼굴 눌렀지? 표정 바뀌었어? 안 바뀌었지?', '거기 누르면 수다가 나와. 안 눌러도 나와.', '손님, 물건은 저쪽이에요. 저는 사장이고요.'],
+  achoo: ['에취! …미안. 도와준 거야. 반은 내가 했다.', '에취! 먼지가 이사 갔어. 콧물도 이사 갔어.'],
+  chip: ['뽁. 내가 다 시원하다.', '잘 가. 물 많이 마셔. 아, 바다지.', '이사 잘 가. 월세는 됐어.', '하나 떨어질 때마다 내 근심도 떨어져. 근심은 없지만.'], crab: ['어, 게가 걸어 나갔어. 집세도 안 내고. 옆으로 도망쳤어.', '게야! 인사는 하고 가야지! …옆으로 인사했나.'],
+  dust: ['먼지가 눈처럼 와. 눈사람 만들까. 먼지사람.', '뭔가 보인다. 뭔지는 모르겠다. 좋아하는 중이야.'], soak: ['꾸덕꾸덕. 민트 아이스크림 같은데 먹으면 혼나.', '빈틈없이 발라 줘. 나 선크림도 그렇게 발라. 오래 걸려.'], rust: ['벅벅벅. 이 소리에 밥 비벼 먹고 싶다.', '색이 나오고 있어. 어, 반가운 색이야. 처음 보는데 반가워.'],
+  grime: ['거품이 까매졌다. 거품아, 고생했어. 퇴근해.', '몽글몽글. 물건이 좋아하는 얼굴이야. 얼굴이 있다면.'], foam: ['쏴아. 어? 방금 누구랑 눈 마주친 것 같은데.', '얼굴이 나왔다! 아니, 물건이지. 물건에 얼굴이 왜 있어.'], wet: ['위이잉. 물방울들이 소풍 가네.', '뽀송해진다. 이불이었으면 벌써 누웠어.'], fade: ['색이 돌아온다! 여행 잘 다녀왔니.', '칠하니까 누구 닮았는데. 누구더라. 매일 보는 얼굴인데.'], dull: ['뽀드득. 한 번 더. 뽀드득. 한 번만 더.', '눈부셔. 눈을 못 감겠어. 원래도 못 감지만.'],
+  tag: ['찌이익! 오늘 제일 좋은 소리야.', '딱지가 떨어졌어. 내 등에 붙이지는 마.'], gold: ['반짝. 다친 데가 제일 멋있어졌어.', '금값은 내 월급에서 빼 줘. 월급은 없어.'],
+  soakWait: ['약이 일하는 중이야. 우리는 쉬자. 너도 쉬어. 나는 아까부터 쉬고 있어.', '부글부글. 녹이 반성하는 소리야. 셋만 세자. 하나, 둘, 둘 반.'],
+  hit: ['땅! 펴졌다. 대장간 사카라고 불러 줘. 네가 했지만.', '정확해! 나 깜짝 놀랐어. 얼굴 봐. 놀란 얼굴이야.', '땅! 내 걱정도 좀 펴 줘.'], miss: ['깡. 그건 물건 마음에 안 들었대.', '조금 빨랐나? 느렸나? 나는 눈 감고 있었어.', '동그라미가 작을 때야. 동그라미가 작을 때. 내가 두 번 말했다.'],
+  found: ['찾았다! 글씨가 참 잘생겼네. 누가 썼지.', '여기도 낙서가 있어! 범인은 꼬리로 쓴 것 같아.', '이런 데다 낙서를. 참 나쁜… 잘 쓴 낙서다.', '어, 그건… 모르는 낙서야. 처음 봐. 정말이야.'], tight: ['꽉! 이제 안 덜렁거려.', '빙글빙글 보다가 내가 어지러워. 물 좀.', '반대로 돌리면 풀려. 내가 해 봐서 알아. 가게 문이 떨어졌어.'],
+  stuck: ['착! 감쪽같아. 아무도 모를 거야. 너랑 나랑 물건만 알아.', '딱 맞아. 퍼즐 선생님이네.', '그 조각, 내가 간식으로 먹을 뻔했어.'], off: ['거기 아니래. 물건이 고개를 저었어.', '비슷한데 달라. 나랑 내 사촌처럼.'],
+  stuckTag: ['딱지가 나한테 붙었어. 사카 아님이래. 나 사카인데. 맞나.', '이마가 무거워. 뭐라고 쓰여 있어? 좋은 말이지?'], tagOff: ['찌익. 시원하다. 나 이제 자유야.'],
+  put: ['좋은 자리야. 햇빛도 들고. 바닷속이지만.', '하나 더 늘었다. 나란히 두니까 가족사진 같아. 왜지.', '진열장이 나를 보는 것 같아. 전부 다. 동시에.']
+};
+const STORIES = [ // 여러 번에 나눠서 하는 긴 수다
+  ['내 사촌 얘기 해 줄까. 안 물어봤어도 해 줄게.', '사촌은 바위랑 똑같이 생겼어. 숨바꼭질을 진짜 잘해.', '어느 날 숨었는데 아무도 못 찾았어.', '그게 4억 년 전이야. 아직 숨어 있어.', '…근데 우리 가게 문 앞 바위, 가끔 재채기해.'],
+  ['어제 손님이 왔었어. 한 시간이나 구경했어.', '내가 어서 오세요, 하니까 깜짝 놀라는 거야.', '장식품인 줄 알았대. 가격도 물어봤대.', '…좀 비싸게 불렀어. 기분이 좋아서.'],
+  ['내가 가게를 왜 열었게?', '원래는 낮잠을 자고 있었어. 여기서.', '자고 일어났더니 사람들이 줄을 서 있더라.', '그래서 사장이 됐어. 인생 모르는 거야.'],
+  ['나 운동 시작했어.', '매일 아침 눈을 떠. 그게 운동이야.', '내일은 두 번 떠 볼 거야. 무리하는 거 아니야. 나를 이기는 거지.'],
+  ['비밀 하나 말해 줄게. 가까이 와 봐.', '더. 더. 조금만 더.', '너무 가깝다. 조금만 뒤로.', '…까먹었어. 좋은 비밀이었는데.'],
+  ['문어한테 악수하는 법을 배웠어.', '여덟 번 하더라. 점심시간이 끝났어.', '나는 손이 없어서 이마로 했어. 여덟 번.', '지금도 이마가 공손해.'],
+  ['나 사실 화난 적 있어. 딱 한 번.', '누가 내 간식을 먹었거든. 엄청 화를 냈어.', '근데 아무도 몰랐어. 얼굴이 이래서.', '그래서 글로 썼어. 화남. 이라고.', '다들 잘 쓴다고 칭찬해 줘서 풀렸어.'],
+  ['퀴즈 낼게. 아침에는 무표정, 점심에는 무표정, 저녁에는?', '…힌트. 나야.', '정답은 저녁밥. 저녁에는 밥 먹어야지.', '표정 얘기인 줄 알았지? 나도 그랬어.'],
+  ['가위바위보를 연습하는 중이야.', '나는 손이 없어서 늘 이마를 내.', '이마는 보도 이기고 가위도 이겨. 내가 정했어.', '아직 진 적 없어. 아무도 나랑 안 해.'],
+  ['눈싸움 대회에 나갔었어. 상대는 돌이었어.', '하루가 지나고, 이틀이 지나고.', '돌이 먼저 굴러갔어. 내가 이겼어.', '상품은 그 돌이었어. 지금 저기 문 받치고 있어.'],
+  ['우리 가게는 월급날이 있어. 매달 있어.', '월급이 없을 뿐이야.', '대신 마음을 줘. 두 손으로 받아야 돼.', '나는 손이 없어서 아직 못 받았어.'],
+  ['나 머리 했어. 아무도 못 알아봐.', '미용실에 갔더니 어디를 자를까요, 하는 거야.', '둘이서 한참 찾았어. 머리카락을.', '결국 차만 마시고 왔어. 계산은 했어.'],
+  ['옛날에는 나도 잘나갔어. 공룡보다 선배야.', '공룡이 나한테 인사하고 다녔어. 아마.', '나는 인사를 받았어. 아마.', '공룡이 너무 커서 발밖에 못 봤거든.', '발은 친절했어.'],
+  ['아침에 거울을 봤는데 너무 놀랐어.', '어제랑 똑같이 생긴 거야.', '그제랑도 똑같아. 이 정도면 재능이지.'],
+  ['미역국을 끓였는데 맛이 이상했어.', '소금을 더 넣었지. 그래도 이상해.', '알고 보니 그냥 바다였어.', '나 국 안에 살고 있었어.'],
+  ['옆 가게 소라 아저씨가 이사 갔어.', '집을 통째로 들고 갔어. 좋겠다.', '근데 어제 그 집이 혼자 걸어오더라.', '안에 게가 살고 있었어. 요즘 집 구하기 힘들대.'],
+  ['나 수영 배울까 봐.', '물고기가 왜 배우냐고? 나 여태 그냥 떠 있었어.', '4억 년 동안 들킨 적 없어. 비밀이야.'],
+  ['어제 꿈에 물건들이 다 나한테 아빠라고 했어.', '이상하지. 하나도 안 닮았는데.', '…안 닮았지? 왜 대답을 안 해.']
+];
+const MUMBLE = ['읍읍.', '으브브브.', '(물건이 조금 움직였다.)', '읍. 거기. 거기 좋… 읍.', '(아무도 없는데 누가 시원하다고 했다.)', '브브. 밤브.'];
+const PET = ['…좋다. 일하지 말고 이것만 해.', '골골골. 나 고양이 아니야. 골골.', '거기. 거기가 볼이고 이마고 배야. 다 거기야.', '지금 엄청 녹고 있어. 안 보이지? 속으로 녹아.', '손님, 이건 서비스예요. 네가 나한테.', '계속해. 하던 말도 까먹었어. 하던 말 많았는데.'];
+const ON_SAKA = { // 도구를 사카에게 써 보면
+  chip: ['나한테는 안 붙어 있어. 아마. 등은 확인 안 해 봤어.', '긁긁. 어, 거기 시원하다. 조금 왼쪽.'], dust: ['간지러워! 웃음 참는 중이야. 티 안 나지? 에… 에…', '나 먼지 아니야. 먼지 쌓인 사장이야. 에… 에…'], tag: ['아야. 그건 딱지가 아니라 볼이야.', '쭈욱. 늘어난다. 내 볼도 비매품이야.'],
+  soak: ['초록 사카가 됐어. 나 이제 미역 친구야.', '꾸덕해. 나 녹슨 거 아니야. 원래 이 색이야.'], rust: ['아야야. 까칠해. 근데 피부가 좋아질 것 같기도 해.', '벅벅. 때밀이는 이만 원이야. 내가 받을게.'], dent: ['땅! …방금 별 봤어. 예쁘더라.', '땅! 나는 안 찌그러져. 이미 납작해.', '나 펴지면 길어져. 그럼 가게 천장 닿아.'],
+  grime: ['거품 수염이다. 사장님 같지? 아, 사장이지.', '몽글몽글. 나도 되살려 줄 거야?'], foam: ['으푸푸. 비 온다. 가게 안인데.', '시원하다. 아, 나 원래 물에 살지. 깜빡했어.'], wet: ['우와아아. 볼이 펄럭여. 얼굴이 깃발이 됐어.', '위이잉. 말을 하면 떨려어어어.'], spot: ['너무 가까워. 내 얼굴 지금 엄청 크지.', '뭐 찾았어? 내 표정? 그건 나도 못 찾았어.'],
+  screw: ['빙글. 나 나사 없어. 그래서 가끔 이런가 봐.', '돌리지 마. 아니 한 바퀴만 더.'], piece: ['풀 발랐어? 이제 나 여기서 못 떠나. 원래도 안 떠났지만.', '우리 붙었어. 이제 영원한 동업자야.'], gold: ['금색이다. 나 비싸졌어. 얼마부터 시작할까.', '부자 얼굴이 됐어. 마음도 부자야.'], fade: ['볼터치다! 나 오늘 어디 가?', '색깔이 생겼어. 거울 줘. 아, 거울도 나 닮았지.'], dull: ['반짝. 손님들 눈부시겠다.', '이마가 빛나. 불 끄고 일해도 되겠어.']
+};
+const SCRIBBLES = ['밤바', '사카 왔다 감', '나 아님', '배고파', '여기 말고 옆', '사장님 최고', '보지 마', '쉿', '4억 년 1반', '간식 어디'];
+
+/* ---------- 작업 중인 물건 ---------- */
+const S = 440, K = 2, CELL = 10, N = S / CELL; // 물건 그림의 크기, 선명도, 닦인 정도를 재는 칸
+const sheet = (w = S * K, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function onto(c, f) { const old = ctx; ctx = c.getContext('2d'); ctx.save(); ctx.setTransform(K, 0, 0, K, S * K / 2, S * K / 2); f(ctx); ctx.restore(); ctx = old; return c; }
+const NONE = { a: -1 };
+function drawClean(item, o) { item.draw(o); if (item.cracks) goldLines(item.cracks.map(resample), null); if (item.steps.includes('screw')) item.screws.forEach(([x, y]) => drawScrew(x, y, 1)); }
+function resample(l) { const out = []; for (let i = 0; i < l.length - 1; i++) { const [a, b] = [l[i], l[i + 1]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 7); for (let k = 0; k < n; k++) out.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)]); } out.push(l[l.length - 1]); return out; }
+function goldLines(lines, done) { // done이 없으면 모두 메운 모습
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const draw = (l, from, to, w, c) => { ctx.beginPath(); l.slice(from, to + 1).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke(); };
+  lines.forEach((l, n) => {
+    if (done) { draw(l, 0, l.length - 1, 7, '#4A4038'); }
+    for (const [w, c] of [[11, '#9A6A1E'], [7, '#F2C14E']]) for (let i = 0; i < l.length - 1; i++) if (!done || (done[n][i] && done[n][i + 1])) draw(l, i, i + 1, w, c);
+  });
+}
+const thumbs = {};
+function thumb(item) { if (!thumbs[item.id]) { const big = onto(sheet(), () => drawClean(item, NONE)), c = sheet(200); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, 200, 200); thumbs[item.id] = c; } return thumbs[item.id]; }
+
+function drawScrew(x, y, f) { // f: 조인 정도 (0 = 덜렁, 1 = 꽉)
+  const k = 1.75 - f * 0.75; if (f < 1) P(ell(x + 5 * (1 - f) + 2, y + 9 * (1 - f) + 2, 11), 'rgba(25,20,20,.35)', null);
+  at(x, y - 5 * (1 - f), k * 0.85, f * TUNE.turns * Math.PI * 2 + 0.6, () => { P(ell(0, 0, 11), '#D5DCE0', INK, 3.5); P('M-7 0 H7 M0 -7 V7', null, '#5B6670', 3.2); });
+}
+function drawDent(d, live) {
+  const k = 0.55 + d.hp / TUNE.dentHits * 0.45;
+  at(d.x, d.y, k, 0, () => { P('M-25 -3 Q-20 -20 2 -18 Q26 -17 25 1 Q20 19 -3 17 Q-26 15 -25 -3Z', 'rgba(40,28,20,.42)', INK, 3.5); P('M-14 9 Q2 16 16 6', null, 'rgba(255,255,255,.6)', 4); P('M-10 -7 L0 2 L9 -6', null, INK, 3); });
+  if (live) { const u = ringAt(d), good = inBeat(u); P(ell(d.x, d.y, 24), null, 'rgba(255,255,255,.75)', 3); P(ell(d.x, d.y, lerp(62, 10, u)), null, INK, 9); P(ell(d.x, d.y, lerp(62, 10, u)), null, good ? '#7BE08A' : '#FFD166', 5.5); }
+}
+const ringAt = d => (time * TUNE.beat + d.ph) % 1, inBeat = u => u > 0.6 && u < 0.9;
+function makePieces(job) { // 조각이 툭 떨어진다
+  const rnd = seeded(job.item.id.length * 77 + job.item.id.charCodeAt(1)), inside = (x, y) => { const i = Math.floor((x + S / 2) / CELL), j = Math.floor((y + S / 2) / CELL); return i >= 0 && j >= 0 && i < N && j < N && job.mask[j * N + i]; };
+  const shot = onto(sheet(), () => bare(job)), to = [[-166, 148], [166, 148], [-172, 64], [172, 64], [-60, 156], [60, 156]]; job.pieces = [];
+  for (let t = 0; t < 900 && job.pieces.length < TUNE.shards; t++) {
+    const hx = -150 + rnd() * 300, hy = -150 + rnd() * 300; if (![[0, 0], [26, 0], [-26, 0], [0, 26], [0, -26]].every(([a, b]) => inside(hx + a, hy + b)) || job.pieces.some(p => Math.hypot(p.hx - hx, p.hy - hy) < 88)) continue;
+    const d = 'M' + Array.from({ length: 7 }, (_, i) => { const a = i * 0.8976 + rnd() * 0.5, q = 29 + rnd() * 15; return `${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}`; }).join('L') + 'Z';
+    const c = sheet(100 * K), old = ctx; ctx = c.getContext('2d'); ctx.setTransform(K, 0, 0, K, 50 * K, 50 * K); ctx.save(); ctx.clip(path(d)); ctx.fillStyle = '#6B5C4C'; ctx.fillRect(-50, -50, 100, 100); ctx.drawImage(shot, -S / 2 - hx, -S / 2 - hy, S, S); ctx.restore(); P(d, null, INK, 4); ctx = old;
+    const [tx, ty] = to[job.pieces.length]; job.pieces.push({ hx, hy, x: hx, y: hy, tx, ty, d, c, r: 0, tr: (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 1.4), on: false });
+  }
+  if (!job.pieces.length) job.pieces.push({ hx: 0, hy: 0, on: true });
+  sfx.drop(); job.wobV += 0.06;
+}
+function startStep() { job.hintT = 0; job.hinted = false; job.wait = 0; if (stepOf(job) === 'piece' && !job.pieces) makePieces(job); }
+function newJob(item, step = 0) {
+  const rnd = seeded([...item.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)), r = (a, b) => a + rnd() * (b - a);
+  const job = { item, step: 0, st: 'drop', t: 0, layers: {}, chips: [], tags: [], a: -1, open: 0, openTo: 0, shut: -1, wob: 0, wobV: 0, sneezed: false, popN: 0, hintT: 0, hinted: false, wait: 0, pieces: null };
+  job.dents = (item.steps.includes('dent') ? item.dents : []).map(([x, y], i) => ({ x, y, hp: TUNE.dentHits, ph: i * 0.37 })); job.turns = (item.steps.includes('screw') ? item.screws : []).map(() => 0);
+  job.order = [...item.steps];
+  job.clean = onto(sheet(), () => item.draw(NONE));
+  const fat = (d, color) => { // 물건보다 d만큼 부푼 모양
+    const c = sheet(), g = c.getContext('2d'); for (let i = 0; i < 20; i++) { const q = i * Math.PI / 10; g.drawImage(job.clean, Math.cos(q) * d * K, Math.sin(q) * d * K); }
+    g.drawImage(job.clean, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, S * K, S * K); g.globalCompositeOperation = 'source-over'; return c;
+  };
+  const data = job.clean.getContext('2d').getImageData(0, 0, S * K, S * K).data;
+  job.mask = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) job.mask[y * N + x] = data[(((y + 0.5) * CELL * K | 0) * S * K + ((x + 0.5) * CELL * K | 0)) * 4 + 3] > 120 ? 1 : 0;
+  const inside = []; job.mask.forEach((m, i) => { if (m) inside.push([(i % N + 0.5) * CELL - S / 2, (Math.floor(i / N) + 0.5) * CELL - S / 2]); });
+  const spot = () => inside[Math.floor(rnd() * inside.length)];
+  job.spots = [];
+  if (item.steps.includes('spot')) for (let t = 0; t < 600 && job.spots.length < TUNE.doodles; t++) { const [x, y] = spot(); if (Math.hypot(x, y) < 150 && !job.spots.some(o => Math.hypot(o.x - x, o.y - y) < 74)) job.spots.push({ x, y, r: r(-0.35, 0.35), p: 0, text: SCRIBBLES[Math.floor(rnd() * 3.3 + job.spots.length * 3) % SCRIBBLES.length] }); }
+  const coat = (grow, base, paint) => { // 물건을 덮는 한 겹
+    const skin = onto(fat(grow, base), g => { g.globalCompositeOperation = 'source-atop'; paint(g); });
+    if (!grow) return skin;
+    const c = fat(grow + 4, INK); c.getContext('2d').drawImage(skin, 0, 0); return c;
+  };
+  const blobs = (g, n, a, b, colors) => { for (let i = 0; i < n; i++) { const [x, y] = spot(); g.fillStyle = colors[i % colors.length]; g.beginPath(); const k = r(a, b); for (let j = 0; j <= 10; j++) { const q = j * Math.PI / 5, w = k * r(0.75, 1.2); g.lineTo(x + Math.cos(q) * w, y + Math.sin(q) * w * 0.8); } g.fill(); } };
+  const make = {
+    dull: () => coat(0, 'rgba(92,80,66,.5)', g => { g.globalAlpha = 0.16; blobs(g, 26, 12, 34, ['#3B3128', '#8B7A64']); }),
+    grime: () => { const [a, b] = item.grime || ['#6B5A44', '#4E4133']; return coat(3, a, g => { blobs(g, 34, 18, 46, [b, a, '#7E6B50']); g.globalAlpha = 0.5; blobs(g, 30, 4, 11, ['#3A3027', '#8F7B5D']); g.strokeStyle = b; g.lineWidth = 7; g.lineCap = 'round'; for (let i = 0; i < 12; i++) { const [x, y] = spot(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + r(-3, 3), y + r(24, 60)); g.stroke(); } }); },
+    rust: () => { const [a, b] = item.rust; return coat(4, a, g => { blobs(g, 44, 14, 40, [b, a, mix(a, '#E6A66A', 0.35)]); blobs(g, 90, 2, 6, [mix(b, '#000000', 0.25), mix(a, '#FFFFFF', 0.25)]); }); },
+    dust: () => coat(8, '#B3AC9D', g => { blobs(g, 46, 16, 44, ['#C4BDAF', '#A29A8A', '#B9B2A3']); g.lineWidth = 2.5; g.lineCap = 'round'; for (let i = 0; i < 46; i++) { const [x, y] = spot(); g.strokeStyle = i % 2 ? '#8C8576' : '#D8D2C5'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + r(-16, 16), y + r(-16, 16), x + r(-24, 24), y + r(-14, 14)); g.stroke(); } blobs(g, 60, 1.5, 4, ['#DAD5C9', '#8C8576']); }),
+    foam: () => sheet(), soak: () => sheet(),
+    fade: () => coat(0, 'rgba(199,192,179,.8)', g => { g.globalAlpha = 0.3; blobs(g, 24, 12, 34, ['#DAD4C7', '#A79F90']); }),
+    wet: () => coat(0, 'rgba(120,185,212,.3)', g => { for (let i = 0; i < 95; i++) { const [x, y] = spot(), q = r(3, 9); g.beginPath(); g.ellipse(x, y, q, q * 1.25, 0, 0, 7); g.fillStyle = 'rgba(190,231,246,.92)'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = '#4E93AE'; g.stroke(); g.beginPath(); g.arc(x - q * 0.3, y - q * 0.4, q * 0.28, 0, 7); g.fillStyle = '#fff'; g.fill(); } })
+  };
+  for (const k of LAYER) if (item.steps.includes(k)) {
+    const g = new Float32Array(N * N);
+    if (k !== 'foam' && k !== 'soak') job.mask.forEach((m, i) => { if (m) g[i] = 1; });
+    job.layers[k] = { c: make[k](), g, sum: inside.length, left: 1, fade: 1 };
+  }
+  if (item.steps.includes('chip')) {
+    const kinds = ['barn', 'barn', 'star', 'barn', 'shell', 'weed', 'barn', 'shell', 'crab'];
+    for (let n = 0, tries = 0; n < TUNE.chips && tries < 400; tries++) { const [x, y] = spot(); if (job.chips.some(c => Math.hypot(c.x - x, c.y - y) < 56) || Math.hypot(x, y) > 165) continue; job.chips.push({ x, y, kind: kinds[n % kinds.length], r: r(-0.5, 0.5), s: r(0.85, 1.15), hp: TUNE.chipHits, wob: 0, rub: 0 }); n++; }
+  }
+  if (item.tags && item.steps.includes('tag')) job.tags = item.tags.map(([x, y, w, h, rot, text]) => ({ x, y, w, h, rot, text, f: 0, gone: false }));
+  if (item.cracks) { job.lines = item.cracks.map(resample); job.gold = job.lines.map(l => l.map(() => false)); }
+  job.before = onto(sheet(), () => { ctx.drawImage(compose(job, sheet()), -S / 2, -S / 2, S, S); });
+  while (job.step < step && job.step < item.steps.length - 1) { clearStep(job, item.steps[job.step]); job.step++; }
+  return job;
+}
+function clearStep(job, k) { // 이 단계를 모두 끝낸 것으로 만든다
+  if (k === 'chip') job.chips = []; else if (k === 'tag') job.tags.forEach(t => { t.gone = true; }); else if (k === 'gold') job.gold.forEach(l => l.fill(true)); else if (k === 'dent') job.dents = []; else if (k === 'spot') job.spots = []; else if (k === 'screw') job.turns.fill(TUNE.turns); else if (k === 'piece') job.pieces = []; else job.layers[k].fade = 0;
+  if (k === 'grime') fillFoam(job);
+}
+const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('');
+function foamDab(job, x, y) { // 거품 한 덩이
+  const g = job.layers.foam.c.getContext('2d'), r = rand(10, 20), px = (x + S / 2) * K, py = (y + S / 2) * K;
+  g.beginPath(); g.arc(px, py, r * K, 0, 7); g.fillStyle = '#FDFEFF'; g.fill(); g.lineWidth = 2.5 * K / 2; g.strokeStyle = '#B9D5DE'; g.stroke();
+  g.beginPath(); g.arc(px - r * 0.3 * K, py - r * 0.35 * K, r * 0.25 * K, 0, 7); g.fillStyle = '#DDF1F7'; g.fill();
+}
+function fillFoam(job) { const f = job.layers.foam; if (!f) return; job.mask.forEach((m, i) => { if (!m) return; if (f.g[i] < 0.5) foamDab(job, (i % N + Math.random()) * CELL - S / 2, (Math.floor(i / N) + Math.random()) * CELL - S / 2); f.g[i] = 1; }); }
+function compose(job, c) { // 지금 모습을 한 장으로
+  return onto(c, () => { bare(job); job.chips.forEach(drawChip); });
+}
+function bare(job) { // 물건과 그 위에 쌓인 것 (따개비 빼고)
+  ctx.drawImage(job.clean, -S / 2, -S / 2, S, S);
+  if (job.lines) goldLines(job.lines, job.gold);
+  job.dents.forEach(d => drawDent(d)); if (job.turns.length) job.item.screws.forEach(([x, y], i) => drawScrew(x, y, job.turns[i] / TUNE.turns));
+  for (const k of LAYER) {
+    if (k === 'dust') job.tags.forEach(drawTag);
+    const l = job.layers[k]; if (!l || l.fade <= 0) continue;
+    ctx.globalAlpha = l.fade; ctx.drawImage(l.c, -S / 2, -S / 2, S, S); ctx.globalAlpha = 1;
+  }
+  if (!job.layers.dust) job.tags.forEach(drawTag);
+}
+function drawTag(t) { // 떼는 만큼 접혀 넘어가는 딱지
+  if (t.gone) return;
+  at(t.x, t.y, 1, t.rot, () => {
+    const x0 = -t.w / 2, fold = x0 + t.w * t.f * 0.86, flap = Math.min(t.w * t.f * 0.86, t.w - (fold - x0));
+    ctx.save(); ctx.beginPath(); ctx.rect(fold, -t.h, t.w * 2, t.h * 2); ctx.clip();
+    P(`M${x0} ${-t.h / 2} H${-x0} V${t.h / 2} H${x0}Z`, '#FFE38F', INK, 4); P(`M${x0 + 7} ${-t.h / 2 + 7} H${-x0 - 7} V${t.h / 2 - 7} H${x0 + 7}Z`, null, '#D2432F', 2.5);
+    label(t.text, 0, 1, Math.min(t.h * 0.46, (t.w - 24) / t.text.length * 1.15), '#A8321F', null); ctx.restore();
+    if (flap > 2) P(`M${fold} ${-t.h / 2} L${fold + flap} ${-t.h / 2 - 9} V${t.h / 2 - 5} L${fold} ${t.h / 2}Z`, '#FFF8E0', INK, 4);
+    else P(`M${x0} ${-t.h / 2} l15 0 l-15 15Z`, '#FFF8E0', INK, 3);
+  });
+}
+function drawChip(c) {
+  at(c.x + Math.sin(time * 55) * c.wob * 4, c.y, c.s, c.r + Math.sin(time * 48) * c.wob * 0.16 + (TUNE.chipHits - c.hp) * 0.12, () => CHIP[c.kind]());
+}
+const CHIP = {
+  barn() { for (const [x, y, k] of [[-14, 9, 0.8], [15, 8, 0.75], [0, -6, 1]]) at(x, y, k, 0, () => { P('M-25 18 L-12 -16 H12 L25 18 Q0 27 -25 18Z', '#E4DCCB', INK, 4); P('M-9 -8 L-15 16 M9 -8 L15 16 M0 -8 V20', null, '#A99F8C', 3); P(ell(0, -16, 12, 6), '#5B5148', INK, 3.5); }); },
+  star() { P('M0 -32 Q7 -10 30 -10 Q14 4 20 28 Q0 14 -20 28 Q-14 4 -30 -10 Q-7 -10 0 -32Z', '#F08A5B', INK, 4.5); for (const [x, y] of [[0, -14], [13, -4], [8, 12], [-8, 12], [-13, -4]]) P(ell(x, y, 2.6), '#FFD9B8', null); },
+  shell() { P('M0 24 C-38 14 -34 -28 0 -28 C34 -28 38 14 0 24Z', '#F3B8B0', INK, 4.5); P('M0 22 V-25 M0 22 L-18 -20 M0 22 L18 -20', null, '#C97F78', 3); P('M-10 22 H10 L7 31 H-7Z', '#F3B8B0', INK, 4); },
+  weed() { for (const [x, k] of [[-10, 1], [10, -1], [0, 1]]) P(`M${x} 30 Q${x - 20 * k} 8 ${x} -8 Q${x + 18 * k} -24 ${x - 4 * k} -40`, null, INK, 15); for (const [x, k] of [[-10, 1], [10, -1], [0, 1]]) P(`M${x} 30 Q${x - 20 * k} 8 ${x} -8 Q${x + 18 * k} -24 ${x - 4 * k} -40`, null, '#5E9A5B', 8); },
+  crab(walk = 0) { for (const k of [-1, 1]) { for (const i of [0, 1, 2]) P(`M${k * 16} ${6 + i * 5} L${k * (34 + Math.sin(walk + i * 2) * 4)} ${14 + i * 7 + Math.cos(walk + i * 2) * 4}`, null, INK, 5); P(`M${k * 18} -6 Q${k * 36} -10 ${k * 34} -24`, null, INK, 6); P(ell(k * 34, -28, 9, 8), '#E2604C', INK, 4); } P(ell(0, 2, 26, 19), '#E2604C', INK, 4.5); for (const k of [-8, 8]) { P(ell(k, -6, 6), '#fff', INK, 2.5); P(ell(k, -6, 2.6), INK, null); } P('M-4 7 H4', null, INK, 3); }
+};
+
+/* ---------- 도구 그림 (닿는 곳이 0, 0) ---------- */
+const ART = {
+  chip() { at(0, 0, 1, 0.6, () => { P('M-7 -46 H7 V-126 Q0 -134 -7 -126Z', '#C4683F', INK, 4); P('M-24 0 H24 L15 -46 H-15Z', '#C9D2D7', INK, 4); P('M-15 -12 H15', null, '#fff', 4); }); },
+  dust() { at(0, 0, 1, 0.55, () => { P('M-7 -62 H7 L10 -128 Q0 -138 -10 -128Z', '#C4683F', INK, 4); P('M-17 -40 H17 V-64 H-17Z', '#E8B94E', INK, 4); P('M-17 -40 H17 Q36 -12 26 10 Q0 18 -26 10 Q-36 -12 -17 -40Z', '#F3E4C6', INK, 4); P('M-12 -28 L-17 4 M0 -28 V8 M12 -28 L17 4', null, '#C9B489', 3); }); },
+  tag() { at(0, 0, 1, 0.5, () => { P('M0 0 Q-19 -56 -8 -124 H8 Q19 -56 0 0Z', '#AEB8BE', INK, 4); P('M0 -14 Q-7 -58 0 -106 Q7 -58 0 -14Z', '#3C5E59', INK, 3); }); },
+  rust() { at(0, 0, 1, 0.22, () => { for (let i = -4; i < 5; i++) P(`M${i * 7} -12 L${i * 8} 9`, null, '#E8B94E', 4); P('M-40 -12 H40 V-36 Q0 -50 -40 -36Z', '#8A5A3A', INK, 4); P('M-28 -24 H28', null, '#B9855B', 4); }); },
+  grime() { at(0, 0, 1, 0.15, () => { P('M-36 -10 Q-38 -46 0 -46 Q38 -46 36 -10Z', '#F7D25C', INK, 4); for (const [x, y] of [[-16, -28], [8, -34], [20, -20], [-4, -20]]) P(ell(x, y, 3.5), '#D9A93B', null); for (const [x, y, r] of [[-28, -2, 12], [-8, 3, 15], [14, 2, 13], [30, -4, 10]]) P(ell(x, y, r), '#fff', INK, 3.5); }); },
+  foam() { at(0, 0, 1, 0, () => { P('M14 -84 Q60 -120 74 -78', null, INK, 17); P('M14 -84 Q60 -120 74 -78', null, '#9AA6AE', 9); P('M-34 -58 Q0 -100 34 -58 Q0 -46 -34 -58Z', '#C9D2D7', INK, 4); for (let i = -2; i < 3; i++) P(`M${i * 11} ${-46 + (time * 120 + i * 17) % 20} V${-30 + (time * 120 + i * 17) % 20}`, null, '#6FC3E0', 5); }); },
+  soak() { at(0, 0, 1, 0.5, () => { P('M-20 -44 H20 V-96 Q20 -106 10 -106 H-10 Q-20 -106 -20 -96Z', '#8CC98F', INK, 4); P('M-20 -62 H20 V-86 H-20Z', '#FFF6E3', INK, 3); P('M-9 -74 H9', null, '#3E7F52', 4); P('M-8 -44 H8 V-26 H-8Z', '#FFF6E3', INK, 4); P('M-13 -26 H13 Q17 -8 0 3 Q-17 -8 -13 -26Z', '#5FAF6C', INK, 4); }); },
+  wet() { at(0, 0, 1, 0.1, () => { P('M4 -52 L18 -98 L42 -92 L34 -46Z', '#C4683F', INK, 4); P('M-22 -42 L-26 -14 H10 L14 -32 Q50 -22 54 -50 Q52 -80 14 -74 L-22 -60Z', '#F27D72', INK, 4); P('M-26 -62 L-32 -12 H-16 L-12 -60Z', '#C9D2D7', INK, 4); for (let i = 0; i < 3; i++) P(`M${-34 + i * 11} ${-4 + (time * 60 + i * 9) % 14} q5 5 0 10`, null, '#FFB45A', 4); }); },
+  dent() { at(0, 0, 1, hammer > 0 ? 0.25 : 0.75, () => { P('M-6 -30 H6 V-122 Q0 -130 -6 -122Z', '#8A5A3A', INK, 4); P('M-30 -4 H-8 L30 -14 V-34 L-8 -40 H-30Z', '#AEB8BE', INK, 4); }); },
+  spot() { at(0, -34, 1, 0, () => { P('M20 22 L46 54', null, INK, 17); P('M20 22 L46 54', null, '#8A5A3A', 9); P(ell(0, 0, 31), '#CDEBF0', INK, 4); P(ell(0, 0, 31), null, '#E8B94E', 5); P('M-16 -8 Q-10 -20 4 -20', null, '#fff', 5); }); },
+  screw() { at(0, 0, 1, 0.5, () => { P('M-5 0 H5 V-58 H-5Z', '#AEB8BE', INK, 4); P('M-13 -58 H13 L16 -112 Q0 -124 -16 -112Z', '#D9665B', INK, 4); P('M-5 -66 V-106 M5 -66 V-106', null, '#F4A79C', 3.5); }); },
+  piece() { at(0, 0, 1, 0.45, () => { P('M-18 -38 H18 V-104 H-18Z', '#FFF6E3', INK, 4); P('M-18 -58 H18 V-86 H-18Z', '#5FA3B5', INK, 3); P('M-18 -38 H18 L6 -16 H-6Z', '#FFD166', INK, 4); P('M-4 -16 H4 L2 0 H-2Z', '#FFF6E3', INK, 3.5); }); },
+  fade() { at(0, 0, 1, 0.6, () => { P('M-5 -40 H5 L8 -124 Q0 -132 -8 -124Z', '#F2C14E', INK, 4); P('M-10 -38 H10 V-54 H-10Z', '#C9D2D7', INK, 4); P('M-10 -38 H10 Q16 -14 0 4 Q-16 -14 -10 -38Z', '#F27D72', INK, 4); P('M-7 -16 Q0 -8 8 -18', null, '#FFD166', 5); }); },
+  gold() { at(0, 0, 1, 0.6, () => { P('M-5 -30 H5 L7 -124 Q0 -132 -7 -124Z', '#5E8FA8', INK, 4); P('M-7 -28 H7 V-42 H-7Z', '#C9D2D7', INK, 4); P('M-7 -28 H7 Q10 -12 0 2 Q-10 -12 -7 -28Z', '#F2C14E', INK, 4); }); },
+  dull() { P('M-40 -8 Q-46 -38 -14 -36 Q0 -52 18 -36 Q48 -38 40 -6 Q46 18 16 16 Q0 26 -16 16 Q-44 18 -40 -8Z', '#F2A0A0', INK, 4); P('M-22 -12 Q-4 -24 4 -4 M14 -18 Q24 -8 16 4', null, '#C96F72', 4); }
+};
+
+const ICON = { rust: [62, 80, 1.25], grime: [62, 84, 1.25], dull: [62, 70, 1.25], foam: [50, 108, 0.82], wet: [56, 102, 0.95], dent: [22, 92, 0.82], spot: [54, 92, 1.1], soak: [28, 108, 0.9], piece: [30, 108, 0.9], screw: [30, 108, 0.86] };
+let hammer = 0;
+
+/* ---------- 저장 ---------- */
+let done = [], job = null, view = null, tool = '';
+function load() {
+  let s = {}; try { s = JSON.parse(store.get('saka-antique-save')) || {}; } catch { /* 망가진 기록은 버린다 */ }
+  done = Array.isArray(s.done) ? ITEMS.map(i => i.id).filter(id => s.done.includes(id)) : [];
+  const now = s.now && byId(s.now.id); return now ? { item: now, step: s.now.v !== 3 ? 0 : clamp(Number(s.now.step) || 0, 0, now.steps.length - 1) } : null;
+}
+function save() { // saka-antique-best: 되살린 물건 수
+  store.set('saka-antique-save', JSON.stringify({ done, now: job && job.st !== 'done' ? { id: job.item.id, step: job.step, v: 3 } : null })); // v: 단계 구성이 바뀌면 올린다
+  if (done.length) store.set('saka-antique-best', String(done.length));
+}
+
+/* ---------- 화면 배치 ---------- */
+const V = {};
+function layout() {
+  const W = innerWidth, H = innerHeight, d = Math.min(2, devicePixelRatio || 1);
+  canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
+  const box = $('panel').getBoundingClientRect(), side = W > H && H <= 520, aw = side ? box.left : W, ah = side ? H : box.top, top = 60;
+  const s = Math.min(aw * 0.95, (ah - top) * (side ? 0.72 : 0.64)) / 400;
+  Object.assign(V, { W, H, d, aw, ah, top, s, ix: aw / 2, iy: ah - 192 * s });
+  V.bench = V.iy - 118 * s;
+  const room = V.bench - top;
+  V.sk = clamp(room / 200, 0.5, 1.15); V.sy = V.bench - 36 * V.sk;
+  V.sx = Math.max(78 * V.sk + 6, Math.min(aw * 0.24, V.ix - 250 * s)); if (aw > 760) V.sx = V.ix - 230 * s - 80 * V.sk;
+  const up = V.sy - 66 * V.sk - top - 6; V.rows = up > 96 ? 2 : 1; V.cols = 12 / V.rows;
+  V.cell = Math.max(0, Math.min((Math.min(aw, 900) - 20) / V.cols, up / V.rows - 10, 84));
+  placeSay();
+}
+function placeSay() {
+  const el = $('say'); if (el.hidden) return;
+  const alone = job && job.item.id === 'saka' && !view, x = alone ? V.ix - 40 : V.sx + 62 * V.sk, max = Math.min(330, V.aw - x - 12);
+  el.style.maxWidth = Math.max(130, max) + 'px';
+  const y = alone ? V.iy - 185 * V.s : V.sy - 22 * V.sk;
+  el.style.left = Math.min(x, V.aw - el.offsetWidth - 8) + 'px'; el.style.top = Math.max(V.top, y - el.offsetHeight) + 'px';
+}
+let sayT = 0, chatT = 2, chatQ = [];
+const hiding = () => !!(job && !view && job.item.id === 'saka' && job.st !== 'done' && job.st !== 'put'); // 사장님이 물건인 줄 모르고 닦는 중
+function say(text, raw) { // raw: 웅얼거림으로 바꾸지 않는다
+  if (!text) return; if (hiding() && !raw) text = deal(MUMBLE);
+  const el = $('say'); el.textContent = text;
+  el.hidden = false; sayT = clamp(1.6 + text.length * 0.085, 2.2, 6.5); chatT = TUNE.chat; $('news').textContent = text; placeSay();
+}
+let lastKind = '';
+function chatter() { // 쉬지 않고 떠드는 사카
+  if (hiding()) return say(Math.random() < 0.5 ? deal(job.item.talk) : deal(MUMBLE), true);
+  if (chatQ.length) return say(chatQ.shift());
+  const work = job && !view && job.st === 'work', q = Math.random(); let kind = q < 0.42 ? 'story' : q < 0.78 && work ? 'item' : 'idle'; if (kind === lastKind && kind !== 'idle') kind = work && kind !== 'item' ? 'item' : 'idle'; lastKind = kind;
+  if (kind === 'story') { chatQ = [...deal(STORIES)]; say(chatQ.shift()); } else say(deal(kind === 'item' ? job.item.talk : LINES.idle));
+}
+
+/* ---------- 사장님 사카와 놀기 ---------- */
+const kp = { sq: 0, spin: 0, flap: 0, foam: 0, wet: 0, green: 0, paint: 0, gold: 0, shine: 0, tag: null, rub: 0, last: -9 };
+const love = n => { for (let i = 0; i < n; i++) add({ k: 'heart', x: V.sx + rand(-60, 60) * V.sk, y: V.sy - rand(10, 50) * V.sk, vx: rand(-25, 25), vy: rand(-90, -45), size: rand(6, 12), life: rand(0.9, 1.6) }); };
+function atKeeper(x, y) { // 물건 좌표가 사장님 위인지
+  if (hiding() || (job && !view && job.item.id === 'saka' && job.st !== 'work')) return false;
+  const q = out(x, y), a = (q.x - V.sx) / V.sk, b = (q.y - V.sy) / V.sk; if (q.y > V.bench || (a / 76) ** 2 + (b / 66) ** 2 > 1) return false;
+  const m = job && job.mask, i = Math.floor((x + S / 2) / CELL), j = Math.floor((y + S / 2) / CELL); return !(m && i >= 0 && j >= 0 && i < N && j < N && m[j * N + i]);
+}
+function touchKeeper(len) { // 누르거나 문지를 때마다
+  kp.rub += len; const first = !len;
+  if (!tool) { if (kp.rub > 90) { kp.rub = 0; hold.pet = true; love(2); tone(rand(120, 140), rand(100, 115), 0.25, 'triangle', 0.12); kp.sq = Math.max(kp.sq, 0.5); if (time - kp.last > 3.4) { kp.last = time; say(deal(PET)); } } return; }
+  if (!first && kp.rub < 70) return; kp.rub = 0;
+  const t = tool, px = V.sx, py = V.sy, drops = (c, n) => { for (let i = 0; i < n; i++) add({ k: 'bit', x: px + rand(-60, 60) * V.sk, y: py + rand(-40, 30) * V.sk, vx: rand(-90, 90), vy: rand(-120, 20), g: 800, size: rand(2, 6), c, life: 0.6 }); };
+  if (t === 'tag' && kp.tag) { parts.push({ k: 'tag', tag: { ...kp.tag, f: 0, x: 0, y: 0 }, x: px, y: py - 30 * V.sk, vx: 150, vy: -300, g: 900, r: 0, vr: 5, life: 1.5, t: 0 }); kp.tag = null; sfx.rip(); kp.sq = 1; kp.last = time; say(deal(LINES.tagOff)); return; }
+  if (t === 'dust') { if (achoo <= 0) { achoo = 1.35; sfx.sniff(); } } else if (t === 'dent') { hammer = 0.16; sfx.boing(); kp.sq = 1.6; for (let i = 0; i < 5; i++) add({ k: 'glint', x: px + rand(-60, 60) * V.sk, y: py - 70 * V.sk, size: 14, life: 0.7 }); }
+  else if (t === 'grime') { kp.foam = 1; sfx.blub(); } else if (t === 'foam') { kp.foam = kp.green = kp.paint = kp.gold = 0; kp.wet = 1; drops('#8FD3EE', 10); hiss(2600, 0.2, 0.12); } else if (t === 'wet') { kp.wet = 0; kp.flap = 0.8; hiss(1500, 0.4, 0.2); }
+  else if (t === 'soak') { kp.green = 1; sfx.blub(); } else if (t === 'gold') { kp.gold = 1; sfx.gold(4); } else if (t === 'fade') { kp.paint = 1; sfx.blub(); } else if (t === 'dull') { kp.shine = 2.5; sfx.squeak(); for (let i = 0; i < 4; i++) add({ k: 'glint', x: px + rand(-60, 60) * V.sk, y: py + rand(-45, 10) * V.sk, size: 13, life: 0.5 }); }
+  else if (t === 'screw') { kp.spin = 1; sfx.tick(); } else if (t === 'rust' || t === 'chip') { sfx.scrape(); drops('#DDE2E4', 3); } else sfx.tap();
+  kp.sq = Math.max(kp.sq, 0.6); if (time - kp.last > 2.6) { kp.last = time; say(deal(ON_SAKA[t])); }
+}
+function dressKeeper() { // 사카 얼굴에 묻은 것들
+  if (kp.green) for (const [x, y, q] of [[-54, 20, 13], [-44, 32, 9], [56, 16, 11]]) P(ell(x, y, q, q * 0.8), '#7CC486', INK, 2.5);
+  if (kp.paint) for (const x of [-52, 52]) { P(ell(x, 16, 15, 10), '#F58F8F', null); P(`M${x - 7} 12 l4 8 M${x + 2} 12 l4 8`, null, '#D2605F', 2.5); }
+  if (kp.gold) { P('M-15 7 Q-28 2 -36 11 Q-24 15 -15 10 Q-5 13 0 9 Q5 13 15 10 Q24 15 36 11 Q28 2 15 7 Q5 4 0 8 Q-5 4 -15 7Z', '#F2C14E', INK, 2.5); }
+  if (kp.foam) for (const [x, y, q] of [[-50, 30, 13], [-34, 42, 15], [-14, 49, 15], [8, 50, 16], [28, 44, 14], [48, 32, 13], [-4, -56, 15], [14, -62, 12], [-20, -52, 11]]) { P(ell(x, y, q), '#fff', '#8FB6C4', 2.5); P(ell(x - q * 0.3, y - q * 0.3, q * 0.25), '#DDF1F7', null); }
+  if (kp.wet) for (const [x, y] of [[-60, -12], [-24, -38], [22, -42], [62, 2], [-14, -20]]) { const d = (time * 9 + x) % 14; P(`M${x} ${y + d - 7} q6 8 0 11 q-6 -3 0 -11Z`, '#9BE1F2', INK, 2); }
+  if (kp.shine > 0) P('M-46 -28 Q-34 -46 -14 -50', null, '#fff', 7);
+  if (kp.tag) at(4, -43, 0.5, -0.06, () => drawTag({ ...kp.tag, x: 0, y: 0, rot: 0, f: 0, gone: false }));
+}
+
+/* ---------- 진행 ---------- */
+const stepOf = j => j.item.steps[j.step];
+function begin(item, step = 0) {
+  job = newJob(item, step); view = null; tool = ''; save(); panel(); layout();
+  setTimeout(() => { if (job && job.item === item && job.st !== 'done') { chatQ = []; say(item.open, true); } }, 900);
+}
+function next() {
+  const item = ITEMS.find(i => !done.includes(i.id));
+  if (item) return begin(item);
+  job = null; save(); panel(); openShelf(true);
+}
+function finishStep() {
+  const k = stepOf(job); sfx.step(); buzz(20); sparkle(14);
+  if (k === 'grime') fillFoam(job);
+  kp.last = -9; job.step++;
+  if (job.step >= job.item.steps.length) { job.st = 'shine'; job.t = 0; tool = ''; hold = null; if (!done.includes(job.item.id)) { done.push(job.item.id); done = ITEMS.map(i => i.id).filter(id => done.includes(id)); } panel(); return; }
+  save(); tool = ''; hold = null; startStep(); panel();
+  say(deal(LINES.look[stepOf(job)]));
+}
+function choose(k) { if (!job || job.st !== 'work' || view) return; tool = tool === k ? '' : k; sfx.tap(); panel(); } // 한 번 더 누르면 내려놓는다
+let wrongT = -9;
+function wrong() { if (time - wrongT < 2.4) return; wrongT = time; sfx.no(); job.hintT += 1.5; say(deal(LINES.wrong[tool || 'none'])); }
+
+const tray = $('tray');
+let trayKey = '';
+function panel() {
+  const show = view || job, work = job && !view && job.st !== 'done' && job.st !== 'shine';
+  const many = !!(job && !view && job.item.steps.length > 6), pn = $('panel'); if (pn.classList.contains('many') !== many) { pn.classList.toggle('many', many); requestAnimationFrame(layout); } if (job) pn.style.setProperty('--n', Math.ceil(job.item.steps.length / 2));
+  tray.hidden = !work; $('after').hidden = !(view || (job && job.st === 'done'));
+  $('nameS').textContent = !show ? '오늘의 물건' : view ? '진열장에서' : work ? `${done.includes(job.item.id) ? '다시' : done.length + 1 + '번째'} 물건` : '되살린 물건';
+  $('nameT').textContent = !show ? '없음. 쉬는 날' : work ? job.item.guess : show.item.name;
+  $('cmp').hidden = !!view; $('snap').textContent = view ? '다시 닦기' : '사진'; $('put').textContent = view ? '돌아가기' : '진열장에 놓기';
+  $('cmp').setAttribute('aria-pressed', String(!!(job && job.cmp)));
+  if (!work) return;
+  const key = job.item.id;
+  if (trayKey !== key || !tray.children.length) {
+    trayKey = key; tray.textContent = '';
+    job.order.forEach((k, i) => {
+      const b = document.createElement('button'), c = document.createElement('canvas'), bar = document.createElement('i'); b.type = 'button'; b.dataset.k = k; c.width = c.height = 124;
+      const old = ctx; ctx = c.getContext('2d'); { const [x, y, z] = ICON[k] || [34, 108, 0.82]; ctx.translate(x, y); ctx.scale(z, z); } ART[k](); ctx = old;
+      b.append(c, TOOLS[k].name, bar); b.onclick = () => choose(k); b.setAttribute('aria-label', `${TOOLS[k].name} (${i + 1})`); tray.append(b);
+    });
+  }
+  [...tray.children].forEach((b, i) => { b.setAttribute('aria-pressed', String(b.dataset.k === tool)); const n = job.item.steps.indexOf(b.dataset.k); b.classList.toggle('ok', n < job.step); b.classList.toggle('next', n === job.step && tool !== b.dataset.k); });
+  bars();
+}
+function bars() {
+  [...tray.children].forEach(b => { const i = job.item.steps.indexOf(b.dataset.k); b.lastChild.style.width = (i < job.step ? 100 : i > job.step ? 0 : Math.round(progress() * 100)) + '%'; });
+}
+function progress() {
+  const k = stepOf(job);
+  if (k === 'chip') return 1 - job.chips.length / TUNE.chips;
+  if (k === 'tag') return job.tags.reduce((a, t) => a + (t.gone ? 1 : t.f), 0) / job.tags.length;
+  if (k === 'dent') return 1 - job.dents.reduce((a, d) => a + d.hp, 0) / (job.item.dents.length * TUNE.dentHits);
+  if (k === 'spot') return 1 - job.spots.length / TUNE.doodles;
+  if (k === 'screw') return job.turns.reduce((a, b) => a + b, 0) / (job.turns.length * TUNE.turns);
+  if (k === 'piece') return job.pieces ? job.pieces.filter(p => p.on).length / job.pieces.length : 0;
+  if (k === 'soak') return clamp((1 - job.layers.soak.left) / 0.95, 0, 1);
+  if (k === 'gold') { const all = job.gold.flat(); return all.filter(Boolean).length / all.length; }
+  return clamp((1 - job.layers[k].left) / (1 - TUNE.enough), 0, 1);
+}
+
+/* ---------- 문지르기 ---------- */
+const stamps = [0, 1, 2].map(n => { // 가장자리가 고르지 않은 자국
+  const c = sheet(128), g = c.getContext('2d'), r = seeded(n + 3);
+  for (let i = 0; i < 46; i++) { const a = r() * 7, q = Math.sqrt(r()) * 44, k = 10 + r() * 12; g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(64 + Math.cos(a) * q, 64 + Math.sin(a) * q, k, 0, 7); g.fill(); }
+  return c;
+});
+function wipe(l, x, y, r, power) { // 한 겹을 지우고, 얼마나 지워졌는지 센다
+  const g = l.c.getContext('2d'); g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = power; const k = r * 1.16 * K;
+  g.drawImage(pick(stamps), (x + S / 2) * K - k, (y + S / 2) * K - k, k * 2, k * 2); g.restore();
+  const cx = (x + S / 2) / CELL, cy = (y + S / 2) / CELL, n = r / CELL; let hit = 0;
+  for (let j = Math.max(0, Math.floor(cy - n)); j <= Math.min(N - 1, cy + n); j++) for (let i = Math.max(0, Math.floor(cx - n)); i <= Math.min(N - 1, cx + n); i++) {
+    const d = Math.hypot(i + 0.5 - cx, j + 0.5 - cy) / n, at = j * N + i; if (d > 1 || !l.g[at]) continue;
+    const was = l.g[at]; l.g[at] = was * (1 - power * (1 - d * d * 0.4)); if (l.g[at] < 0.14) l.g[at] = 0; hit += was - l.g[at];
+  }
+  let sum = 0; for (const v of l.g) sum += v; l.left = sum / l.sum; return hit;
+}
+let hold = null, speed = 0, kb = null, acc = 0;
+function rubTo(x, y) { // hold의 자리에서 x, y까지 문지른다 (물건 좌표)
+  const k = stepOf(job), t = TOOLS[tool], len = Math.hypot(x - hold.x, y - hold.y), px = hold.x, py = hold.y; if (!len && hold.moved) return;
+  hold.moved = true; speed = Math.min(1, speed + len / 120); job.wobV += (x - px) * 0.0009;
+  const near = Math.abs(x) < S / 2 && Math.abs(y) < S / 2;
+  if (tool !== k) { hold.x = x; hold.y = y; if (near) wrong(); return; }
+  if (len) job.hintT = 0;
+  if (job.wait > 0) { hold.x = x; hold.y = y; return; }
+  if (k === 'chip') {
+    for (const c of [...job.chips]) if (Math.hypot(c.x - x, c.y - y) < 40) { c.rub += len + (len ? 0 : 26); if (c.rub > 24) { c.rub = 0; c.hp--; c.wob = 1; sfx.scrape(); buzz(8); for (let i = 0; i < 4; i++) bit(c.x, c.y, '#D9CFBB'); if (c.hp <= 0) popChip(c); } }
+  } else if (k === 'tag') {
+    if (hold.tag && !hold.tag.gone) { const g = hold.tag, dx = (x - hold.sx) * Math.cos(g.rot) + (y - hold.sy) * Math.sin(g.rot), f = clamp(hold.f0 + Math.abs(dx) / (g.w * 0.95), 0, 1); if (f > g.f) { if (f - g.f > 0.015) sfx.peel(); g.f = f; } if (g.f >= 1) { g.gone = true; hold.tag = null; sfx.rip(); buzz(18); say(deal(LINES.tag)); if (hiding() || kp.tag) parts.push({ k: 'tag', tag: { ...g, f: 0, x: 0, y: 0 }, ...out(g.x, g.y), vx: 190, vy: -330, g: 900, r: g.rot, vr: 5, life: 1.5, t: 0 }); else fling(g); if (job.tags.every(t => t.gone)) finishStep(); } }
+  } else if (k === 'dent') {
+    if (!len) { hammer = 0.16; const d = job.dents.find(o => Math.hypot(o.x - x, o.y - y) < 36); if (d && inBeat(ringAt(d))) { d.hp--; sfx.clang(); buzz(25); job.wobV += rand(-0.05, 0.05); sparkleAt(d.x, d.y, 6); if (d.hp <= 0) { job.dents = job.dents.filter(o => o !== d); sfx.boing(); say(deal(LINES.hit)); } if (!job.dents.length) finishStep(); } else if (d) { sfx.miss(); if (Math.random() < 0.6) say(deal(LINES.miss)); } }
+  } else if (k === 'screw') {
+    if (hold.screw !== undefined) { const [a, b] = job.item.screws[hold.screw], q = Math.atan2(y - b, x - a); if (Math.hypot(x - a, y - b) > 7) { if (hold.ang !== undefined) turnScrew(Math.atan2(Math.sin(q - hold.ang), Math.cos(q - hold.ang)) / (Math.PI * 2)); if (hold) hold.ang = q; } }
+  } else if (k === 'piece') {
+    const g = hold.piece; if (g) { g.x = x + hold.ox; g.y = y + hold.oy; if (Math.hypot(g.x - g.hx, g.y - g.hy) < TUNE.snap * 0.5) stick(g); }
+  } else if (k === 'soak') {
+    const l = job.layers.soak, n = Math.max(1, Math.ceil(len / 11)); for (let i = 1; i <= Math.min(n, 60); i++) soakDab(l, lerp(px, x, i / n), lerp(py, y, i / n), t.size);
+    let sum = 0; job.mask.forEach((m, i) => { if (m && l.g[i]) sum++; }); l.left = 1 - sum / l.sum; if (Math.random() < 0.1) sfx.blub();
+    if (!hold.said && l.left < 0.6 && Math.random() < 0.04) { hold.said = true; say(deal(LINES.soak)); }
+    if (l.left < 0.05) { job.wait = TUNE.soakTime; say(deal(LINES.soakWait)); }
+  } else if (k === 'spot') { /* 돋보기는 가만히 누르고 있으면 된다. update에서 센다 */
+  } else if (k === 'gold') {
+    job.lines.forEach((l, n) => l.forEach(([a, b], i) => { if (!job.gold[n][i] && Math.hypot(a - x, b - y) < TUNE.goldReach) { job.gold[n][i] = true; if (i % 3 === 0) { sfx.gold(job.popN++); glint(a, b); } } }));
+    if (progress() > 0.97) { job.gold.forEach(l => l.fill(true)); finishStep(); }
+  } else {
+    const l = job.layers[k], gap = t.size * 0.3; let n = Math.max(1, Math.floor((len + hold.rest) / gap)), hit = 0; if (!len) n = 1;
+    hold.rest = Math.max(0, len + hold.rest - n * gap);
+    for (let i = 1; i <= Math.min(n, 60); i++) { const u = i / n, qx = lerp(px, x, u), qy = lerp(py, y, u); const h = wipe(l, qx, qy, t.size, t.power * (k === 'rust' && job.item.steps.includes('soak') ? 1.5 : 1)); hit += h; if (k === 'grime') { if (h > 0.25) { foamDab(job, qx + rand(-22, 22), qy + rand(-20, 20)); markFoam(qx, qy); } } }
+    acc += hit; crumbs(k, x, y, hit);
+    if (k === 'dust' && !job.sneezed && 1 - l.left > TUNE.sneeze) { job.sneezed = true; if (!hiding() && achoo <= 0 && (job.item.id === 'kettle' || Math.random() < TUNE.sneezeOdds)) { achoo = 1.35; say('에… 에…'); sfx.sniff(); } }
+    if (!hold.said && l.left < 0.5 && Math.random() < 0.03 && LINES[k]) { hold.said = true; say(deal(LINES[k])); }
+    if (l.left < TUNE.enough) finishStep();
+  }
+  if (hold) { hold.x = x; hold.y = y; }
+  if (job.st === 'work') bars();
+}
+function soakDab(l, x, y, r) { // 녹약 한 덩이
+  const g = l.c.getContext('2d'), X = (x + S / 2) * K, Y = (y + S / 2) * K; g.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 3; i++) { const q = r * rand(0.45, 0.75) * K, a = rand(0, 7), d = r * 0.35 * K; g.beginPath(); g.arc(X + Math.cos(a) * d, Y + Math.sin(a) * d, q, 0, 7); g.fillStyle = pick(['#7CC486', '#8ED197', '#6FB87A']); g.fill(); }
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(job.clean, 0, 0); g.globalCompositeOperation = 'source-over';
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (Math.hypot((i + 0.5) * CELL - S / 2 - x, (j + 0.5) * CELL - S / 2 - y) < r * 0.95) l.g[j * N + i] = 1;
+}
+function turnScrew(d) { const i = hold.screw, was = job.turns[i], v = job.turns[i] = clamp(was + d, 0, TUNE.turns); if (Math.floor(v * 5) !== Math.floor(was * 5)) { sfx.tick(); buzz(5); } if (d < -0.04 && was > 0 && Math.random() < 0.1) say(LINES.tight[2]); if (v >= TUNE.turns) { const [x, y] = job.item.screws[i]; hold.screw = undefined; sfx.tight(); buzz(20); sparkleAt(x, y, 6); if (Math.random() < 0.6) say(deal(LINES.tight)); if (job.turns.every(t => t >= TUNE.turns)) finishStep(); } bars(); }
+function stick(g) { g.on = true; g.x = g.hx; g.y = g.hy; hold.piece = null; sfx.stick(); buzz(18); sparkleAt(g.hx, g.hy, 8); if (job.pieces.every(p => p.on)) { finishStep(); return; } say(deal(LINES.stuck)); bars(); }
+function sparkleAt(x, y, n) { for (let i = 0; i < n; i++) glint(x + rand(-26, 26), y + rand(-26, 26)); }
+function markFoam(x, y) { const f = job.layers.foam; for (let j = -3; j < 4; j++) for (let i = -3; i < 4; i++) { const a = Math.floor((x + S / 2) / CELL) + i, b = Math.floor((y + S / 2) / CELL) + j; if (a >= 0 && b >= 0 && a < N && b < N && job.mask[b * N + a] && i * i + j * j < 10) f.g[b * N + a] = 1; } }
+function fling(g) { // 뗀 딱지가 날아가서 사장님 이마에 붙는다
+  const a = out(g.x, g.y), life = 0.7, vx = (V.sx - a.x) / life, G = 900, vy = (V.sy - 43 * V.sk - a.y) / life - G * life / 2; parts.push({ k: 'tag', tag: { ...g, f: 0, x: 0, y: 0 }, ...a, vx, vy, g: G, r: g.rot, vr: 9, life, t: 0, end() { kp.tag = { ...g, gone: false, f: 0 }; kp.sq = 1; sfx.stick(); chatQ = []; say(g.text === '사카 아님' ? LINES.stuckTag[0] : LINES.stuckTag[1]); } });
+}
+function popChip(c) {
+  job.chips = job.chips.filter(o => o !== c); sfx.pop(job.popN++); buzz(22); const p = out(c.x, c.y);
+  if (c.kind === 'crab') { parts.push({ k: 'crab', ...p, vx: (c.x < 0 ? -1 : 1) * 95, vy: -240, g: 800, floor: V.iy + 168 * V.s, r: 0, vr: 0, life: 5, t: 0 }); say(deal(LINES.crab)); }
+  else { parts.push({ k: 'chip', kind: c.kind, s: c.s, ...p, vx: c.x * 1.6 + rand(-50, 50), vy: rand(-430, -300), g: 1100, r: c.r, vr: rand(-9, 9), life: 1.6, t: 0 }); if (Math.random() < 0.28 && job.item.id !== 'saka') say(deal(LINES.chip)); }
+  for (let i = 0; i < 7; i++) bit(c.x, c.y, '#E4DCCB'); job.wobV += rand(-0.03, 0.03);
+  if (!job.chips.length) finishStep();
+}
+
+/* ---------- 흩날리는 것들 (화면 좌표) ---------- */
+const parts = [];
+let achoo = 0, flash = 0;
+const out = (x, y) => ({ x: V.ix + x * V.s, y: V.iy + y * V.s });
+function add(p) { if (parts.length < 240) parts.push({ t: 0, r: 0, vr: 0, g: 0, vx: 0, vy: 0, ...p }); }
+const bit = (x, y, c, size = rand(2, 6)) => add({ k: 'bit', ...out(x + rand(-14, 14), y + rand(-14, 14)), vx: rand(-130, 130), vy: rand(-210, -40), g: 800, size, c, life: rand(0.4, 0.8) });
+const puff = (x, y, vx, vy, c, size = 12) => { if (Math.random() < 0.5) add({ k: 'puff', ...out(x, y), vx: vx * rand(0.6, 1.3), vy: vy * rand(0.6, 1.3), size: size * V.s * rand(0.8, 1.5), c, life: rand(0.7, 1.2) }); };
+const glint = (x, y) => add({ k: 'glint', ...out(x, y), size: rand(9, 18) * V.s, life: 0.5 });
+const note = (x, y) => { if (Math.random() < 0.12) add({ k: 'note', ...out(x, y), vx: rand(-20, 20), vy: -60, life: 1.5, c: pick(['#FFD166', '#F2A0A0', '#BFE3E6']) }); };
+const confetti = () => { if (Math.random() < 0.6) add({ k: 'conf', x: V.ix + rand(-190, 190) * V.s, y: V.iy - 230 * V.s, vx: rand(-40, 40), vy: rand(60, 140), g: 60, vr: rand(-8, 8), size: rand(6, 11), c: pick(['#FFD166', '#F27D72', '#7FC8D6', '#fff', '#A6CF8A']), life: 2.6 }); };
+function sparkle(n) { for (let i = 0; i < n; i++) glint(rand(-130, 130), rand(-130, 130)); }
+function crumbs(k, x, y, hit) {
+  const n = Math.min(4, acc * 0.5); if (acc < 1) return; acc = 0;
+  for (let i = 0; i < n; i++) {
+    if (k === 'dust') puff(x + rand(-24, 24), y + rand(-18, 18), rand(-60, 60), -50, '#CFC9BC', 9);
+    if (k === 'rust') bit(x, y, pick(job.item.rust), rand(2, 5));
+    if (k === 'grime') { if (Math.random() < 0.5) add({ k: 'bub', ...out(x + rand(-26, 26), y), vx: rand(-25, 25), vy: rand(-90, -40), size: rand(4, 10), life: rand(0.7, 1.4) }); if (Math.random() < 0.3) sfx.blub(); }
+    if (k === 'foam') add({ k: 'bit', ...out(x + rand(-32, 32), y + 14), vx: rand(-60, 60), vy: rand(0, 90), g: 900, size: rand(3, 6), c: pick(['#8FD3EE', '#E8F7FC']), life: 0.5 });
+    if (k === 'wet') add({ k: 'bit', ...out(x + rand(-34, 34), y + rand(-20, 20)), vx: rand(120, 330), vy: rand(-120, -10), g: 300, size: rand(2, 5), c: '#BEE7F6', life: 0.6 });
+    if (k === 'fade') bit(x, y, pick(['#F27D72', '#FFD166', '#7FC8D6', '#A6CF8A']), rand(2, 5));
+    if (k === 'dull') { glint(x + rand(-34, 34), y + rand(-30, 30)); if (Math.random() < 0.35) sfx.squeak(); }
+  }
+}
+function drawPart(p) {
+  const u = p.t / p.life;
+  if (p.k === 'bit') { ctx.globalAlpha = 1 - u * u; P(ell(p.x, p.y, p.size), p.c, null); }
+  else if (p.k === 'puff') { ctx.globalAlpha = (1 - u) * 0.75; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 + u * 1.6), 0, 7); ctx.fill(); }
+  else if (p.k === 'bub') { ctx.globalAlpha = 1 - u * u; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill(); ctx.strokeStyle = '#7FB4C6'; ctx.lineWidth = 2; ctx.stroke(); }
+  else if (p.k === 'glint') { const k = Math.sin(u * Math.PI) * p.size; at(p.x, p.y, k / 10, 0, () => P('M0 -10 Q1.5 -1.5 10 0 Q1.5 1.5 0 10 Q-1.5 1.5 -10 0 Q-1.5 -1.5 0 -10Z', '#FFFBE6', '#D99B2B', 1.2)); }
+  else if (p.k === 'note') { ctx.globalAlpha = 1 - u * u; at(p.x + Math.sin(p.t * 5) * 8, p.y, 1, 0, () => { P('M7 0 V-26 Q18 -22 16 -10', null, INK, 4); P(ell(0, 1, 8, 6), p.c, INK, 3); }); }
+  else if (p.k === 'conf') { ctx.globalAlpha = Math.min(1, (1 - u) * 3); at(p.x, p.y, [1, Math.cos(p.t * 7)], p.r, () => { ctx.fillStyle = p.c; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size); }); }
+  else if (p.k === 'heart') { ctx.globalAlpha = 1 - u * u; at(p.x + Math.sin(p.t * 5) * 6, p.y, p.size / 11, 0, () => P('M0 10 C-16 -2 -11 -13 -4 -11 Q-1 -10 0 -6 Q1 -10 4 -11 C11 -13 16 -2 0 10Z', '#F58FA0', INK, 2.5)); }
+  else if (p.k === 'chip') at(p.x, p.y, p.s * V.s, p.r, () => CHIP[p.kind]());
+  else if (p.k === 'crab') at(p.x, p.y, V.s, 0, () => CHIP.crab(p.t * 22));
+  else if (p.k === 'tag') at(p.x, p.y, V.s, p.r, () => drawTag({ ...p.tag, rot: 0 }));
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 만져 보기 ---------- */
+function play() {
+  const v = view || job, it = v.item; if (v.cmp) return;
+  if (it.tapMax) { v.openTo = v.openTo >= it.tapMax ? 0 : v.openTo + 1; sfx.wood(v.openTo); say(v.openTo ? it.play[v.openTo - 1] : '다시 들어갔어. 줄 서서.'); return; }
+  if (it.toggle) { const on = v.a < 0; v.a = on ? 0 : -1; v.shut = on ? -1 : 0; sfx[it.sound](); say(it.play[on ? 0 : 1]); return; }
+  if (it.id === 'box' && v.a >= 0 && v.a < it.dur) return; // 노래가 겹치지 않게
+  v.a = 0; sfx[it.sound](); say(deal(it.play));
+}
+
+/* ---------- 그리기 ---------- */
+function drawShop() {
+  const { W, H, bench, aw, top } = V;
+  ctx.fillStyle = '#3C5E59'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#43675F'; for (let x = -10; x < W; x += 56) ctx.fillRect(x, 0, 28, bench);
+  // 벽 선반. 되살린 물건이 하나씩 늘어난다
+  const cw = V.cell, x0 = aw / 2 - cw * V.cols / 2;
+  if (cw > 18) for (let r = 0; r < V.rows; r++) {
+    const y = top + 4 + (r + 1) * (cw + 8);
+    ITEMS.forEach((it, i) => { if (Math.floor(i / V.cols) !== r || !done.includes(it.id) || (it.id === 'saka')) return; if (job && job.item === it && job.st !== 'work') return; const k = cw * 1.06; ctx.drawImage(thumb(it), x0 + (i % V.cols + 0.5) * cw - k / 2, y - k * 0.885, k, k); });
+    ctx.fillStyle = '#B9794A'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.rect(x0 - 6, y, cw * V.cols + 12, 8); ctx.fill(); ctx.stroke();
+  }
+}
+function drawKeeper() { // 사장님 사카
+  const away = job && job.item.id === 'saka' && !view;
+  if (away) { at(V.sx, V.bench - 30 * V.sk, V.sk, -0.04, () => { P('M-4 0 H4 V34 H-4Z', '#8A5A3A', INK, 4); P('M-62 -34 H62 V8 H-62Z', '#FFF6E3', INK, 4); label('잠깐 외출', 0, -12, 22, INK, null); }); return; }
+  const sn = achoo > 0.15 ? Math.sin(achoo * 9) * 4 - (1.35 - achoo) * 9 : achoo > 0 ? 16 : 0, bob = calm ? 0 : Math.sin(time * 1.7) * 1.6;
+  const q = Math.sin(kp.sq * 14) * kp.sq * 0.07, talk = sayT > 0 && !calm ? Math.sin(time * 13) * 0.012 : 0, flap = kp.flap > 0 ? Math.sin(time * 70) * 0.045 : 0;
+  at(V.sx + flap * 60, V.sy + bob + sn * V.sk, [V.sk * (1 + q + talk + flap), V.sk * (1 - q - talk)], kp.spin > 0 && !calm ? (1 - kp.spin) * Math.PI * 2 : 0, () => { saka(time % 5.3 < 0.13 || (achoo > 0 && achoo < 0.3), true); dressKeeper(); });
+}
+function drawBench() {
+  const { W, H, bench, ix, iy, s } = V;
+  ctx.fillStyle = '#C98D5C'; ctx.fillRect(0, bench, W, H - bench); ctx.fillStyle = '#DBA270'; ctx.fillRect(0, bench, W, 12); ctx.fillStyle = INK; ctx.fillRect(0, bench - 2, W, 4);
+  ctx.strokeStyle = '#B2774A'; ctx.lineWidth = 3; ctx.lineCap = 'round'; for (let i = 0; i < 9; i++) { const y = bench + 30 + i * 37, x = (i * 227) % Math.max(1, W); ctx.beginPath(); ctx.moveTo(x - 60, y); ctx.quadraticCurveTo(x, y + 6, x + 70, y); ctx.stroke(); }
+  at(ix, iy, s, 0, () => { P('M-172 -86 H172 L196 184 H-196Z', '#4F7F8C', INK, 5); P('M-160 -74 H160 L182 172 H-182Z', null, '#7FAAB4', 3); ctx.setLineDash([]); ctx.fillStyle = 'rgba(25,35,45,.25)'; ctx.beginPath(); ctx.ellipse(8, 158, 140, 15, 0, 0, 7); ctx.fill(); });
+}
+function drawItem() {
+  const v = view || job; if (!v || !$('intro').hidden) return;
+  const o = { a: v.a, open: v.open, shut: v.shut, live: v.st === 'done' || !!view };
+  let y = 0, sq = 1, k = 1, x = 0;
+  if (v.st === 'drop') { const u = clamp(v.t / 0.38, 0, 1); y = -420 * (1 - u * u); if (v.t > 0.38) sq = 1 - swing(v.t - 0.38, 0.4, 20) * 0.08; }
+  if (v.st === 'put') { const u = clamp(v.t / 0.55, 0, 1), e = u * u * (3 - 2 * u); const i = ITEMS.indexOf(v.item), c = V.cell; k = lerp(1, c * 1.06 / (S * V.s), e); x = lerp(0, (V.aw / 2 + (i % V.cols + 0.5 - V.cols / 2) * c - V.ix) / V.s, e); y = lerp(0, (V.top + 4 + (Math.floor(i / V.cols) + 1) * (c + 8) - V.iy) / V.s - 160, e); }
+  ctx.save(); ctx.translate(V.ix + x * V.s, V.iy + y * V.s); ctx.scale(V.s * k, V.s * k);
+  ctx.translate(0, 160); ctx.rotate(v.wob || 0); ctx.scale(1 + (1 - sq), sq); ctx.translate(0, -160);
+  if (v.st === 'done' || v.st === 'put' || view) {
+    ctx.save(); if (v.cmp) { ctx.beginPath(); ctx.rect(v.cmpX, -240, 440, 480); ctx.clip(); } drawClean(v.item, o); ctx.restore();
+    if (v.cmp) { const cx = v.cmpX; ctx.save(); ctx.beginPath(); ctx.rect(-220, -240, 220 + cx, 480); ctx.clip(); ctx.drawImage(v.before, -S / 2, -S / 2, S, S); ctx.restore(); P(`M${cx} -200 V180`, null, '#fff', 6); P(ell(cx, 184 - 20, 21), '#FFD166'); P(`M${cx - 5} 156 l-8 8 l8 8 M${cx + 5} 156 l8 8 l-8 8`, null, INK, 4); label('전', -160, -186, 30); label('후', 160, -186, 30); }
+  } else {
+    bare(v); v.chips.forEach(drawChip); const k = v.st === 'work' ? stepOf(v) : '';
+    if (k === 'dent') v.dents.forEach(d => drawDent(d, tool === 'dent'));
+    if (k === 'screw' && hold && hold.screw !== undefined) { const [sx, sy] = v.item.screws[hold.screw]; ctx.beginPath(); ctx.arc(sx, sy, 34, -Math.PI / 2, -Math.PI / 2 + v.turns[hold.screw] / TUNE.turns * Math.PI * 2); ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#7BE08A'; ctx.stroke(); }
+    if (v.wait > 0) for (let i = 0; i < 16; i++) { const n = (i * 37 % 100) / 100, z = (time * 1.3 + n) % 1; P(ell(Math.sin(i * 2.4) * 92, 40 + Math.cos(i * 1.7) * 78, 3 + z * 11), null, `rgba(255,255,255,${(1 - z).toFixed(2)})`, 4); }
+    if (k === 'piece' && v.pieces) { v.pieces.forEach(p => { if (!p.on) at(p.hx, p.hy, 1, 0, () => P(p.d, '#3A322E', INK, 3)); }); v.pieces.forEach(p => { if (!p.on) at(p.x, p.y, hold && hold.piece === p ? 1.08 : 1, p.r, () => ctx.drawImage(p.c, -50, -50, 100, 100)); }); }
+    if (k === 'spot' && lens) v.spots.forEach(o => at(o.x, o.y, 1, o.r, () => { ctx.globalAlpha = 1 - o.p * 0.9; label(o.text, 0, 0, 14, '#C2331F', '#FFF6E3'); ctx.globalAlpha = 1; }));
+    if (k === 'spot' && !lens) v.spots.forEach(o => { ctx.globalAlpha = 0.28 + Math.sin(time * 2 + o.x) * 0.12; P(ell(o.x, o.y, 2.6), '#C2331F', null); ctx.globalAlpha = 1; });
+    if (v.st === 'shine') { const u = v.t / 0.9; ctx.save(); ctx.globalAlpha = 0.85; ctx.globalCompositeOperation = 'source-over'; P(`M${-260 + u * 520} -210 l44 0 l-90 420 l-44 0Z`, 'rgba(255,255,255,.55)', null); ctx.restore(); }
+  }
+  ctx.restore();
+}
+function drawGlow() { // 램프를 켜면 가게가 어두워지고 불빛이 퍼진다
+  const v = view || job; if (!v || v.item.id !== 'lamp' || v.a < 0 || v.cmp) return;
+  const k = clamp(v.a * 4, 0, 1), x = V.ix, y = V.iy - 20 * V.s, g = ctx.createRadialGradient(x, y, 90 * V.s, x, y, 430 * V.s);
+  g.addColorStop(0, 'rgba(255,214,120,.16)'); g.addColorStop(0.45, 'rgba(60,44,50,.22)'); g.addColorStop(1, 'rgba(18,20,36,.68)'); ctx.globalAlpha = k; ctx.fillStyle = g; ctx.fillRect(0, 0, V.W, V.H); ctx.globalAlpha = 1;
+}
+let lens = false;
+function drawLens(q) { // 돋보기 속에 가게를 한 번 더 크게 그린다
+  const up = hold && hold.touch ? 92 : 0, R = clamp(62 * V.s, 46, 84), M = 2;
+  ctx.save(); ctx.translate(q.x, q.y - up); P(`M${R * 0.7} ${R * 0.7} L${R * 1.35} ${R * 1.35}`, null, INK, 19); P(`M${R * 0.7} ${R * 0.7} L${R * 1.35} ${R * 1.35}`, null, '#8A5A3A', 11);
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.save(); ctx.clip(); ctx.scale(M, M); ctx.translate(-q.x, -q.y); lens = true; drawShop(); drawKeeper(); drawBench(); drawItem(); lens = false; ctx.restore();
+  P(ell(0, 0, R), null, INK, 12); P(ell(0, 0, R), null, '#E8B94E', 6); const o = hold && hold.spot; if (o) { ctx.beginPath(); ctx.arc(0, 0, R + 10, -Math.PI / 2, -Math.PI / 2 + o.p * Math.PI * 2); ctx.lineWidth = 7; ctx.strokeStyle = '#7BE08A'; ctx.stroke(); }
+  ctx.restore();
+}
+function render() {
+  ctx = main; ctx.setTransform(V.d, 0, 0, V.d, 0, 0); ctx.lineJoin = 'round';
+  drawShop(); drawKeeper(); drawBench(); drawItem(); drawGlow(); parts.forEach(drawPart);
+  const p = hold || kb || hover; if (tool && p && job && job.st === 'work' && !view) { const q = out(p.x, p.y); if (tool === 'spot') drawLens(q); else at(q.x, q.y, V.s * 0.95, hold ? Math.sin(time * 30) * speed * 0.07 : 0, () => ART[tool]()); }
+}
+let hover = null, last = 0;
+function update(dt) {
+  time += dt; hammer = Math.max(0, hammer - dt); for (const k of ['sq', 'spin', 'flap', 'shine']) kp[k] = Math.max(0, kp[k] - dt * (k === 'sq' ? 1.8 : 1)); speed = Math.max(0, speed - dt * 3.2); rubSound(hold && tool && job && job.st === 'work' && tool === stepOf(job) ? tool : '', speed);
+  for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; if (p.end && p.t > p.life) p.end(); if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy = 0; } }
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i].t > parts[i].life) parts.splice(i, 1);
+  if (sayT > 0 && (sayT -= dt) <= 0) { $('say').hidden = true; }
+  if (sayT <= 0 && !busy() && (chatT -= dt) <= 0) chatter();
+  const v = view || job; if (!v) return;
+  v.wobV += -v.wob * 90 * dt; v.wobV *= Math.exp(-7 * dt); v.wob = clamp(v.wob + v.wobV * 60 * dt * 0.3, -0.07, 0.07);
+  if (v.a >= 0) { v.a += dt; if (v.item.fx && v.a < v.item.dur) v.item.fx(v.a); if (v.a > v.item.dur && !v.item.toggle) v.a = -1; }
+  if (v.shut >= 0) v.shut += dt;
+  v.open = v.openTo > v.open ? Math.min(v.openTo, v.open + dt * 2.2) : Math.max(v.openTo, v.open - dt * 7);
+  if (view || !$('intro').hidden) return;
+  if (job.st === 'work') {
+    const k = stepOf(job);
+    if (job.wait > 0 && (job.wait -= dt) <= 0) { finishStep(); return; }
+    if (job.wait <= 0 && !job.hinted && (job.hintT += dt) > TUNE.hint) { job.hinted = true; panel(); if (tool !== k) { if (hiding()) say(`(${TOOLS[k].name}이 통통 뛴다.)`, true); else say(deal(LINES.tool[k])); } }
+    if (k === 'spot' && hold && !hold.keep && tool === 'spot') { const o = job.spots.find(o => Math.hypot(o.x - hold.x, o.y - hold.y) < 20); hold.spot = o; if (o && (o.p += dt / TUNE.look) >= 1) { job.spots = job.spots.filter(q => q !== o); hold.spot = null; job.hintT = 0; sfx.found(); buzz(20); sparkleAt(o.x, o.y, 8); if (!job.spots.length) finishStep(); else { say(deal(LINES.found)); bars(); } } }
+    const rest = job.layers[k]; if (rest && rest.left < 0.25 && Math.random() < dt * 5) for (let n = 0; n < 40; n++) { const i = Math.floor(Math.random() * N * N); if (job.mask[i] && (k === 'soak' ? !rest.g[i] : rest.g[i] > 0.3)) { glint((i % N + 0.5) * CELL - S / 2, (Math.floor(i / N) + 0.5) * CELL - S / 2); break; } } // 조금 남은 곳을 반짝여서 알려 준다
+    job.spots.forEach(o => { if (!(hold && hold.spot === o)) o.p = Math.max(0, o.p - dt); });
+    if (hold && hold.id === 'key' && hold.screw !== undefined) turnScrew(dt * 0.9);
+    if (job.pieces) job.pieces.forEach(p => { if (p.on) return; const h = hold && hold.piece === p, e = 1 - Math.exp(-dt * (h ? 12 : 7)); if (!h) { p.x += (p.tx - p.x) * e; p.y += (p.ty - p.y) * e; } p.r += ((h ? 0 : p.tr) - p.r) * e; });
+  }
+  job.t += dt; job.chips.forEach(c => { c.wob = Math.max(0, c.wob - dt * 4); }); job.tags.forEach(t => { if (!t.gone && !(hold && hold.tag === t) && t.f > 0) t.f = Math.max(0, t.f - dt * 0.5); });
+  job.item.steps.forEach((k, i) => { const l = job.layers[k]; if (l && i < job.step && l.fade > 0) l.fade = Math.max(0, l.fade - dt * 2.4); });
+  if (job.st === 'drop') { if (job.t > 0.38 && !job.thud) { job.thud = true; sfx.thud(); buzz(30); for (let i = 0; i < 16; i++) puff(rand(-130, 130), 158, rand(-130, 130), -26, '#D8D2C5', 15); } if (job.t > 0.9) { job.st = 'work'; startStep(); panel(); } }
+  if (job.st === 'shine' && job.t > 0.95) { job.st = 'done'; job.t = 0; sfx.done(); sparkle(26); save(); panel(); chatQ = []; say(job.item.say); }
+  if (job.st === 'done' && job.t > 6 && !job.hint && !job.cmp) { job.hint = true; say(job.item.id === 'saka' ? '콕 눌러 봐. 나 살아 있어.' : '콕 눌러서 만져 봐. 뭔가 할 것 같아.'); }
+  if (job.st === 'put' && job.t > 0.6) { sfx.put(); const was = job.item.id; next(); if (job) setTimeout(() => { if (was !== 'saka') say(deal(LINES.put)); }, 50); return; }
+  if (achoo > 0) { const was = achoo; achoo -= dt; if (was > 0.3 && achoo <= 0.3) { sfx.sneeze(); say(deal(LINES.achoo)); const l = job.layers.dust; if (l && stepOf(job) === 'dust') { for (let i = 0; i < 26; i++) wipe(l, rand(-170, 90), rand(-150, 60), 46, 0.5); for (let i = 0; i < 60; i++) puff(rand(-170, 120), rand(-150, 90), 330, -40, '#CFC9BC', 16); if (l.left < TUNE.enough) finishStep(); else bars(); } job.wobV += 0.05; } if (achoo <= 0) achoo = 0; }
+}
+function frame(now) { const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; keys(dt); update(dt); render(); requestAnimationFrame(frame); }
+
+/* ---------- 손가락, 마우스, 키보드 ---------- */
+const inItem = e => ({ x: (e.clientX - V.ix) / V.s, y: (e.clientY - V.iy) / V.s });
+function press(x, y) {
+  const v = view || job; kb = kb && { x, y };
+  if (atKeeper(x, y)) { hold = { x, y, sx: x, sy: y, keep: true, moved: 0 }; kp.rub = 0; if (tool) touchKeeper(0); return; }
+  if (!v) return;
+  if (view || job.st === 'done') { hold = { x, y, tap: true, sx: x }; return; }
+  if (job.st !== 'work') return;
+  if (!tool) { wrong(); return; }
+  hold = { x, y, sx: x, sy: y, rest: 0 };
+  if (tool === 'tag' && stepOf(job) === 'tag') { hold.tag = job.tags.find(t => { if (t.gone) return false; const c = Math.cos(-t.rot), s = Math.sin(-t.rot), dx = x - t.x, dy = y - t.y; return Math.abs(dx * c - dy * s) < t.w / 2 + 22 && Math.abs(dx * s + dy * c) < t.h / 2 + 22; }); hold.f0 = hold.tag ? hold.tag.f : 0; }
+  if (tool === 'screw' && stepOf(job) === 'screw') { const i = job.item.screws.findIndex(([a, b], n) => job.turns[n] < TUNE.turns && Math.hypot(a - x, b - y) < 44); if (i >= 0) hold.screw = i; }
+  if (tool === 'piece' && stepOf(job) === 'piece' && job.pieces) { const g = job.pieces.filter(p => !p.on).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (g && Math.hypot(g.x - x, g.y - y) < 52) { hold.piece = g; hold.ox = g.x - x; hold.oy = g.y - y; sfx.tap(); } }
+  rubTo(x, y);
+}
+function drag(x, y) {
+  if (!hold) return;
+  if (hold.keep) { const d = Math.hypot(x - hold.x, y - hold.y); hold.moved += d; hold.x = x; hold.y = y; if (atKeeper(x, y)) touchKeeper(d); else if (tool && job && !view && job.st === 'work' && Math.abs(x) < 190 && Math.abs(y) < 190 && LAYER.includes(tool)) Object.assign(hold, { keep: false, rest: 0, moved: true }); return; } // 사카에서 물건으로 넘어가면 이어서 닦는다
+  if (hold.tap) { const v = view || job; if (v.cmp) v.cmpX = clamp(x, -190, 190); hold.x = x; hold.y = y; return; }
+  if (job && job.st === 'work') rubTo(x, y);
+}
+function release() {
+  if (hold && hold.keep) { if (!tool && !hold.pet && hold.moved < 24) { kp.sq = 1; sfx.boing(); say(deal(LINES.poke)); } hold = null; return; }
+  if (hold && hold.piece) { const g = hold.piece; if (Math.hypot(g.x - g.hx, g.y - g.hy) < TUNE.snap) stick(g); else if (job.pieces.some(p => !p.on && p !== g && Math.hypot(g.x - p.hx, g.y - p.hy) < TUNE.snap)) { sfx.miss(); say(deal(LINES.off)); } }
+  if (hold && hold.tap && Math.abs(hold.x - hold.sx) < 20 && Math.abs(hold.x) < 200 && Math.abs(hold.y) < 210) play(); hold = null; }
+canvas.addEventListener('pointerdown', e => { if (hold) return; wakeAudio(); try { canvas.setPointerCapture(e.pointerId); } catch { /* 이미 뗀 손가락 */ } kb = null; const p = inItem(e); press(p.x, p.y); if (hold) { hold.id = e.pointerId; hold.touch = e.pointerType !== 'mouse'; } });
+canvas.addEventListener('pointermove', e => { const p = inItem(e); hover = e.pointerType === 'mouse' ? p : null; if (hold && hold.id === e.pointerId) for (const c of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) { const q = inItem(c); drag(q.x, q.y); } });
+for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, e => { if (hold && hold.id === e.pointerId) { if (t === 'pointerup') release(); else hold = null; } });
+canvas.addEventListener('pointerleave', () => { hover = null; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+const held = new Set();
+const cards = ['intro', 'shot', 'shelf'], busy = () => cards.some(c => !$(c).hidden);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('shot').hidden) close('shot'); else if (!$('shelf').hidden) close('shelf'); return; }
+  if (busy() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const n = Number(e.key); if (e.key && /^[0-9]$/.test(e.key) && job && !view && job.order[(n || 10) - 1]) { choose(job.order[(n || 10) - 1]); canvas.focus(); return; }
+  if (/^Arrow/.test(e.key)) { held.add(e.key); if (!kb) kb = { x: hover ? hover.x : 0, y: hover ? hover.y : 0 }; e.preventDefault(); }
+  if (e.code === 'Space' && (document.activeElement === canvas || document.activeElement === document.body)) { e.preventDefault(); if (e.repeat) return; wakeAudio(); kb = kb || { x: 0, y: 0 }; press(kb.x, kb.y); if (hold) hold.id = 'key'; }
+});
+addEventListener('keyup', e => { held.delete(e.key); if (e.code === 'Space' && hold && hold.id === 'key') release(); });
+addEventListener('blur', () => { held.clear(); hold = null; });
+function keys(dt) {
+  if (!kb || !held.size) return; const v = 420 * dt;
+  kb.x = clamp(kb.x + ((held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0)) * v, -200, 200); kb.y = clamp(kb.y + ((held.has('ArrowDown') ? 1 : 0) - (held.has('ArrowUp') ? 1 : 0)) * v, -200, 200);
+  if (hold && hold.id === 'key') drag(kb.x, kb.y);
+}
+
+/* ---------- 창과 단추 ---------- */
+let back = null;
+function openCard(id, focus) { back = document.activeElement; hold = null; $(id).hidden = false; $(focus).focus(); }
+function close(id) { $(id).hidden = true; if (back && back.isConnected) back.focus(); layout(); }
+function openShelf(full) {
+  const grid = $('grid'); grid.textContent = '';
+  const all = done.length === ITEMS.length;
+  $('shelfT').textContent = full === true && all ? '진열장이 꽉 찼어요!' : '진열장';
+  $('shelfP').textContent = all ? '열두 개를 모두 되살렸어요.\n사장님만 아직 이상한 점을 모르고 있어요.' : done.length ? `${ITEMS.length}개 가운데 ${done.length}개를 되살렸어요. 누르면 다시 꺼내 봐요.` : '아직 비어 있어요. 첫 물건을 되살려 주세요.';
+  for (const it of ITEMS) {
+    const b = document.createElement('button'), c = sheet(160), g = c.getContext('2d'), ok = done.includes(it.id); b.type = 'button';
+    if (ok) g.drawImage(thumb(it), 0, 0, 160, 160); else { const old = ctx; ctx = g; label('?', 80, 84, 74, '#B8A98F', null); ctx = old; }
+    b.append(c, ok ? it.name.replace(/^사카 /, '') : '???'); b.disabled = !ok; if (ok) b.setAttribute('aria-label', it.name);
+    b.onclick = () => { sfx.tap(); $('shelf').hidden = true; view = { item: it, a: -1, open: 0, openTo: 0, shut: -1, wob: 0, wobV: 0.02, st: 'view' }; parts.length = 0; panel(); layout(); say(it.say); canvas.focus(); };
+    grid.append(b);
+  }
+  openCard('shelf', 'shelfX');
+}
+function photo() { // 전과 후를 나란히
+  const c = sheet(1000, 620), old = ctx; ctx = c.getContext('2d');
+  ctx.fillStyle = '#FFF6E3'; ctx.fillRect(0, 0, 1000, 620); const after = onto(sheet(), () => drawClean(job.item, NONE));
+  [[job.before, '전', '#5B7B78'], [after, '후', '#4F7F8C']].forEach(([img, t, bg], i) => { const x = 24 + i * 484; P(`M${x} 24 h468 v478 h-468Z`, bg, INK, 6); ctx.drawImage(img, x + 9, 34, 450, 450); label(t, x + 44, 62, 40); });
+  label(job.item.name, 500, 562, 42, INK, null); ctx = old; return c.toDataURL('image/png');
+}
+$('open').onclick = () => { wakeAudio(); $('intro').hidden = true; canvas.focus(); sfx.step(); if (job) { job.t = 0; chatT = 4; panel(); setTimeout(() => say(job.item.open, true), 1000); } else if (done.length === ITEMS.length) openShelf(true); };
+$('shelfBtn').onclick = () => { wakeAudio(); sfx.tap(); openShelf(); };
+$('shelfX').onclick = () => close('shelf'); $('shotX').onclick = () => close('shot');
+$('cmp').onclick = () => { if (!job || job.st !== 'done') return; job.cmp = !job.cmp; job.cmpX = 0; job.a = -1; job.openTo = job.open = 0; sfx.tap(); if (job.cmp) say('옆으로 밀어 봐. 전이랑 후래.'); panel(); };
+$('snap').onclick = () => {
+  if (view) { const it = view.item; sfx.tap(); begin(it); return; }
+  sfx.click(); const url = photo(); $('photo').src = url; $('dl').href = url; $('dl').download = `saka-antique-${job.item.id}.png`; openCard('shot', 'shotX');
+};
+$('put').onclick = () => { sfx.tap(); if (view) { view = null; panel(); layout(); if (!job) openShelf(); return; } if (job && job.st === 'done') { job.st = 'put'; job.t = 0; job.cmp = false; job.a = -1; $('after').hidden = true; } };
+const muteLabel = () => { $('muteBtn').textContent = muted ? '소리 켬' : '소리 끔'; };
+$('muteBtn').onclick = () => { muted = !muted; store.set('saka-muted', muted ? '1' : '0'); muteLabel(); wakeAudio(); if (!muted) sfx.tap(); };
+addEventListener('resize', layout);
+document.addEventListener('visibilitychange', () => { if (!audio) return; if (document.hidden) audio.suspend(); else audio.resume(); });
+
+/* ---------- 시작 ---------- */
+const saved = load(), first = saved ? saved.item : ITEMS.find(i => !done.includes(i.id));
+if (first) job = newJob(first, saved ? saved.step : 0);
+$('introP').textContent = done.length ? `되살린 물건 ${done.length}개. 오늘도 낡은 것이 도착했어요.` : '바다에서 건져 온 낡은 물건을\n털고, 벗기고, 닦아서 되살려요.\n점수도 없고 시간도 안 재요. 천천히 문질러요.\n사장님 사카도 콕 찌르고 쓰다듬을 수 있어요.';
+muteLabel(); panel(); layout(); requestAnimationFrame(layout);
+{ const old = ctx; ctx = $('introPic').getContext('2d'); const dirty = newJob(ITEMS[2]).before; ctx.fillStyle = '#4F7F8C'; ctx.beginPath(); ctx.roundRect(4, 4, 592, 322, 26); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 8; ctx.stroke(); ctx.drawImage(dirty, 6, 20, 290, 290); ctx.drawImage(onto(sheet(), () => ITEMS[2].draw(NONE)), 304, 20, 290, 290); P('M282 165 H316 M304 150 L320 165 L304 180', null, '#FFD166', 10); ctx = old; }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
